@@ -30,6 +30,7 @@ export const authenticateToken = async (req, res, next) => {
         req.user = user
         next()
     } catch (error) {
-        return res.status(403).json({ message: "Invalid token or expired" })
+        // 401, so the web app refreshes the token and retries instead of logging the user out
+        return res.status(401).json({ message: "Invalid token or expired" })
     }
 }
