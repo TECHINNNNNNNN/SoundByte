@@ -19,7 +19,7 @@ export const PRICE_IDS = {
 
 // Digest token cost estimation (based on API usage patterns)
 export const DIGEST_TOKEN_COST = {
-  2: 5000,   // 2-min digest: Perplexity research + short dialogue formatting + TTS
+  2: 5000,   // 2-min digest: news research + short dialogue formatting + TTS
   5: 8000,   // 5-min digest: More content, longer dialogue
   10: 15000  // 10-min digest: Extended content and dialogue
 };

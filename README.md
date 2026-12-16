@@ -43,7 +43,7 @@ graph TB
     
     subgraph "AI Services"
         L[AI Agent Controller] --> M{Tool Selection}
-        M -->|News Query| N[Perplexity API]
+        M -->|News Query| N[Gemini + Google Search]
         M -->|Audio Request| O[Audio Pipeline]
         O --> P[Content Parser]
         P --> Q[Google TTS Multi-Voice]
@@ -55,13 +55,11 @@ graph TB
         T[(PostgreSQL)] --> U[Prisma ORM]
         U --> V[Type-Safe Queries]
         W[AWS S3] --> X[Audio Files]
-        Y[Redis Cache] --> Z[Session Store]
     end
     
     subgraph "Background Jobs"
         AA[Node-Cron Scheduler] --> AB[Digest Generator]
-        AB --> AC[Batch Processor]
-        AC --> AD[Email Queue]
+        AB --> AD[Email Delivery]
     end
     
     subgraph "Payment System"
@@ -103,8 +101,8 @@ const searchNewsTool = tool({
     timeframe: z.string().optional().describe('How recent: today, week, or month')
   }),
   execute: async ({ query, timeframe }) => {
-    // Perplexity API integration for real-time news
-    const result = await perplexityService.researchNews(query, timeframe)
+    // Gemini with Google Search grounding for real-time news
+    const result = await researchService.researchNews(query, timeframe)
     return result.content
   }
 })
@@ -336,7 +334,7 @@ const upcomingDigests = await prisma.digest.findMany({
 ```javascript
 // Parallel processing for independent operations
 const [newsData, userPrefs, previousDigests] = await Promise.all([
-  perplexityService.researchNews(query),
+  researchService.researchNews(query),
   getUserPreferences(userId),
   getPreviousDigests(userId, 5)
 ])
@@ -407,11 +405,11 @@ const verifyWebhookSignature = (payload, signature) => {
 
 ### Managing API Costs
 **Problem**: Unrestricted AI usage could lead to massive bills.
-**Solution**: Implemented per-user token tracking, monthly limits, and smart caching of common queries.
+**Solution**: Implemented per-user token tracking with monthly limits, stored per billing period so repeated webhook or job runs can't double-count.
 
 ### Railway Deployment Complexities
 **Problem**: Initial deployment on Vercel couldn't handle long-running audio generation.
-**Solution**: Migrated to Railway for better support of background jobs and websocket connections. Implemented proper health checks and graceful shutdowns.
+**Solution**: Vercel functions have an execution time limit and no always-on process, so neither the multi-minute TTS merge nor the hourly cron job fit. Moved the backend to a long-running Express server on Railway and added a `/health` endpoint for its checks. Trade-off: I now own uptime and restarts myself.
 
 ## 🛠️ Tech Stack
 
@@ -465,7 +463,7 @@ SESSION_SECRET="another-long-random-string"
 
 # AI Services
 OPENAI_API_KEY="sk-..."
-PERPLEXITY_API_KEY="pplx-..."
+GOOGLE_API_KEY="your-google-ai-studio-key"
 GOOGLE_APPLICATION_CREDENTIALS="./google-credentials.json"
 
 # AWS
@@ -532,7 +530,7 @@ Visit `http://localhost:5173` 🚀
 
 ## 🤝 Connect
 
-Built with passion by **Techin Chompooborisuth** – a third-year ICE student at Chulalongkorn University who believes in making information accessible through audio.
+Built with passion by **Techin Chompooborisuth** – a final-year ICE student at Chulalongkorn University who believes in making information accessible through audio.
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/techin-chompooborisuth-396b19268)
 

@@ -118,7 +118,7 @@ model Digest {
   id               String    @id @default(cuid())
   userId           String
   title            String // User-friendly name: "AI News Daily"
-  searchQuery      String // Query for Perplexity: "AI image generation latest news"
+  searchQuery      String // News search query: "AI image generation latest news"
   frequency        String // "daily" | "weekly" | "monthly"
   audioLength      Int // 2, 5, or 10 (minutes)
   deliveryEmail    String? // Optional: override user's default email
@@ -144,7 +144,7 @@ model DigestDelivery {
   digestId      String
   audioUrl      String // S3 URL for the generated audio
   transcript    String    @db.Text // Full text transcript
-  searchResults Json // Raw search data from Perplexity
+  searchResults Json // Raw research result (text and sources)
   delivered     Boolean   @default(false)
   deliveredAt   DateTime?
   createdAt     DateTime  @default(now())

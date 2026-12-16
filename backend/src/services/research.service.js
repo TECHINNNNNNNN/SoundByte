@@ -21,7 +21,7 @@ const getClient = () => {
 
 /**
  * Research news with a Google Search grounded Gemini call.
- * Same return shape as the old Perplexity version.
+ * Returns { content, sources, timestamp }, plus error when the call fails.
  */
 export const researchNews = async (query, timeframe = 'week') => {
   try {
