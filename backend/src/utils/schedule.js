@@ -1,0 +1,66 @@
+// Works out when a digest should run next: the user's chosen hour, in their timezone.
+
+function partsIn(utcMs, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric'
+  }).formatToParts(new Date(utcMs))
+
+  const p = {}
+  for (const part of parts) {
+    if (part.type !== 'literal') p[part.type] = Number(part.value)
+  }
+  return p
+}
+
+// How far the timezone is ahead of UTC at that moment, in milliseconds
+function offsetMs(utcMs, timeZone) {
+  const p = partsIn(utcMs, timeZone)
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second)
+  return asUtc - Math.floor(utcMs / 1000) * 1000
+}
+
+function validTimeZone(timeZone) {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone })
+    return timeZone
+  } catch {
+    return 'UTC'
+  }
+}
+
+export function nextRunAt(frequency, timeZone = 'UTC', preferredHour = 8, from = new Date()) {
+  const tz = validTimeZone(timeZone || 'UTC')
+  const today = partsIn(from.getTime(), tz)
+
+  let year = today.year
+  let month = today.month - 1
+  let day = today.day
+
+  switch (frequency) {
+    case 'daily':
+      day += 1
+      break
+    case 'weekly':
+      day += 7
+      break
+    case 'monthly':
+      month += 1
+      day = 1
+      break
+  }
+
+  // The wanted wall-clock time, first read as if it were UTC, then shifted by the
+  // timezone's offset. The second pass covers days when the clocks change.
+  const wallClock = Date.UTC(year, month, day, preferredHour)
+  let utc = wallClock - offsetMs(wallClock, tz)
+  utc = wallClock - offsetMs(utc, tz)
+
+  return new Date(utc)
+}

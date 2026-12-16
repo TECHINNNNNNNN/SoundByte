@@ -8,7 +8,7 @@ export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
 
 // Constants
 export const TIER_LIMITS = {
-  free: 10000,    // 10K tokens/month for free users
+  free: 50000,    // 50K tokens/month for free users: one weekly digest plus some chat
   pro: 500000,    // 500K tokens/month for pro users
 };
 
@@ -52,7 +52,19 @@ export async function allocateDigestTokens(userId, audioLength, frequency) {
   const hasSubscription = await hasActiveSubscription(userId);
   const tokenLimit = hasSubscription ? TIER_LIMITS.pro : TIER_LIMITS.free;
   
-  const usage = await prisma.usage.upsert({
+  // Check first, and only reserve if it fits. A rejected digest must not hold tokens.
+  const current = await prisma.usage.findUnique({
+    where: { userId_periodStart: { userId, periodStart } }
+  });
+  
+  const available = current ? current.tokenLimit + current.extraTokens : tokenLimit;
+  const alreadyUsed = current ? current.tokens + current.allocatedTokens : 0;
+  
+  if (alreadyUsed + allocationAmount > available) {
+    return false;
+  }
+  
+  await prisma.usage.upsert({
     where: { userId_periodStart: { userId, periodStart } },
     create: {
       userId,
@@ -68,11 +80,7 @@ export async function allocateDigestTokens(userId, audioLength, frequency) {
     }
   });
   
-  // Check if within limits
-  const available = usage.tokenLimit + usage.extraTokens;
-  const totalUsed = (usage.tokens || 0) + (usage.allocatedTokens || 0) + allocationAmount;
-  
-  return totalUsed <= available;
+  return true;
 }
 
 /**
@@ -82,10 +90,17 @@ export async function deallocateDigestTokens(userId, audioLength, frequency) {
   const { periodStart } = await getCurrentBillingPeriod(userId);
   const allocationAmount = calculateDigestAllocation(audioLength, frequency);
   
-  await prisma.usage.updateMany({
-    where: { userId, periodStart },
+  const usage = await prisma.usage.findUnique({
+    where: { userId_periodStart: { userId, periodStart } }
+  });
+  
+  if (!usage) return;
+  
+  // A reservation made in an earlier period isn't in this one, so never go below zero
+  await prisma.usage.update({
+    where: { id: usage.id },
     data: {
-      allocatedTokens: { decrement: allocationAmount }
+      allocatedTokens: Math.max(0, usage.allocatedTokens - allocationAmount)
     }
   });
 }

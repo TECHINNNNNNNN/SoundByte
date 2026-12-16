@@ -5,6 +5,7 @@ import { generateMultiSpeakerAudio } from './multiSpeakerTTS.service.js'
 import { uploadAudio } from './s3.service.js'
 import { sendDigestEmail } from './email.service.js'
 import * as stripeService from './stripe.js';
+import { nextRunAt } from '../utils/schedule.js';
 
 // basically: research -> format -> audio -> store
 export async function generateDigest(digestId) {
@@ -76,7 +77,7 @@ export async function generateDigest(digestId) {
     where: { id: digestId },
     data: { 
       lastGeneratedAt: new Date(),
-      nextGenerationAt: getNextGenerationTime(digest.frequency, digest.timezone, digest.preferredHour)
+      nextGenerationAt: nextRunAt(digest.frequency, digest.timezone, digest.preferredHour)
     }
   })
   
@@ -87,27 +88,6 @@ export async function generateDigest(digestId) {
   console.log(`📊 Digest generated - ${tokenCost} tokens tracked for user ${digest.userId}`);
   
   return delivery
-}
-
-function getNextGenerationTime(frequency, timezone = 'UTC', preferredHour = 8) {
-  const next = new Date()
-  
-  switch (frequency) {
-    case 'daily':
-      next.setUTCDate(next.getUTCDate() + 1)
-      break
-    case 'weekly':
-      next.setUTCDate(next.getUTCDate() + 7)
-      break
-    case 'monthly':
-      next.setUTCMonth(next.getUTCMonth() + 1)
-      next.setUTCDate(1)
-      break
-  }
-  
-  next.setUTCHours(preferredHour, 0, 0, 0)
-  
-  return next
 }
 
 export async function processPendingDigests() {

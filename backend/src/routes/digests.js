@@ -2,6 +2,7 @@ import express from 'express';
 import { authenticateToken } from '../middleware/auth.js';
 import { prisma } from '../lib/db.js';
 import * as stripeService from '../services/stripe.js';
+import { nextRunAt } from '../utils/schedule.js';
 
 const router = express.Router();
 
@@ -137,7 +138,7 @@ router.post('/', authenticateToken, async (req, res) => {
     }
 
     // Validate preferred hour
-    const hour = preferredHour || 8;
+    const hour = preferredHour ?? 8;
     if (hour < 0 || hour > 23) {
       return res.status(400).json({ error: 'Preferred hour must be between 0-23' });
     }
@@ -150,7 +151,7 @@ router.post('/', authenticateToken, async (req, res) => {
 
     // Calculate next generation time
     const tz = timezone || 'UTC';
-    const nextGenerationAt = calculateNextGeneration(frequency, tz, hour);
+    const nextGenerationAt = nextRunAt(frequency, tz, hour);
 
     // Create digest
     const digest = await prisma.digest.create({
@@ -257,7 +258,11 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
     // Recalculate next generation if frequency changed
     if (updates.frequency) {
-      updates.nextGenerationAt = calculateNextGeneration(updates.frequency);
+      updates.nextGenerationAt = nextRunAt(
+        updates.frequency,
+        updates.timezone ?? digest.timezone,
+        updates.preferredHour ?? digest.preferredHour
+      );
     }
 
     const updated = await prisma.digest.update({
@@ -396,31 +401,5 @@ router.delete('/:id', authenticateToken, async (req, res) => {
     res.status(500).json({ error: 'Failed to delete digest' });
   }
 });
-
-// Helper function to calculate next generation time  
-// For MVP: Store everything in UTC, handle timezone conversion on frontend
-function calculateNextGeneration(frequency, timezone = 'UTC', preferredHour = 8) {
-  const now = new Date();
-  const next = new Date(now);
-
-  switch (frequency) {
-    case 'daily':
-      next.setUTCDate(next.getUTCDate() + 1);
-      break;
-    case 'weekly':
-      next.setUTCDate(next.getUTCDate() + 7);
-      break;
-    case 'monthly':
-      next.setUTCMonth(next.getUTCMonth() + 1);
-      next.setUTCDate(1);
-      break;
-  }
-
-  // Set to preferred hour (simplified for MVP)
-  // TODO: In future, use moment-timezone for accurate timezone conversion
-  next.setUTCHours(preferredHour, 0, 0, 0);
-
-  return next;
-}
 
 export default router;
