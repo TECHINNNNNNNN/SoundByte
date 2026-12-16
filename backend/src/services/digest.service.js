@@ -1,5 +1,5 @@
 import { prisma } from '../lib/db.js';
-import { researchNews } from './perplexity.service.js'
+import { researchNews } from './research.service.js'
 import { formatAsDialogue } from './format.service.js'
 import { generateMultiSpeakerAudio } from './multiSpeakerTTS.service.js'
 import { uploadAudio } from './s3.service.js'
@@ -21,6 +21,9 @@ export async function generateDigest(digestId) {
     digest.frequency === 'daily' ? 'day' : digest.frequency === 'weekly' ? 'week' : 'month'
   }.`
   const research = await researchNews(prompt)
+  if (research.error) {
+    throw new Error(`Research failed: ${research.error}`)
+  }
   
   const dialogue = await formatAsDialogue(
     research.content,

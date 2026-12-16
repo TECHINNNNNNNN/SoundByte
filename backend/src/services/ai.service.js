@@ -4,7 +4,7 @@ import { generateText, tool, stepCountIs } from 'ai'
 import { openai } from '@ai-sdk/openai'
 import { z } from 'zod'
 import { prisma } from '../lib/db.js';
-import * as perplexityService from './perplexity.service.js'
+import * as researchService from './research.service.js'
 import * as multiSpeakerTTS from './multiSpeakerTTS.service.js'
 import * as s3Service from './s3.service.js'
 import {
@@ -23,7 +23,7 @@ const searchNewsTool = tool({
   }),
   execute: async ({ query, timeframe }) => {
     console.log(`🔍 AI decided to search news: "${query}" (${timeframe})`)
-    const result = await perplexityService.researchNews(query, timeframe)
+    const result = await researchService.researchNews(query, timeframe)
     console.log(`✅ Research complete, got ${result.content.length} chars`)
     return result.content
   }

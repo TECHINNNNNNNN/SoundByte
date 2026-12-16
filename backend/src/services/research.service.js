@@ -1,0 +1,59 @@
+// News research with Gemini + Google Search grounding.
+// Uses the same Google AI Studio key as the TTS service.
+import { GoogleGenAI } from '@google/genai'
+import dotenv from 'dotenv'
+
+dotenv.config()
+
+const RESEARCH_MODEL = process.env.RESEARCH_MODEL || 'gemini-3.1-flash-lite'
+
+const SYSTEM_PROMPT = `You are a news research assistant.
+Provide factual, up-to-date information about current events.
+Focus on the most recent developments.
+Keep responses concise (under 500 words) for audio narration.
+Include key facts and important details.`
+
+let ai = null
+const getClient = () => {
+  if (!ai) ai = new GoogleGenAI({})
+  return ai
+}
+
+/**
+ * Research news with a Google Search grounded Gemini call.
+ * Same return shape as the old Perplexity version.
+ */
+export const researchNews = async (query, timeframe = 'week') => {
+  try {
+    const response = await getClient().models.generateContent({
+      model: RESEARCH_MODEL,
+      contents: query,
+      config: {
+        systemInstruction: SYSTEM_PROMPT,
+        temperature: 0.2,
+        tools: [{ googleSearch: {} }]
+      }
+    })
+
+    const text = response.text
+    if (!text) throw new Error('Empty research response')
+
+    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || []
+    const sources = chunks
+      .filter((chunk) => chunk.web?.uri)
+      .map((chunk) => ({ title: chunk.web.title || '', url: chunk.web.uri }))
+
+    return {
+      content: text,
+      sources,
+      timestamp: new Date().toISOString()
+    }
+  } catch (error) {
+    console.error('Research error:', error)
+    return {
+      content: `Unable to fetch current news. Please try again.`,
+      sources: [],
+      error: error.message
+    }
+  }
+}
