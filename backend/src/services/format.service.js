@@ -1,11 +1,17 @@
-import OpenAI from 'openai'
+// Turns research into a two-host script with Gemini.
+// Uses the same Google AI Studio key as research and TTS.
+import { GoogleGenAI } from '@google/genai'
 import dotenv from 'dotenv'
 
 dotenv.config()
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
-})
+const SCRIPT_MODEL = process.env.SCRIPT_MODEL || 'gemini-3.1-flash-lite'
+
+let ai = null
+const getClient = () => {
+  if (!ai) ai = new GoogleGenAI({})
+  return ai
+}
 
 /**
  * Format news content into engaging multi-speaker dialogue
@@ -35,17 +41,21 @@ GUEST: I'd say keep an eye on...
 HOST: Great insights. Thanks for joining us today.`
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini', // Smaller, faster, cheaper
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: `Convert this ${topic} news into dialogue:\n\n${content}` }
-      ],
-      temperature: 0.7,
-      max_tokens: Math.min(wordCount * 2, 1500) // Buffer for formatting
+    const response = await getClient().models.generateContent({
+      model: SCRIPT_MODEL,
+      contents: `Convert this ${topic} news into dialogue:\n\n${content}`,
+      config: {
+        systemInstruction: systemPrompt,
+        temperature: 0.7
+      }
     })
-    
-    return completion.choices[0].message.content
+
+    const dialogue = response.text
+    if (!dialogue) {
+      throw new Error('Script model returned no text')
+    }
+
+    return dialogue
   } catch (error) {
     console.error('Formatting error:', error)
     // Fallback to simple format

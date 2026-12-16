@@ -14,6 +14,9 @@ import {
   CONVERSATION_STATE_PROMPT
 } from './prompts/enhanced-system-prompt.js'
 
+// OpenAI retires model IDs, so the ID lives in one place and can be overridden
+const CHAT_MODEL = process.env.CHAT_MODEL || 'gpt-6.2-sol'
+
 // news search tool
 const searchNewsTool = tool({
   description: ENHANCED_TOOL_DESCRIPTION,
@@ -108,7 +111,7 @@ export const processMessage = async (conversationId, userMessage, userId) => {
 
   // not streaming cuz tools
   const result = await generateText({
-    model: openai('gpt-5'),
+    model: openai(CHAT_MODEL),
     system: ENHANCED_SYSTEM_PROMPT + CONVERSATION_STATE_PROMPT,
     messages: [
       ...conversation.messages.map(m => ({

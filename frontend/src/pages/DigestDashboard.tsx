@@ -23,6 +23,11 @@ const createDigestSchema = z.object({
   useDefaultEmail: z.boolean().default(true)
 })
 
+// The API puts the reason in `error`, e.g. "Not enough tokens. This digest needs..."
+function serverMessage(error: unknown): string | undefined {
+  return (error as { response?: { data?: { error?: string } } })?.response?.data?.error
+}
+
 export default function DigestDashboard() {
   const [digests, setDigests] = useState<Digest[]>([])
   const [showForm, setShowForm] = useState(false)
@@ -35,7 +40,7 @@ export default function DigestDashboard() {
   const [formData, setFormData] = useState<CreateDigestDto>({
     title: '',
     searchQuery: '',
-    frequency: 'daily',
+    frequency: 'weekly',
     audioLength: 5,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     preferredHour: 9,
@@ -69,7 +74,7 @@ export default function DigestDashboard() {
       setFormData({
         title: '',
         searchQuery: '',
-        frequency: 'daily',
+        frequency: 'weekly',
         audioLength: 5,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         preferredHour: 9,
@@ -87,7 +92,7 @@ export default function DigestDashboard() {
         toast.error('Please fix the form errors and try again.')
       } else {
         console.error('Failed to create digest:', error)
-        toast.error('Failed to create digest. Please try again.')
+        toast.error(serverMessage(error) || 'Failed to create digest. Please try again.')
       }
     }
   }
@@ -125,7 +130,7 @@ export default function DigestDashboard() {
       toast.success('Digest generated successfully! Audio has been sent to your email.')
     } catch (error) {
       console.error('Failed to generate:', error)
-      toast.error('Failed to generate digest. Please try again.')
+      toast.error(serverMessage(error) || 'Failed to generate digest. Please try again.')
     } finally {
       setGeneratingId(null)
     }

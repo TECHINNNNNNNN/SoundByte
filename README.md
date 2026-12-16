@@ -36,14 +36,14 @@ Setting up a digest takes six fields:
 ```mermaid
 flowchart LR
     A[Hourly cron job] --> B[Research<br/>Gemini + Google Search]
-    B --> C[Script<br/>GPT-4o mini]
+    B --> C[Script<br/>Gemini]
     C --> D[Audio<br/>Gemini TTS, two voices]
     D --> E[Store<br/>S3 + PostgreSQL]
     E --> F[Email<br/>Resend]
 ```
 
 1. **Research.** Gemini, grounded with Google Search, is asked for the news on your topic from the past day, week or month, matching how often the digest runs. The sources it used are saved with the episode.
-2. **Script.** GPT-4o mini rewrites the research as a conversation between a host and a guest, sized to about 150 words per minute of audio.
+2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to about 150 words per minute of audio.
 3. **Audio.** Gemini's text-to-speech model reads the whole script in one call, with a different voice for each speaker. It returns raw PCM, which the server wraps into a WAV file.
 4. **Storage.** The WAV goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and the transcript.
@@ -70,7 +70,7 @@ You can sign in with email and password, Google or GitHub. Access tokens last 15
 
 ### The chat assistant
 
-The Playground runs GPT-5 with two tools: search the news, and generate audio. The model chooses when to call them, capped at five steps per message. The audio tool only accepts a script already written as host and guest lines, and the prompt makes the assistant offer audio first and wait for a clear yes before generating it.
+The Playground runs OpenAI's GPT-6.2 with two tools: search the news, and generate audio. The model chooses when to call them, capped at five steps per message. The audio tool only accepts a script already written as host and guest lines, and the prompt makes the assistant offer audio first and wait for a clear yes before generating it.
 
 ## Stack
 
@@ -78,7 +78,7 @@ The Playground runs GPT-5 with two tools: search the news, and generate audio. T
 |---|---|
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, React Router |
 | Backend | Node.js, Express 5, Prisma, PostgreSQL (12 tables), node-cron |
-| AI | Gemini with Google Search (research), GPT-4o mini (script), Gemini TTS (audio), GPT-5 through the Vercel AI SDK (chat) |
+| AI | Gemini 3.1 Flash-Lite (research with Google Search, and the script), Gemini TTS (audio), GPT-6.2 through the Vercel AI SDK (chat) |
 | Services | AWS S3, Resend, Stripe, Passport (Google and GitHub) |
 | Hosting | Vercel (frontend), Railway (API) |
 
