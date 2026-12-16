@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai'
 import wav from 'wav'
+import { synthesizeDialogue } from './geminiSpeech.js'
 
 let ai = null
 
@@ -43,7 +44,21 @@ export async function generateMultiSpeakerAudio(text, speakers = null) {
     const speakerConfig = speakers || defaultSpeakers
     console.log('🎭 Multi-speaker TTS:', speakerConfig.map(s => `${s.name}(${s.voice})`).join(', '))
     console.log('📝 Text length:', text.length, 'chars')
-    
+
+    // Gemini 3.8 TTS first. The 2.5 preview model below is past its announced
+    // shutdown date, so it only stays as a fallback while it still answers.
+    try {
+        const wavBuffer = await synthesizeDialogue(text, speakerConfig)
+        console.log('✅ WAV file generated:', (wavBuffer.length / 1024).toFixed(2), 'KB')
+        return {
+            audioContent: wavBuffer.toString('base64'),
+            buffer: wavBuffer,
+            format: 'wav'
+        }
+    } catch (error) {
+        console.error('New speech model failed, trying the old one:', error.message)
+    }
+
     const response = await getAI().models.generateContent({
         model: 'gemini-2.5-flash-preview-tts',
         contents: [{ parts: [{ text }] }],

@@ -8,6 +8,13 @@ interface MessageProps {
     message: Message
 }
 
+// Models sometimes answer with **bold**; show it as bold instead of raw asterisks
+function renderBold(text: string) {
+    return text.split(/\*\*(.+?)\*\*/g).map((part, i) =>
+        i % 2 === 1 ? <strong key={i}>{part}</strong> : part
+    )
+}
+
 const MessageComponent = ({ message }: MessageProps) => {
     const isUser = message.role === 'user'
 
@@ -32,7 +39,7 @@ const MessageComponent = ({ message }: MessageProps) => {
                         ? 'bg-purple-100 text-gray-700'
                         : 'bg-pink-100 text-gray-700'
                         }`}>
-                        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                        <p className="text-sm whitespace-pre-wrap">{renderBold(message.content)}</p>
                     </div>
 
                     {/* Audio Player (if audio exists) */}
