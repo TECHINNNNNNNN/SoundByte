@@ -31,6 +31,12 @@ Setting up a digest takes six fields:
   <img src="docs/screenshots/create-digest.jpg" alt="Form for creating a digest" width="680">
 </p>
 
+The Playground, after asking for the week's space news and saying yes to an audio recap:
+
+<p align="center">
+  <img src="docs/screenshots/playground.jpg" alt="Playground chat with a news answer and an audio clip" width="760">
+</p>
+
 ## How an episode gets made
 
 ```mermaid
