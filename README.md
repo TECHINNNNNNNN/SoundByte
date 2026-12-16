@@ -58,7 +58,7 @@ I first deployed the API on Vercel and it couldn't handle the long-running audio
 
 ### A token budget per user
 
-Every call to a model costs me money, so every account has a monthly budget: 10,000 tokens on the free plan and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest reserves its whole month when you create it (a daily 2-minute digest reserves 150,000 tokens), so nobody can schedule more than their plan covers. Usage is stored per 30-day billing period, and Pro is a Stripe subscription.
+Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest reserves its whole month when you create it (a daily 2-minute digest reserves 150,000 tokens), so nobody can schedule more than their plan covers. Usage is stored per 30-day billing period, and Pro is a Stripe subscription.
 
 ### Stripe webhooks, processed once
 
@@ -103,7 +103,6 @@ npm run dev               # app on http://localhost:5173
 
 ## Known gaps
 
-- The delivery hour is applied in UTC whatever timezone you pick. The timezone is stored, but the conversion isn't built yet.
 - There are no automated tests.
 - The chat's audio tool keeps the message it is working on in a module-level variable. That is fine for one request at a time and wrong for two at once.
 
