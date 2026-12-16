@@ -99,8 +99,10 @@ class ApiClient {
         // Request interceptor - Add Bearer token if available
         this.instance.interceptors.request.use(
             (config) => {
+                // Always use the current token. A retried request still carries the
+                // expired one from its first attempt, so it has to be replaced.
                 const token = tokenManager.getAccessToken();
-                if (token && !config.headers['Authorization']) {
+                if (token) {
                     config.headers['Authorization'] = `Bearer ${token}`;
                 }
                 return config;
