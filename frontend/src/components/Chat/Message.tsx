@@ -8,11 +8,25 @@ interface MessageProps {
     message: Message
 }
 
-// Models sometimes answer with **bold**; show it as bold instead of raw asterisks
-function renderBold(text: string) {
-    return text.split(/\*\*(.+?)\*\*/g).map((part, i) =>
-        i % 2 === 1 ? <strong key={i}>{part}</strong> : part
-    )
+// Show **bold** and [links](https://...) from the model instead of raw markdown
+function renderInline(text: string) {
+    const parts = text.split(/(\*\*.+?\*\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g)
+
+    return parts.map((part, i) => {
+        const bold = part.match(/^\*\*(.+?)\*\*$/)
+        if (bold) return <strong key={i}>{bold[1]}</strong>
+
+        const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/)
+        if (link) {
+            return (
+                <a key={i} href={link[2]} target="_blank" rel="noopener noreferrer" className="underline">
+                    {link[1]}
+                </a>
+            )
+        }
+
+        return part
+    })
 }
 
 const MessageComponent = ({ message }: MessageProps) => {
@@ -39,7 +53,7 @@ const MessageComponent = ({ message }: MessageProps) => {
                         ? 'bg-purple-100 text-gray-700'
                         : 'bg-pink-100 text-gray-700'
                         }`}>
-                        <p className="text-sm whitespace-pre-wrap">{renderBold(message.content)}</p>
+                        <p className="text-sm whitespace-pre-wrap">{renderInline(message.content)}</p>
                     </div>
 
                     {/* Audio Player (if audio exists) */}

@@ -81,7 +81,7 @@ export const processMessage = async (conversationId, userMessage, userId) => {
     where: { id: conversationId, userId },
     include: {
       messages: {
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: 'desc' },
         take: 10
       }
     }
@@ -91,13 +91,23 @@ export const processMessage = async (conversationId, userMessage, userId) => {
     throw new Error('Conversation not found')
   }
 
-  await prisma.message.create({
-    data: {
-      conversationId,
-      content: userMessage,
-      role: 'user'
-    }
-  })
+  // The 10 most recent messages, oldest first, minus empty leftovers from failed replies
+  const history = [...conversation.messages].reverse().filter(m => m.content)
+
+  // The chat page saves the user's message before it calls this, so only save it
+  // here when it isn't already the newest message. Otherwise it is stored twice.
+  const newest = history[history.length - 1]
+  const alreadySaved = newest?.role === 'user' && newest.content === userMessage.trim()
+
+  if (!alreadySaved) {
+    await prisma.message.create({
+      data: {
+        conversationId,
+        content: userMessage,
+        role: 'user'
+      }
+    })
+  }
 
   const assistantMsg = await prisma.message.create({
     data: {
@@ -114,11 +124,11 @@ export const processMessage = async (conversationId, userMessage, userId) => {
     model: openai(CHAT_MODEL),
     system: ENHANCED_SYSTEM_PROMPT + CONVERSATION_STATE_PROMPT,
     messages: [
-      ...conversation.messages.map(m => ({
+      ...history.map(m => ({
         role: m.role,
         content: m.content
       })),
-      { role: 'user', content: userMessage }
+      ...(alreadySaved ? [] : [{ role: 'user', content: userMessage }])
     ],
     tools: {
       searchNews: searchNewsTool,
