@@ -1,0 +1,24 @@
+import { claimEpisode } from '../claimEpisode/claimEpisode.js'
+
+// Takes the digest that has waited longest for its episode, or null if there's none left.
+// Skips anyone in busyUsers and adds the person it takes, so the caller removes them when
+// the episode is done. One episode per person at a time keeps their token count right,
+// and nobody with many digests holds up everyone else.
+export async function takeDueDigest(db, busyUsers) {
+  for (;;) {
+    const now = new Date()
+    const digest = await db.digest.findFirst({
+      where: { isActive: true, nextGenerationAt: { lte: now }, userId: { notIn: [...busyUsers] } },
+      orderBy: { nextGenerationAt: 'asc' }
+    })
+    if (!digest) return null
+
+    // Another worker may have taken this person while the database was answering
+    if (busyUsers.has(digest.userId)) continue
+    busyUsers.add(digest.userId)
+
+    const retryAt = await claimEpisode(db, digest, now)
+    if (retryAt) return { digest, startedAt: now, retryAt }
+    busyUsers.delete(digest.userId)
+  }
+}

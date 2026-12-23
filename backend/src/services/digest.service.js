@@ -9,7 +9,8 @@ import { getUsageStats } from './tokenUsage.js'
 import { canAffordEpisode } from './canAffordEpisode/canAffordEpisode.js'
 import { nextEpisodeAt } from './nextEpisodeAt/nextEpisodeAt.js'
 import { isLate } from './isLate/isLate.js'
-import { claimEpisode } from './claimEpisode/claimEpisode.js'
+import { takeDueDigest } from './takeDueDigest/takeDueDigest.js'
+import { workThrough } from './workThrough/workThrough.js'
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
 
 // basically: research -> format -> audio -> store
@@ -108,21 +109,15 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
   return delivery
 }
 
-export async function processPendingDigests() {
-  const now = new Date()
-  const pending = await prisma.digest.findMany({
-    where: {
-      isActive: true,
-      nextGenerationAt: { lte: now }
-    }
-  })
-  
-  const results = []
-  for (const digest of pending) {
-    const startedAt = new Date()
-    const retryAt = await claimEpisode(prisma, digest, startedAt)
-    if (!retryAt) continue
+// Google allows 10 voice clips a minute, and an episode takes about 40 seconds. So 5 at
+// once is 7 or 8 a minute, which leaves some room for the chat and Generate Now.
+const EPISODES_AT_ONCE = 5
 
+export async function processPendingDigests() {
+  const results = []
+  const busyUsers = new Set()
+
+  async function makeEpisode({ digest, startedAt, retryAt }) {
     try {
       const delivery = await generateDigest(digest.id, { onSchedule: true })
       results.push({ success: true, digestId: digest.id, deliveryId: delivery.id })
@@ -139,8 +134,15 @@ export async function processPendingDigests() {
         })
         console.error(`Gave up on ${digest.id}, next episode at ${nextGenerationAt.toISOString()}`)
       }
+    } finally {
+      busyUsers.delete(digest.userId)
     }
   }
-  
+
+  await workThrough({
+    takeNext: () => takeDueDigest(prisma, busyUsers),
+    work: makeEpisode,
+    limit: EPISODES_AT_ONCE
+  })
   return results
 }
