@@ -39,8 +39,8 @@ const Register = () => {
         const result = await register(formData.name, formData.email, formData.password);
 
         if (result.success) {
-            toast.success('Account created successfully! Please sign in.');
-            navigate('/login', { replace: true });
+            toast.success('Welcome to SoundByte! 🎉');
+            navigate('/dashboard', { replace: true });
         } else {
             const errorMessage = result.error || "Registration failed. Please try again.";
             setError(errorMessage);
