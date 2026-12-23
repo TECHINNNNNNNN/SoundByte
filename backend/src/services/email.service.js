@@ -1,5 +1,6 @@
 import { Resend } from 'resend'
 import dotenv from 'dotenv'
+import { unsubscribeLink } from '../utils/unsubscribeLink/unsubscribeLink.js'
 
 dotenv.config()
 
@@ -10,7 +11,7 @@ export const resend = new Resend(process.env.RESEND_API_KEY)
  * Send digest email with beautiful HTML
  */
 export async function sendDigestEmail(email, digest, audioUrl) {
-  const html = generateEmailHTML(digest.title, digest.transcript, audioUrl)
+  const html = generateEmailHTML(digest.title, digest.transcript, audioUrl, unsubscribeLink(digest.id))
 
   const { data, error } = await resend.emails.send({
     from: process.env.RESEND_FROM,
@@ -38,7 +39,7 @@ export async function sendDigestEmail(email, digest, audioUrl) {
 /**
  * Generate beautiful HTML email
  */
-function generateEmailHTML(title, transcript, audioUrl) {
+function generateEmailHTML(title, transcript, audioUrl, stopLink) {
   // Extract first paragraph for preview
   const preview = transcript.split('\n')[2]?.slice(0, 150) || ''
 
@@ -77,7 +78,7 @@ function generateEmailHTML(title, transcript, audioUrl) {
       <div style="padding:0 24px 28px 24px; text-align:center;">
         <a href="${process.env.CLIENT_URL}/dashboard" style="color:#a5b4fc; text-decoration:none; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px;">Manage Subscriptions</a>
         <span style="color:#374151; margin:0 8px;">•</span>
-        <a href="${process.env.CLIENT_URL}/dashboard" style="color:#6b7280; text-decoration:none; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px;">Unsubscribe</a>
+        <a href="${stopLink}" style="color:#6b7280; text-decoration:none; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px;">Unsubscribe</a>
       </div>
     </div>
     <div style="max-width:640px; margin:12px auto 0 auto; text-align:center; color:#6b7280; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px;">© 2025 SoundByte</div>

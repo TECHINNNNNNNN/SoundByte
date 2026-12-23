@@ -56,6 +56,8 @@ flowchart LR
 
 Once an hour, a cron job finds every digest whose next run time has passed and runs them one after another. If the research step fails, the run stops there, so a failed search doesn't get turned into an episode. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs.
 
+Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails.
+
 ## Decisions worth explaining
 
 ### Railway for the backend, Vercel for the frontend
@@ -149,13 +151,20 @@ Started December 2026. New files are added here.
 | `backend/src/middleware/limitResetEmails/limitResetEmails.test.js` | Tests that limit |
 | `backend/src/utils/visitorKey/visitorKey.js` | Tells one internet connection from another |
 | `backend/src/utils/visitorKey/visitorKey.test.js` | Tests that |
-| `frontend/src/components/AuthCard.tsx` | The heading and card shared by the two password pages |
+| `frontend/src/components/AuthCard.tsx` | The heading and card shared by the password and unsubscribe pages |
 | `frontend/src/components/ForgotPassword.tsx` | Page that asks for a reset email |
 | `frontend/src/components/ResetPassword.tsx` | Page where you choose the new password |
+| `backend/src/services/stopDigest/stopDigest.js` | Stops a digest from the link in its emails |
+| `backend/src/services/stopDigest/stopDigest.test.js` | Tests that it stops only that digest, and refuses fake links |
+| `backend/src/utils/unsubscribeLink/unsubscribeLink.js` | Makes that link |
+| `backend/src/utils/unsubscribeLink/unsubscribeLink.test.js` | Tests that it points at one digest and never expires |
+| `backend/src/utils/unsubscribeSecret/unsubscribeSecret.js` | Makes the key that signs it |
+| `backend/src/utils/unsubscribeSecret/unsubscribeSecret.test.js` | Tests that it isn't the login key |
+| `frontend/src/components/Unsubscribe.tsx` | Page with the Stop button |
 
 ## Known gaps
 
-- Automated tests cover only the origin check, parts of the login, the digest limits, the episode cost, failed episodes, the chat's audio tool and parts of the Stripe subscription code so far.
+- Automated tests cover only the origin check, parts of the login, the digest limits, the unsubscribe link, the episode cost, failed episodes, the chat's audio tool and parts of the Stripe subscription code so far.
 
 ## About
 

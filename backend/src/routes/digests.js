@@ -3,9 +3,30 @@ import { authenticateToken } from '../middleware/auth.js';
 import { prisma } from '../lib/db.js';
 import * as stripeService from '../services/stripe.js';
 import { digestProblem } from '../services/digestProblem/digestProblem.js';
+import { stopDigest } from '../services/stopDigest/stopDigest.js';
 import { nextRunAt } from '../utils/schedule.js';
 
 const router = express.Router();
+
+// The Stop button behind an email's unsubscribe link. No login, the link itself is the proof.
+router.post('/unsubscribe', async (req, res) => {
+  try {
+    const token = req.body?.token;
+    const giveBackTokens = digest => stripeService.deallocateDigestTokens(
+      digest.userId,
+      stripeService.calculateDigestAllocation(digest.audioLength, digest.frequency)
+    );
+
+    if (typeof token !== 'string' || !(await stopDigest(prisma, token, giveBackTokens))) {
+      return res.status(400).json({ error: "This unsubscribe link doesn't work" });
+    }
+
+    res.json({ message: 'Digest stopped' });
+  } catch (error) {
+    console.error('Unsubscribe error:', error);
+    res.status(500).json({ error: 'Failed to stop the digest' });
+  }
+});
 
 // Get all user digests
 router.get('/', authenticateToken, async (req, res) => {

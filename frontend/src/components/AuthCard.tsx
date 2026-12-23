@@ -9,7 +9,7 @@ interface AuthCardProps {
     children: ReactNode;
 }
 
-// The logo, heading and white card shared by the password pages
+// The logo, heading and white card shared by the password and unsubscribe pages
 const AuthCard = ({ title, subtitle, children }: AuthCardProps) => (
     <div className="min-h-screen flex items-center justify-center relative py-12 px-4 sm:px-6 lg:px-8">
         <GradientMesh />
@@ -27,7 +27,7 @@ const AuthCard = ({ title, subtitle, children }: AuthCardProps) => (
                 {children}
                 <div className="text-center pt-4 border-t border-gray-100">
                     <Link to="/login" className="text-sm font-semibold text-purple-600 hover:text-purple-700">
-                        Back to sign in
+                        Go to sign in
                     </Link>
                 </div>
             </div>

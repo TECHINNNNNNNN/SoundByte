@@ -54,7 +54,9 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
   
   try {
     const recipientEmail = digest.useDefaultEmail ? digest.user.email : digest.deliveryEmail
-    if (recipientEmail) {
+    // Making an episode takes a while, so someone may have stopped the digest meanwhile
+    const latest = await prisma.digest.findUnique({ where: { id: digestId } })
+    if (recipientEmail && latest?.isActive) {
       await sendDigestEmail(recipientEmail, {
         id: digestId,
         title: digest.title,
