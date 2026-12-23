@@ -7,9 +7,9 @@ import { prisma } from '../lib/db.js';
 import * as researchService from './research.service.js'
 import * as multiSpeakerTTS from './multiSpeakerTTS.service.js'
 import * as s3Service from './s3.service.js'
+import { createAudioTool } from './createAudioTool/createAudioTool.js'
 import {
   ENHANCED_TOOL_DESCRIPTION,
-  AUDIO_GENERATION_TOOL_DESCRIPTION,
   ENHANCED_SYSTEM_PROMPT,
   CONVERSATION_STATE_PROMPT
 } from './prompts/enhanced-system-prompt.js'
@@ -32,49 +32,24 @@ const searchNewsTool = tool({
   }
 })
 
-// hacky but works
-let currentMessageId = null
+const saveAudio = async (messageId, content) => {
+  console.log(`🎵 Generating audio for message ${messageId}`)
 
-// audio gen tool - only fires when user confirms
-const generateAudioTool = tool({
-  description: AUDIO_GENERATION_TOOL_DESCRIPTION,
-  inputSchema: z.object({
-    content: z.string().describe('The EXACT dialogue to convert to audio. Must be in Host:/Guest: format with alternating speakers.')
-  }),
-  execute: async ({ content }) => {
-    console.log(`🎵 Generating audio for message ${currentMessageId}`)
+  const { audioContent } = await multiSpeakerTTS.generateMultiSpeakerAudio(content, [
+    { name: 'Host', voice: 'Kore' },
+    { name: 'Guest', voice: 'Puck' }
+  ])
 
-    try {
-      const isMultiSpeaker = content.includes('Host:') && content.includes('Guest:')
+  const audioBuffer = Buffer.from(audioContent, 'base64')
+  const { url } = await s3Service.uploadAudio(audioBuffer, messageId, 'wav')
 
-      if (!isMultiSpeaker) {
-        throw new Error('Content must be in Host:/Guest: dialogue format')
-      }
+  await prisma.message.update({
+    where: { id: messageId },
+    data: { audioUrl: url }
+  })
 
-      // Generate the actual audio
-      const { audioContent } = await multiSpeakerTTS.generateMultiSpeakerAudio(content, [
-        { name: 'Host', voice: 'Kore' },
-        { name: 'Guest', voice: 'Puck' }
-      ])
-
-      // Upload to S3
-      const audioBuffer = Buffer.from(audioContent, 'base64')
-      const { url } = await s3Service.uploadAudio(audioBuffer, currentMessageId, 'wav')
-
-      // Update the message with audio URL
-      await prisma.message.update({
-        where: { id: currentMessageId },
-        data: { audioUrl: url }
-      })
-
-      console.log(`✅ Audio generated and saved: ${url}`)
-      return `I've created the audio podcast! You can listen to it now using the audio player below.`
-    } catch (error) {
-      console.error('❌ Audio generation failed:', error.message)
-      return `Sorry, I couldn't generate the audio: ${error.message}`
-    }
-  }
-})
+  console.log(`✅ Audio generated and saved: ${url}`)
+}
 
 export const processMessage = async (conversationId, userMessage, userId) => {
   const conversation = await prisma.conversation.findFirst({
@@ -117,8 +92,6 @@ export const processMessage = async (conversationId, userMessage, userId) => {
     }
   })
 
-  currentMessageId = assistantMsg.id
-
   // not streaming cuz tools
   const result = await generateText({
     model: openai(CHAT_MODEL),
@@ -132,7 +105,7 @@ export const processMessage = async (conversationId, userMessage, userId) => {
     ],
     tools: {
       searchNews: searchNewsTool,
-      generateAudio: generateAudioTool
+      generateAudio: createAudioTool(assistantMsg.id, saveAudio)
     },
     toolChoice: 'auto',
     stopWhen: stepCountIs(5)  // prevent infinite loops

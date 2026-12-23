@@ -123,11 +123,12 @@ Started December 2026. New files are added here.
 | `backend/src/services/isLateMessage/isLateMessage.test.js` | Tests that rule |
 | `backend/src/services/digestProblem/digestProblem.js` | Decides whether a digest is allowed on someone's plan |
 | `backend/src/services/digestProblem/digestProblem.test.js` | Tests each limit |
+| `backend/src/services/createAudioTool/createAudioTool.js` | Lets the chat make audio for one message, and only that one |
+| `backend/src/services/createAudioTool/createAudioTool.test.js` | Tests two people asking at once |
 
 ## Known gaps
 
-- Automated tests cover only the origin check, the digest limits and parts of the Stripe subscription code so far.
-- The chat's audio tool keeps the message it is working on in a module-level variable. That is fine for one request at a time and wrong for two at once.
+- Automated tests cover only the origin check, the digest limits, the chat's audio tool and parts of the Stripe subscription code so far.
 
 ## About
 
