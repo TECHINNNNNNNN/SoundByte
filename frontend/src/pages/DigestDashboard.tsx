@@ -135,11 +135,13 @@ export default function DigestDashboard() {
   const generateNow = async (digestId: string) => {
     try {
       setGeneratingId(digestId)
-      await digestService.generateDigest(digestId)
+      const { emailed } = await digestService.generateDigest(digestId)
 
       // Refresh to show new delivery
       await fetchDigests()
-      toast.success('Digest generated successfully! Audio has been sent to your email.')
+      toast.success(emailed === false
+        ? "Your episode is ready, but we couldn't email it. You can play it here."
+        : 'Digest generated successfully! Audio has been sent to your email.')
     } catch (error) {
       console.error('Failed to generate:', error)
       toast.error(serverMessage(error) || 'Failed to generate digest. Please try again.')

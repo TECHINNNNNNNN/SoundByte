@@ -43,11 +43,18 @@ test('at most one email a day', async t => {
   assert.equal(emails.length, 2)
 })
 
-test('tries again next time when the email could not be sent', async t => {
+test('also tells about an episode that was made but never emailed', async t => {
+  const { tell, emails } = setUp(t)
+  await tell([made, { success: true, emailError: 'Email failed: service is down' }])
+  assert.deepEqual(emails, [{ count: 1, reasons: ['Email failed: service is down'] }])
+})
+
+test('when the email could not be sent, the next round tells it, even if that one went fine', async t => {
   const { tell, emails, mail } = setUp(t)
   mail.broken = true
   await tell([secondTry])
   mail.broken = false
-  await tell([secondTry])
-  assert.equal(emails.length, 1)
+  await tell([made])
+  await tell([made])
+  assert.deepEqual(emails, [{ count: 1, reasons: ['AI is down'] }])
 })

@@ -8,9 +8,10 @@ dotenv.config()
 export const resend = new Resend(process.env.RESEND_API_KEY)
 
 /**
- * Send digest email with beautiful HTML
+ * Send digest email with beautiful HTML.
+ * With the same key, Resend sends it only once, however often we ask within 24 hours.
  */
-export async function sendDigestEmail(email, digest, audioUrl) {
+export async function sendDigestEmail(email, digest, audioUrl, idempotencyKey) {
   const html = generateEmailHTML(digest.title, digest.transcript, audioUrl, unsubscribeLink(digest.id))
 
   const { data, error } = await resend.emails.send({
@@ -18,7 +19,7 @@ export async function sendDigestEmail(email, digest, audioUrl) {
     to: [email],
     subject: `🎙️ ${digest.title} - Your Audio Digest is Ready!`,
     html
-  })
+  }, { idempotencyKey })
 
   if (error) {
     try {

@@ -63,7 +63,7 @@ class DigestService {
     await api.delete(`/digests/${id}`)
   }
 
-  async generateDigest(id: string): Promise<{ message: string; audioUrl: string; deliveryId: string }> {
+  async generateDigest(id: string): Promise<{ message: string; audioUrl: string; deliveryId: string; emailed: boolean }> {
     // No timeout for generation - let it take as long as needed
     const { data } = await api.post(`/digests/${id}/generate`, {}, {
       timeout: 0 // Unlimited timeout for development

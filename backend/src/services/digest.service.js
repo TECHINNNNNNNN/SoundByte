@@ -4,6 +4,7 @@ import { formatAsDialogue } from './format.service.js'
 import { generateMultiSpeakerAudio } from './multiSpeakerTTS.service.js'
 import { uploadAudio } from './s3.service.js'
 import { sendDigestEmail } from './email.service.js'
+import { emailEpisode } from './emailEpisode/emailEpisode.js'
 import * as stripeService from './stripe.js';
 import { getUsageStats } from './tokenUsage.js'
 import { canAffordEpisode } from './canAffordEpisode/canAffordEpisode.js'
@@ -70,30 +71,6 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
     }
   })
   
-  try {
-    // Making an episode takes a while, so someone may have stopped the digest meanwhile
-    const latest = await prisma.digest.findUnique({ where: { id: digestId } })
-    if (latest?.isActive) {
-      // Only ever to the account's own address, because that's the one they confirmed
-      await sendDigestEmail(digest.user.email, {
-        id: digestId,
-        title: digest.title,
-        transcript: dialogue
-      }, audioUrl)
-      
-      await prisma.digestDelivery.update({
-        where: { id: delivery.id },
-        data: { 
-          delivered: true,
-          deliveredAt: new Date()
-        }
-      })
-    }
-  } catch (emailError) {
-    console.error('Email delivery failed:', emailError.message)
-    // email failed but whatever
-  }
-  
   await prisma.digest.update({
     where: { id: digestId },
     data: { 
@@ -106,8 +83,12 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
   await stripeService.trackEpisode(digest.userId, tokenCost, onSchedule);
   
   console.log(`📊 Digest generated - ${tokenCost} tokens tracked for user ${digest.userId}`);
-  
-  return delivery
+
+  // Last, because it can take over a minute. If the server restarts while it's trying,
+  // the episode is already saved and doesn't get made twice.
+  const emailError = await emailEpisode(prisma, sendDigestEmail, digest, delivery)
+
+  return { delivery, emailError }
 }
 
 // Google allows 10 voice clips a minute, and an episode takes about 40 seconds. So 5 at
@@ -121,8 +102,8 @@ export async function processPendingDigests() {
 
   async function makeEpisode({ digest, startedAt, retryAt }) {
     try {
-      const delivery = await generateDigest(digest.id, { onSchedule: true })
-      results.push({ success: true, digestId: digest.id, deliveryId: delivery.id })
+      const { delivery, emailError } = await generateDigest(digest.id, { onSchedule: true })
+      results.push({ success: true, digestId: digest.id, deliveryId: delivery.id, emailError })
     } catch (error) {
       console.error(`Failed: ${digest.id}:`, error.message)
       const isRetry = startedAt - lastRunAt(digest, startedAt) >= ONE_HOUR

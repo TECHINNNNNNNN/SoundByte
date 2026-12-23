@@ -15,3 +15,10 @@ test('points at one digest and never expires', () => {
   assert.equal(digestId, 'd1')
   assert.equal(exp, undefined)
 })
+
+test('is the same every time', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 0 })
+  const first = unsubscribeLink('d1')
+  t.mock.timers.setTime(60 * 1000)
+  assert.equal(unsubscribeLink('d1'), first)
+})

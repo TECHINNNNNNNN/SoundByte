@@ -283,12 +283,13 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
 
     // Import dynamically to avoid circular dependencies
     const { generateDigest } = await import('../services/digest.service.js');
-    const delivery = await generateDigest(digest.id);
+    const { delivery, emailError } = await generateDigest(digest.id);
 
     res.json({
       message: 'Digest generated successfully',
       audioUrl: delivery.audioUrl,
       deliveryId: delivery.id,
+      emailed: !emailError,
       tokensUsed: estimatedCost
     });
   } catch (error) {

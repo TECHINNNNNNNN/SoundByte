@@ -9,9 +9,9 @@ test('emails the owner how many failed and why, without endless error text', asy
   await sendFailureEmail({ emails: { send: async email => { sent = email; return {} } } }, 'me@x.co', failure)
 
   assert.deepEqual(sent.to, ['me@x.co'])
-  assert.equal(sent.subject, 'SoundByte: 2 episodes keep failing')
+  assert.equal(sent.subject, "SoundByte: 2 episodes didn't go out")
   assert.match(sent.text, /- Research failed: no credit/)
-  assert.ok(sent.text.length < 1000)
+  assert.match(sent.text, /- x{300}\n/)
 })
 
 test('fails loudly without an address, or when the email is refused', async () => {
