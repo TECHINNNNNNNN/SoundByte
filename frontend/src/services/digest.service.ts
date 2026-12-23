@@ -33,6 +33,7 @@ export interface CreateDigestDto {
   frequency: string
   audioLength: number
   timezone: string
+  rightAway: boolean // Make the first episode now, instead of at the chosen time
   preferredHour: number
   preferredMinute: number
   useDefaultEmail: boolean

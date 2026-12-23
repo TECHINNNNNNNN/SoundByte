@@ -19,6 +19,7 @@ const createDigestSchema = z.object({
       message: 'Audio length must be one of 2, 5, or 10 minutes'
     }),
   timezone: z.string().min(1, { message: 'Timezone is required' }),
+  rightAway: z.boolean(),
   preferredHour: z.number().min(0, { message: 'Preferred hour is required' }).max(23, { message: 'Preferred hour must be less than 24' }),
   preferredMinute: z.number().min(0).max(59),
   useDefaultEmail: z.boolean().default(true)
@@ -44,6 +45,7 @@ export default function DigestDashboard() {
     frequency: 'weekly',
     audioLength: 5,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    rightAway: true,
     preferredHour: 9,
     preferredMinute: 0,
     useDefaultEmail: true
@@ -71,7 +73,9 @@ export default function DigestDashboard() {
       createDigestSchema.parse(formData)
       setFormError({})
       await digestService.createDigest(formData)
-      toast.success('Digest created successfully! 🎉')
+      toast.success(formData.rightAway
+        ? "Digest created! We're making your first episode and will email it to you. 🎉"
+        : 'Digest created successfully! 🎉')
       setShowForm(false)
       setFormData({
         title: '',
@@ -79,6 +83,7 @@ export default function DigestDashboard() {
         frequency: 'weekly',
         audioLength: 5,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        rightAway: true,
         preferredHour: 9,
         preferredMinute: 0,
         useDefaultEmail: true
@@ -246,18 +251,30 @@ export default function DigestDashboard() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Delivery Time</label>
-                  <input
-                    type="time"
-                    required
+                  <label htmlFor="first-episode" className="block text-sm font-semibold text-gray-700 mb-2">First Episode</label>
+                  <select
+                    id="first-episode"
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all duration-200 bg-white/50 backdrop-blur-sm"
-                    value={[formData.preferredHour, formData.preferredMinute].map((n) => String(n).padStart(2, '0')).join(':')}
-                    onChange={(e) => {
-                      if (!e.target.value) return // Cleared, so keep the last time
-                      const [preferredHour, preferredMinute] = e.target.value.split(':').map(Number)
-                      setFormData({ ...formData, preferredHour, preferredMinute })
-                    }}
-                  />
+                    value={formData.rightAway ? 'now' : 'time'}
+                    onChange={(e) => setFormData({ ...formData, rightAway: e.target.value === 'now' })}
+                  >
+                    <option value="now">Right away</option>
+                    <option value="time">At a set time</option>
+                  </select>
+                  {!formData.rightAway && (
+                    <input
+                      type="time"
+                      required
+                      aria-label="Delivery time"
+                      className="w-full mt-2 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all duration-200 bg-white/50 backdrop-blur-sm"
+                      value={[formData.preferredHour, formData.preferredMinute].map((n) => String(n).padStart(2, '0')).join(':')}
+                      onChange={(e) => {
+                        if (!e.target.value) return // Cleared, so keep the last time
+                        const [preferredHour, preferredMinute] = e.target.value.split(':').map(Number)
+                        setFormData({ ...formData, preferredHour, preferredMinute })
+                      }}
+                    />
+                  )}
                   {formError.preferredHour && (
                     <p className="mt-1 text-sm text-red-600">{formError.preferredHour}</p>
                   )}

@@ -32,14 +32,16 @@ export function episodeAlarm({ findNext, makeDue }) {
 
   async function ring() {
     ringing = true
+    const resetsBefore = lastReset
     try {
       await makeDue()
     } catch (error) {
       console.error('Scheduler error:', error.message)
     }
     ringing = false
-    // At least a minute apart, so a broken episode can't make it ring non-stop
-    await setTimer(ONE_MINUTE)
+    // A digest added meanwhile may be due already. Otherwise ring at least a minute apart,
+    // so a broken episode can't make it ring non-stop.
+    await setTimer(lastReset === resetsBefore ? ONE_MINUTE : 0)
   }
 
   return () => setTimer(0)

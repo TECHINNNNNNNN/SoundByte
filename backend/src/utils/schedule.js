@@ -1,3 +1,5 @@
+import { dayThatFits } from './dayThatFits/dayThatFits.js'
+
 // Works out when a digest should run next: the user's chosen time, in their timezone.
 
 export function partsIn(utcMs, timeZone) {
@@ -43,7 +45,7 @@ export function toUtc(year, month, day, hour, minute, timeZone) {
   return new Date(wallClock - offsetMs(firstTry, timeZone))
 }
 
-export function nextRunAt({ frequency, timezone, preferredHour, preferredMinute = 0 }, from = new Date()) {
+export function nextRunAt({ frequency, timezone, preferredHour, preferredMinute = 0, preferredDay = 1 }, from = new Date()) {
   const tz = validTimeZone(timezone)
   const today = partsIn(from.getTime(), tz)
 
@@ -59,8 +61,12 @@ export function nextRunAt({ frequency, timezone, preferredHour, preferredMinute 
       day += 7
       break
     case 'monthly':
-      month += 1
-      day = 1
+      // This month's date if it's still to come, otherwise next month's
+      day = dayThatFits(year, month, preferredDay)
+      if (toUtc(year, month, day, preferredHour, preferredMinute, tz) <= from) {
+        month += 1
+        day = dayThatFits(year, month, preferredDay)
+      }
       break
   }
 

@@ -111,3 +111,26 @@ test('never rings while episodes are still being made', async t => {
   await pass(MINUTE + 1000)
   assert.equal(rings, 2)
 })
+
+test('a digest added while another is being made goes straight after it', async t => {
+  let rings = 0
+  let finish
+  const { reset, pass } = setUp(t, {
+    next: new Date(0),
+    makeDue: () => { rings++; return new Promise(resolve => { finish = resolve }) }
+  })
+  await reset()
+  await pass(2000)
+  await reset()
+
+  finish()
+  await pass(2000)
+  assert.equal(rings, 2)
+
+  // Nobody added anything this time, so it waits the minute
+  finish()
+  await pass(MINUTE - 2000)
+  assert.equal(rings, 2)
+  await pass(3000)
+  assert.equal(rings, 3)
+})

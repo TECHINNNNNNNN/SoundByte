@@ -3,6 +3,7 @@ import { authenticateToken } from '../middleware/auth.js';
 import { prisma } from '../lib/db.js';
 import * as stripeService from '../services/stripe.js';
 import { digestProblem } from '../services/digestProblem/digestProblem.js';
+import { firstEpisode } from '../services/firstEpisode/firstEpisode.js';
 import { stopDigest } from '../services/stopDigest/stopDigest.js';
 import { outOfTokensUntil } from '../services/outOfTokensUntil/outOfTokensUntil.js';
 import { getUsageStats } from '../services/tokenUsage.js';
@@ -100,7 +101,7 @@ router.delete('/audio/:id', authenticateToken, async (req, res) => {
 // Create new digest
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { title, searchQuery, frequency, audioLength, deliveryEmail, useDefaultEmail, timezone, preferredHour = 8, preferredMinute = 0 } = req.body;
+    const { title, searchQuery, frequency, audioLength, deliveryEmail, useDefaultEmail, timezone, rightAway, preferredHour = 8, preferredMinute = 0 } = req.body;
 
     // Validate required fields
     if (!title || !searchQuery || !frequency || !audioLength) {
@@ -146,11 +147,8 @@ router.post('/', authenticateToken, async (req, res) => {
       });
     }
 
-    // Calculate next generation time
-    const time = { timezone: timezone || 'UTC', preferredHour, preferredMinute };
-    const nextGenerationAt = nextRunAt({ frequency, ...time });
-
     // Create digest
+    const tz = timezone || 'UTC';
     const digest = await prisma.digest.create({
       data: {
         userId: req.user.id,
@@ -160,8 +158,8 @@ router.post('/', authenticateToken, async (req, res) => {
         audioLength,
         deliveryEmail: useDefaultEmail ? null : deliveryEmail,
         useDefaultEmail,
-        ...time,
-        nextGenerationAt
+        timezone: tz,
+        ...firstEpisode({ rightAway: rightAway === true, timezone: tz, preferredHour, preferredMinute }, new Date())
       }
     });
 
