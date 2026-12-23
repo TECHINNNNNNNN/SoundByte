@@ -106,7 +106,6 @@ router.post('/stripe', express.raw({ type: 'application/json' }), async (req, re
                 periodEnd,
                 tokens: 0,
                 tokenLimit: TIER_LIMITS.pro,
-                allocatedTokens: 0,
                 extraTokens: 0
               },
               update: {

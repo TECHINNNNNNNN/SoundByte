@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import { outOfTokensUntil } from './outOfTokensUntil.js'
 
 const daily = {
+  id: 'd1',
   isActive: true,
   frequency: 'daily',
   timezone: 'Asia/Bangkok',
   preferredHour: 9,
   nextGenerationAt: new Date('2026-12-24T02:00:00Z')
 }
-const broke = { allocated: 0, remaining: 0, periodEnd: new Date('2027-01-15T04:46:00Z') }
+const broke = { setAside: {}, remaining: 0, periodEnd: new Date('2027-01-15T04:46:00Z') }
 
 test('waits for the next day when the tokens reset after that day\'s episode', () => {
   assert.deepEqual(outOfTokensUntil(daily, 5000, broke), new Date('2027-01-16T02:00:00Z'))
@@ -26,6 +27,15 @@ test('a weekly digest keeps its day of the week', () => {
 
 test('says nothing when they have tokens or the digest is paused', () => {
   assert.equal(outOfTokensUntil(daily, 5000, { ...broke, remaining: 5000 }), null)
-  assert.equal(outOfTokensUntil(daily, 5000, { ...broke, allocated: 5000 }), null)
+  assert.equal(outOfTokensUntil(daily, 5000, { ...broke, setAside: { d1: 5000 } }), null)
   assert.equal(outOfTokensUntil({ ...daily, isActive: false }, 5000, broke), null)
+})
+
+test("tokens set aside for another digest don't count", () => {
+  assert.ok(outOfTokensUntil(daily, 5000, { ...broke, setAside: { d2: 5000 } }))
+})
+
+test('says nothing when the tokens refill before the next episode', () => {
+  const after = { ...daily, nextGenerationAt: new Date('2027-01-20T02:00:00Z') }
+  assert.equal(outOfTokensUntil(after, 5000, broke), null)
 })

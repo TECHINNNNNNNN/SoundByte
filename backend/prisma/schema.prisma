@@ -202,7 +202,7 @@ model Usage {
   periodEnd       DateTime // Billing period end date (30 days from start)
   tokens          Int      @default(0) // Tokens consumed this period
   tokenLimit      Int      @default(10000) // Monthly token limit (10K free, 500K pro)
-  allocatedTokens Int      @default(0) // Tokens reserved for recurring digests
+  allocatedTokens Int      @default(0) // Not used anymore, it's counted from the digests
   extraTokens     Int      @default(0) // Additional purchased tokens
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

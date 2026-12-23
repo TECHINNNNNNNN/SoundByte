@@ -54,8 +54,8 @@ async function makeAndSave(digestId, { onSchedule = false } = {}) {
   // Checked before any AI runs, so an episode nobody can pay for costs nothing
   const tokenCost = stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000;
   if (onSchedule) {
-    const { allocated, remaining } = await getUsageStats(digest.userId)
-    if (!canAffordEpisode(tokenCost, allocated, remaining)) {
+    const { setAside, remaining } = await getUsageStats(digest.userId)
+    if (!canAffordEpisode(tokenCost, setAside[digestId] ?? 0, remaining)) {
       throw new Error('Out of tokens')
     }
   }
@@ -78,7 +78,7 @@ async function makeAndSave(digestId, { onSchedule = false } = {}) {
   )
   inProgress.stepDone(digestId)
 
-  const audio= await generateMultiSpeakerAudio(dialogue, [
+  const audio = await generateMultiSpeakerAudio(dialogue, [
     { name: 'HOST', voice: 'Kore' },
     { name: 'GUEST', voice: 'Puck' }
   ])
@@ -110,7 +110,7 @@ async function makeAndSave(digestId, { onSchedule = false } = {}) {
   })
   
   // Track token usage for this generation
-  await stripeService.trackEpisode(digest.userId, tokenCost, onSchedule);
+  await stripeService.trackUsage(digest.userId, tokenCost);
   
   console.log(`📊 Digest generated - ${tokenCost} tokens tracked for user ${digest.userId}`);
 

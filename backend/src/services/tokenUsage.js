@@ -92,6 +92,7 @@ export async function getUsageStats(userId) {
   return {
     used: usage.tokens,
     allocated: usage.allocatedTokens,
+    setAside: Object.fromEntries(usage.fitting.map(({ id, left }) => [id, left])), // Per digest
     limit: total,
     remaining,
     percentage: Math.round(percentage),

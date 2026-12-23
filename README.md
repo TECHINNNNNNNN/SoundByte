@@ -68,7 +68,7 @@ I first deployed the API on Vercel and it couldn't handle the long-running audio
 
 ### A token budget per user
 
-Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest reserves its whole month when you create it (a daily 2-minute digest reserves 150,000 tokens), so nobody can schedule more than their plan covers. It reserves again at the start of every month, so chatting can't use up the tokens your episodes need. Scheduled episodes are paid from that reservation, and extra ones made with Generate Now come out of what's left. Usage is stored per 30-day billing period, and Pro is a Stripe subscription.
+Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest is only accepted if a full month of it fits the plan (a daily 2-minute digest needs 150,000 tokens). Tokens are then set aside for every episode it still has to make before the budget refills, so chatting can't use them up. That amount isn't stored. It's counted from the digest's own schedule each time it's needed, so it stays right when someone pauses, edits or deletes a digest halfway through the month. Extra episodes made with Generate Now come out of what's left. Usage is stored per 30-day billing period, and Pro is a Stripe subscription.
 
 ### Stripe webhooks, processed once
 
@@ -131,8 +131,6 @@ Started December 2026. New files are added here.
 | `backend/src/services/digestProblem/digestProblem.test.js` | Tests each limit |
 | `backend/src/services/createAudioTool/createAudioTool.js` | Lets the chat make audio for one message, and only that one |
 | `backend/src/services/createAudioTool/createAudioTool.test.js` | Tests two people asking at once |
-| `backend/src/services/paidFromReserved/paidFromReserved.js` | Works out how much of an episode was already set aside |
-| `backend/src/services/paidFromReserved/paidFromReserved.test.js` | Tests that a month of episodes is counted once |
 | `backend/src/services/skipFailedEpisode/skipFailedEpisode.js` | Decides when to stop retrying a failed episode |
 | `backend/src/services/skipFailedEpisode/skipFailedEpisode.test.js` | Tests the three tries |
 | `backend/src/middleware/limitLogins/limitLogins.js` | Limits wrong passwords to 10 per 15 minutes from one connection |
@@ -184,8 +182,12 @@ Started December 2026. New files are added here.
 | `backend/src/services/canAffordEpisode/canAffordEpisode.test.js` | Tests that check |
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.js` | Works out when episodes start again after someone runs out of tokens |
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.test.js` | Tests that date |
-| `backend/src/services/setAsideForDigests/setAsideForDigests.js` | Works out how many tokens to set aside for a month of episodes |
-| `backend/src/services/setAsideForDigests/setAsideForDigests.test.js` | Tests that amount |
+| `backend/src/services/episodesLeft/episodesLeft.js` | Counts the episodes a digest still has before the tokens refill |
+| `backend/src/services/episodesLeft/episodesLeft.test.js` | Tests that count for daily, weekly and monthly |
+| `backend/src/services/digestsThatFit/digestsThatFit.js` | Picks the digests that get tokens set aside |
+| `backend/src/services/digestsThatFit/digestsThatFit.test.js` | Tests that one too big for the plan stays out |
+| `backend/src/services/tokensShort/tokensShort.js` | Checks if there are enough tokens for a new or changed digest |
+| `backend/src/services/tokensShort/tokensShort.test.js` | Tests that check, also for switching a paused one back on |
 | `backend/src/services/episodeAlarm/episodeAlarm.js` | Wakes the server up when the next episode is due |
 | `backend/src/services/episodeAlarm/episodeAlarm.test.js` | Tests that it's on time and lets the database sleep |
 | `backend/src/services/claimEpisode/claimEpisode.js` | Makes sure only one check works on an episode |
