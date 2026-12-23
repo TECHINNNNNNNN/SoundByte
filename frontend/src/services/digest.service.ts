@@ -10,6 +10,7 @@ export interface Digest {
   preferredHour: number
   isActive: boolean
   nextGenerationAt: string
+  outOfTokensUntil?: string | null // Set when they can't pay for the next episode
   lastGeneratedAt?: string
   deliveries?: DigestDelivery[]
   _count?: { deliveries: number }

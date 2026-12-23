@@ -4,6 +4,8 @@ import { prisma } from '../lib/db.js';
 import * as stripeService from '../services/stripe.js';
 import { digestProblem } from '../services/digestProblem/digestProblem.js';
 import { stopDigest } from '../services/stopDigest/stopDigest.js';
+import { outOfTokensUntil } from '../services/outOfTokensUntil/outOfTokensUntil.js';
+import { getUsageStats } from '../services/tokenUsage.js';
 import { nextRunAt } from '../utils/schedule.js';
 
 const router = express.Router();
@@ -42,7 +44,12 @@ router.get('/', authenticateToken, async (req, res) => {
       },
       orderBy: { createdAt: 'desc' }
     });
-    res.json(digests);
+
+    const usage = await getUsageStats(req.user.id);
+    res.json(digests.map(digest => ({
+      ...digest,
+      outOfTokensUntil: outOfTokensUntil(digest, stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000, usage)
+    })));
   } catch (error) {
     console.error('Get digests error:', error);
     res.status(500).json({ error: 'Failed to fetch digests' });

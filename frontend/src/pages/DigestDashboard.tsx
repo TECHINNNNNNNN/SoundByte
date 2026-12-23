@@ -301,6 +301,7 @@ export default function DigestDashboard() {
           {digests.map((digest) => {
             const latestDelivery = digest.deliveries?.[0]
             const isGenerating = generatingId === digest.id
+            const nextDelivery = digest.outOfTokensUntil ?? digest.nextGenerationAt
 
             return (
               <div key={digest.id} className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 card-hover group">
@@ -338,8 +339,8 @@ export default function DigestDashboard() {
                     <div className="flex justify-between">
                       <span className="text-gray-500">Next delivery:</span>
                       <span className="font-medium">
-                        {digest.nextGenerationAt
-                          ? new Date(digest.nextGenerationAt).toLocaleDateString()
+                        {nextDelivery
+                          ? new Date(nextDelivery).toLocaleDateString()
                           : 'Not scheduled'}
                       </span>
                     </div>
@@ -348,6 +349,13 @@ export default function DigestDashboard() {
                       <span className="font-medium">{digest._count?.deliveries || 0}</span>
                     </div>
                   </div>
+
+                  {digest.outOfTokensUntil && (
+                    <p className="mt-4 px-3 py-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl">
+                      You're out of tokens. Episodes start again on{' '}
+                      {new Date(digest.outOfTokensUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.
+                    </p>
+                  )}
                 </div>
 
                 {/* Audio Player for Latest Delivery - Outside clickable area */}
