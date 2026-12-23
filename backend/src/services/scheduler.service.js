@@ -1,6 +1,11 @@
 import { prisma } from '../lib/db.js'
 import { processPendingDigests } from './digest.service.js'
 import { episodeAlarm } from './episodeAlarm/episodeAlarm.js'
+import { failureAlert } from './failureAlert/failureAlert.js'
+import { sendFailureEmail } from './sendFailureEmail/sendFailureEmail.js'
+import { resend } from './email.service.js'
+
+const tellOwner = failureAlert(failure => sendFailureEmail(resend, process.env.ALERT_EMAIL, failure))
 
 async function findNext() {
   const digest = await prisma.digest.findFirst({
@@ -16,6 +21,7 @@ async function makeDue() {
 
   const successful = results.filter(r => r.success).length
   console.log(`📊 Processed ${results.length} digests: ${successful} made, ${results.length - successful} failed`)
+  await tellOwner(results)
 }
 
 // Call this whenever a digest is added or its next episode may have moved forward

@@ -1,0 +1,53 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { failureAlert } from './failureAlert.js'
+
+const HOUR = 60 * 60 * 1000
+const made = { success: true }
+const firstTry = { success: false, isRetry: false, error: 'AI is down' }
+const secondTry = { ...firstTry, isRetry: true }
+
+function setUp(t) {
+  t.mock.timers.enable({ apis: ['Date'], now: 0 })
+  t.mock.method(console, 'error', () => {})
+  const emails = []
+  const mail = { broken: false }
+  const tell = failureAlert(async email => {
+    if (mail.broken) throw new Error('no internet')
+    emails.push(email)
+  })
+  return { tell, emails, mail }
+}
+
+test('says how many failed twice, and why, each reason once', async t => {
+  const { tell, emails } = setUp(t)
+  await tell([made, secondTry, secondTry, { ...secondTry, error: 'No audio' }])
+  assert.deepEqual(emails, [{ count: 3, reasons: ['AI is down', 'No audio'] }])
+})
+
+test('stays quiet about a first try, and about people without tokens', async t => {
+  const { tell, emails } = setUp(t)
+  await tell([made, firstTry, { ...secondTry, error: 'Out of tokens' }])
+  assert.equal(emails.length, 0)
+})
+
+test('at most one email a day', async t => {
+  const { tell, emails } = setUp(t)
+  await tell([secondTry])
+  t.mock.timers.setTime(23 * HOUR)
+  await tell([secondTry])
+  assert.equal(emails.length, 1)
+
+  t.mock.timers.setTime(24 * HOUR)
+  await tell([secondTry])
+  assert.equal(emails.length, 2)
+})
+
+test('tries again next time when the email could not be sent', async t => {
+  const { tell, emails, mail } = setUp(t)
+  mail.broken = true
+  await tell([secondTry])
+  mail.broken = false
+  await tell([secondTry])
+  assert.equal(emails.length, 1)
+})

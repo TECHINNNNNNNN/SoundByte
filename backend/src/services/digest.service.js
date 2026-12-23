@@ -12,6 +12,7 @@ import { isLate } from './isLate/isLate.js'
 import { takeDueDigest } from './takeDueDigest/takeDueDigest.js'
 import { workThrough } from './workThrough/workThrough.js'
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
+import { lastRunAt } from '../utils/lastRunAt/lastRunAt.js'
 
 // basically: research -> format -> audio -> store
 export async function generateDigest(digestId, { onSchedule = false } = {}) {
@@ -112,6 +113,7 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
 // Google allows 10 voice clips a minute, and an episode takes about 40 seconds. So 5 at
 // once is 7 or 8 a minute, which leaves some room for the chat and Generate Now.
 const EPISODES_AT_ONCE = 5
+const ONE_HOUR = 60 * 60 * 1000
 
 export async function processPendingDigests() {
   const results = []
@@ -123,7 +125,8 @@ export async function processPendingDigests() {
       results.push({ success: true, digestId: digest.id, deliveryId: delivery.id })
     } catch (error) {
       console.error(`Failed: ${digest.id}:`, error.message)
-      results.push({ success: false, digestId: digest.id, error: error.message })
+      const isRetry = startedAt - lastRunAt(digest, startedAt) >= ONE_HOUR
+      results.push({ success: false, digestId: digest.id, error: error.message, isRetry })
 
       const nextGenerationAt = skipFailedEpisode(digest, startedAt)
       if (nextGenerationAt) {
