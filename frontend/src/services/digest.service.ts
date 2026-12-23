@@ -8,6 +8,7 @@ export interface Digest {
   audioLength: number
   timezone: string
   preferredHour: number
+  preferredMinute: number
   isActive: boolean
   nextGenerationAt: string
   outOfTokensUntil?: string | null // Set when they can't pay for the next episode
@@ -33,6 +34,7 @@ export interface CreateDigestDto {
   audioLength: number
   timezone: string
   preferredHour: number
+  preferredMinute: number
   useDefaultEmail: boolean
 }
 

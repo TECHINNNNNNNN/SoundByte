@@ -7,7 +7,7 @@ import { sendDigestEmail } from './email.service.js'
 import * as stripeService from './stripe.js';
 import { getUsageStats } from './tokenUsage.js'
 import { canAffordEpisode } from './canAffordEpisode/canAffordEpisode.js'
-import { nextRunAt } from '../utils/schedule.js';
+import { nextEpisodeAt } from './nextEpisodeAt/nextEpisodeAt.js'
 import { claimEpisode } from './claimEpisode/claimEpisode.js'
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
 
@@ -92,7 +92,7 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
     where: { id: digestId },
     data: { 
       lastGeneratedAt: new Date(),
-      nextGenerationAt: nextRunAt(digest.frequency, digest.timezone, digest.preferredHour)
+      nextGenerationAt: nextEpisodeAt(digest, new Date())
     }
   })
   

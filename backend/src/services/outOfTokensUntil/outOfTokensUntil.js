@@ -9,7 +9,7 @@ export function outOfTokensUntil(digest, cost, { allocated, remaining, periodEnd
 
   let next = digest.nextGenerationAt
   while (next <= periodEnd) {
-    next = nextRunAt(digest.frequency, digest.timezone, digest.preferredHour, next)
+    next = nextRunAt(digest, next)
   }
   return next
 }

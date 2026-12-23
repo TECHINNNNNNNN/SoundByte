@@ -20,6 +20,7 @@ const createDigestSchema = z.object({
     }),
   timezone: z.string().min(1, { message: 'Timezone is required' }),
   preferredHour: z.number().min(0, { message: 'Preferred hour is required' }).max(23, { message: 'Preferred hour must be less than 24' }),
+  preferredMinute: z.number().min(0).max(59),
   useDefaultEmail: z.boolean().default(true)
 })
 
@@ -44,6 +45,7 @@ export default function DigestDashboard() {
     audioLength: 5,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     preferredHour: 9,
+    preferredMinute: 0,
     useDefaultEmail: true
   })
 
@@ -78,6 +80,7 @@ export default function DigestDashboard() {
         audioLength: 5,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         preferredHour: 9,
+        preferredMinute: 0,
         useDefaultEmail: true
       })
       fetchDigests()
@@ -244,17 +247,17 @@ export default function DigestDashboard() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Delivery Time</label>
-                  <select
+                  <input
+                    type="time"
+                    required
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all duration-200 bg-white/50 backdrop-blur-sm"
-                    value={formData.preferredHour}
-                    onChange={(e) => setFormData({ ...formData, preferredHour: Number(e.target.value) })}
-                  >
-                    {[...Array(24)].map((_, i) => (
-                      <option key={i} value={i}>
-                        {i === 0 ? '12 AM' : i < 12 ? `${i} AM` : i === 12 ? '12 PM' : `${i - 12} PM`}
-                      </option>
-                    ))}
-                  </select>
+                    value={[formData.preferredHour, formData.preferredMinute].map((n) => String(n).padStart(2, '0')).join(':')}
+                    onChange={(e) => {
+                      if (!e.target.value) return // Cleared, so keep the last time
+                      const [preferredHour, preferredMinute] = e.target.value.split(':').map(Number)
+                      setFormData({ ...formData, preferredHour, preferredMinute })
+                    }}
+                  />
                   {formError.preferredHour && (
                     <p className="mt-1 text-sm text-red-600">{formError.preferredHour}</p>
                   )}

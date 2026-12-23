@@ -16,7 +16,7 @@ Then I fell for Google's NotebookLM and the way it turns dense material into two
 
 ## What it does
 
-**Digests.** Pick a topic, how often you want it (daily, weekly or monthly), how long (2, 5 or 10 minutes) and what hour. SoundByte generates each episode on schedule, emails you a link with the transcript, and keeps every episode in a list you can play back.
+**Digests.** Pick a topic, how often you want it (daily, weekly or monthly), how long (2, 5 or 10 minutes) and what time. SoundByte generates each episode on schedule, emails you a link with the transcript, and keeps every episode in a list you can play back.
 
 **Playground.** A chat where you ask about the news. The assistant decides for itself when it needs to search the web, then offers to turn its answer into a two-host audio clip you can play right in the chat.
 
@@ -173,6 +173,9 @@ Started December 2026. New files are added here.
 | `backend/src/services/claimEpisode/claimEpisode.test.js` | Tests that two checks can't both get it |
 | `backend/src/utils/lastRunAt/lastRunAt.js` | Works out when a digest was last due |
 | `backend/src/utils/lastRunAt/lastRunAt.test.js` | Tests that time, also when the clocks change |
+| `backend/src/services/nextEpisodeAt/nextEpisodeAt.js` | Works out when the next episode is due, once one is made |
+| `backend/src/services/nextEpisodeAt/nextEpisodeAt.test.js` | Tests that time, also around midnight |
+| `backend/prisma/migrations/20261223060000_add_preferred_minute/migration.sql` | Adds the minutes to each digest's time |
 
 ## Known gaps
 

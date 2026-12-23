@@ -100,11 +100,20 @@ router.delete('/audio/:id', authenticateToken, async (req, res) => {
 // Create new digest
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { title, searchQuery, frequency, audioLength, deliveryEmail, useDefaultEmail, timezone, preferredHour } = req.body;
+    const { title, searchQuery, frequency, audioLength, deliveryEmail, useDefaultEmail, timezone, preferredHour = 8, preferredMinute = 0 } = req.body;
 
     // Validate required fields
     if (!title || !searchQuery || !frequency || !audioLength) {
       return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    const isWhole = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
+    if (!isWhole(preferredHour, 23) || !isWhole(preferredMinute, 59)) {
+      return res.status(400).json({ error: 'Delivery time must be between 00:00 and 23:59' });
+    }
+
+    if (!(useDefaultEmail ? req.user.email : deliveryEmail)) {
+      return res.status(400).json({ error: 'Email required. Please provide an email or enable default email.' });
     }
 
     const hasSubscription = await stripeService.hasActiveSubscription(req.user.id);
@@ -137,21 +146,9 @@ router.post('/', authenticateToken, async (req, res) => {
       });
     }
 
-    // Validate preferred hour
-    const hour = preferredHour ?? 8;
-    if (hour < 0 || hour > 23) {
-      return res.status(400).json({ error: 'Preferred hour must be between 0-23' });
-    }
-
-    // Check email availability
-    const email = useDefaultEmail ? req.user.email : deliveryEmail;
-    if (!email) {
-      return res.status(400).json({ error: 'Email required. Please provide an email or enable default email.' });
-    }
-
     // Calculate next generation time
-    const tz = timezone || 'UTC';
-    const nextGenerationAt = nextRunAt(frequency, tz, hour);
+    const time = { timezone: timezone || 'UTC', preferredHour, preferredMinute };
+    const nextGenerationAt = nextRunAt({ frequency, ...time });
 
     // Create digest
     const digest = await prisma.digest.create({
@@ -163,8 +160,7 @@ router.post('/', authenticateToken, async (req, res) => {
         audioLength,
         deliveryEmail: useDefaultEmail ? null : deliveryEmail,
         useDefaultEmail,
-        timezone: tz,
-        preferredHour: hour,
+        ...time,
         nextGenerationAt
       }
     });
@@ -235,11 +231,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
     // Recalculate next generation if frequency changed
     if (updates.frequency) {
-      updates.nextGenerationAt = nextRunAt(
-        updates.frequency,
-        updates.timezone ?? digest.timezone,
-        updates.preferredHour ?? digest.preferredHour
-      );
+      updates.nextGenerationAt = nextRunAt(edited);
     }
 
     const updated = await prisma.digest.update({

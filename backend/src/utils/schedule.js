@@ -1,4 +1,4 @@
-// Works out when a digest should run next: the user's chosen hour, in their timezone.
+// Works out when a digest should run next: the user's chosen time, in their timezone.
 
 export function partsIn(utcMs, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -35,16 +35,16 @@ export function validTimeZone(timeZone) {
   }
 }
 
-// Turns an hour on someone's own clock into a real moment. It's first read as if it were
+// Turns a time on someone's own clock into a real moment. It's first read as if it were
 // UTC, then shifted by the timezone's offset. The second pass covers days when the clocks change.
-export function toUtc(year, month, day, hour, timeZone) {
-  const wallClock = Date.UTC(year, month, day, hour)
+export function toUtc(year, month, day, hour, minute, timeZone) {
+  const wallClock = Date.UTC(year, month, day, hour, minute)
   const firstTry = wallClock - offsetMs(wallClock, timeZone)
   return new Date(wallClock - offsetMs(firstTry, timeZone))
 }
 
-export function nextRunAt(frequency, timeZone = 'UTC', preferredHour = 8, from = new Date()) {
-  const tz = validTimeZone(timeZone || 'UTC')
+export function nextRunAt({ frequency, timezone, preferredHour, preferredMinute = 0 }, from = new Date()) {
+  const tz = validTimeZone(timezone)
   const today = partsIn(from.getTime(), tz)
 
   let year = today.year
@@ -64,5 +64,5 @@ export function nextRunAt(frequency, timeZone = 'UTC', preferredHour = 8, from =
       break
   }
 
-  return toUtc(year, month, day, preferredHour, tz)
+  return toUtc(year, month, day, preferredHour, preferredMinute, tz)
 }
