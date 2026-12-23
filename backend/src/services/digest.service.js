@@ -8,7 +8,7 @@ import * as stripeService from './stripe.js';
 import { nextRunAt } from '../utils/schedule.js';
 
 // basically: research -> format -> audio -> store
-export async function generateDigest(digestId) {
+export async function generateDigest(digestId, { onSchedule = false } = {}) {
   const digest = await prisma.digest.findUnique({
     where: { id: digestId },
     include: { user: true }
@@ -83,7 +83,7 @@ export async function generateDigest(digestId) {
   
   // Track token usage for this generation
   const tokenCost = stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000;
-  await stripeService.trackUsage(digest.userId, tokenCost);
+  await stripeService.trackEpisode(digest.userId, tokenCost, onSchedule);
   
   console.log(`📊 Digest generated - ${tokenCost} tokens tracked for user ${digest.userId}`);
   
@@ -101,7 +101,7 @@ export async function processPendingDigests() {
   const results = []
   for (const digest of pending) {
     try {
-      const delivery = await generateDigest(digest.id)
+      const delivery = await generateDigest(digest.id, { onSchedule: true })
       results.push({ success: true, digestId: digest.id, deliveryId: delivery.id })
     } catch (error) {
       console.error(`Failed: ${digest.id}:`, error.message)

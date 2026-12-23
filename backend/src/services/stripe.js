@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { prisma } from '../lib/db.js';
 import { getPeriodEnd } from './getPeriodEnd/getPeriodEnd.js';
 import { isLateMessage } from './isLateMessage/isLateMessage.js';
+import { paidFromReserved } from './paidFromReserved/paidFromReserved.js';
 
 // Initialize Stripe - latest API version as of Aug 2025
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -438,9 +439,10 @@ export async function hasActiveSubscription(userId) {
  * 
  * @param userId - The user's database ID
  * @param tokens - Number of tokens to track
+ * @param fromReserved - How many of those were already set aside for a digest
  * @returns true if user is within limits, false if over limit
  */
-export async function trackUsage(userId, tokens) {
+export async function trackUsage(userId, tokens, fromReserved = 0) {
   const { periodStart, periodEnd } = await getCurrentBillingPeriod(userId);
   
   // Determine token limit based on subscription status
@@ -461,7 +463,8 @@ export async function trackUsage(userId, tokens) {
       extraTokens: 0
     },
     update: {
-      tokens: { increment: tokens }
+      tokens: { increment: tokens },
+      allocatedTokens: { decrement: fromReserved }
     }
   });
 
@@ -473,8 +476,19 @@ export async function trackUsage(userId, tokens) {
 }
 
 /**
+ * Track the cost of one digest episode, once
+ */
+export async function trackEpisode(userId, cost, onSchedule) {
+  const { periodStart } = await getCurrentBillingPeriod(userId);
+  const usage = await prisma.usage.findUnique({
+    where: { userId_periodStart: { userId, periodStart } }
+  });
+  return trackUsage(userId, cost, paidFromReserved(cost, usage?.allocatedTokens ?? 0, onSchedule));
+}
+
+/**
  * Get remaining tokens for user
- * 
+ *
  * Returns available tokens = (limit + extra) - (consumed + allocated)
  * Allocated tokens are reserved for recurring digests
  */

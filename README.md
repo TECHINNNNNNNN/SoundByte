@@ -64,7 +64,7 @@ I first deployed the API on Vercel and it couldn't handle the long-running audio
 
 ### A token budget per user
 
-Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest reserves its whole month when you create it (a daily 2-minute digest reserves 150,000 tokens), so nobody can schedule more than their plan covers. Usage is stored per 30-day billing period, and Pro is a Stripe subscription.
+Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest reserves its whole month when you create it (a daily 2-minute digest reserves 150,000 tokens), so nobody can schedule more than their plan covers. Scheduled episodes are paid from that reservation, and extra ones made with Generate Now come out of what's left. Usage is stored per 30-day billing period, and Pro is a Stripe subscription.
 
 ### Stripe webhooks, processed once
 
@@ -125,10 +125,12 @@ Started December 2026. New files are added here.
 | `backend/src/services/digestProblem/digestProblem.test.js` | Tests each limit |
 | `backend/src/services/createAudioTool/createAudioTool.js` | Lets the chat make audio for one message, and only that one |
 | `backend/src/services/createAudioTool/createAudioTool.test.js` | Tests two people asking at once |
+| `backend/src/services/paidFromReserved/paidFromReserved.js` | Works out how much of an episode was already set aside |
+| `backend/src/services/paidFromReserved/paidFromReserved.test.js` | Tests that a month of episodes is counted once |
 
 ## Known gaps
 
-- Automated tests cover only the origin check, the digest limits, the chat's audio tool and parts of the Stripe subscription code so far.
+- Automated tests cover only the origin check, the digest limits, the episode cost, the chat's audio tool and parts of the Stripe subscription code so far.
 
 ## About
 
