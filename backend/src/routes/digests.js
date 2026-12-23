@@ -116,14 +116,14 @@ router.post('/', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Delivery time must be between 00:00 and 23:59' });
     }
 
-    const hasSubscription = await stripeService.hasActiveSubscription(req.user.id);
+    const isPro = await stripeService.hasPro(req.user.id);
     const otherActive = await prisma.digest.count({
       where: { userId: req.user.id, isActive: true }
     });
 
     const problem = digestProblem(
       { frequency, audioLength, isActive: true },
-      { isPro: hasSubscription, otherActive }
+      { isPro, otherActive }
     );
     if (problem) {
       const { status, ...body } = problem;
@@ -188,12 +188,12 @@ router.put('/:id', authenticateToken, async (req, res) => {
     const costMayChange = ['frequency', 'audioLength', 'isActive'].some(field => edited[field] !== digest[field]);
 
     if (costMayChange) {
-      const hasSubscription = await stripeService.hasActiveSubscription(req.user.id);
+      const isPro = await stripeService.hasPro(req.user.id);
       const otherActive = await prisma.digest.count({
         where: { userId: req.user.id, isActive: true, id: { not: digest.id } }
       });
 
-      const problem = digestProblem(edited, { isPro: hasSubscription, otherActive });
+      const problem = digestProblem(edited, { isPro, otherActive });
       if (problem) {
         const { status, ...body } = problem;
         return res.status(status).json(body);
@@ -252,7 +252,7 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
         error: `Not enough tokens. Need ${estimatedCost}, have ${remainingTokens}. Upgrade to Pro for more tokens!`,
         tokensNeeded: estimatedCost,
         tokensAvailable: remainingTokens,
-        upgradeRequired: !(await stripeService.hasActiveSubscription(req.user.id))
+        upgradeRequired: !(await stripeService.hasPro(req.user.id))
       });
     }
 

@@ -84,14 +84,15 @@ router.get('/subscription-status', authenticateToken, async (req, res) => {
     console.log('Checking subscription for user:', userId);
 
     const hasSubscription = await stripeService.hasActiveSubscription(userId);
+    const hasPro = await stripeService.hasPro(userId);
     const remainingTokens = await stripeService.getRemainingTokens(userId);
-    
+
     console.log('Subscription status:', { userId, hasSubscription, remainingTokens });
 
     res.json({
       hasSubscription,
       remainingTokens,
-      tokenLimit: hasSubscription ? stripeService.TIER_LIMITS.pro : stripeService.TIER_LIMITS.free
+      tokenLimit: hasPro ? stripeService.TIER_LIMITS.pro : stripeService.TIER_LIMITS.free
     });
   } catch (error) {
     console.error('Error getting subscription status:', error);

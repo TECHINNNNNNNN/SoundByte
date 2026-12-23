@@ -68,7 +68,7 @@ I first deployed the API on Vercel and it couldn't handle the long-running audio
 
 ### A token budget per user
 
-Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest is only accepted if a full month of it fits the plan (a daily 2-minute digest needs 150,000 tokens). Tokens are then set aside for every episode it still has to make before the budget refills, so chatting can't use them up. That amount isn't stored. It's counted from the digest's own schedule each time it's needed, so it stays right when someone pauses, edits or deletes a digest halfway through the month. Extra episodes made with Generate Now come out of what's left. Usage is stored per 30-day billing period, and Pro is a Stripe subscription.
+Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest is only accepted if a full month of it fits the plan (a daily 2-minute digest needs 150,000 tokens). Tokens are then set aside for every episode it still has to make before the budget refills, so chatting can't use them up. That amount isn't stored. It's counted from the digest's own schedule each time it's needed, so it stays right when someone pauses, edits or deletes a digest halfway through the month. Extra episodes made with Generate Now come out of what's left. Usage is stored per 30-day billing period, and Pro is a Stripe subscription. An account with the `admin` role gets what Pro gets without paying. Nothing on the site or in the API can set that role. It's only changed by hand in the database, and the bigger budget starts with the next refill.
 
 ### Stripe webhooks, processed once
 
@@ -137,6 +137,10 @@ Started December 2026. New files are added here.
 | `backend/src/middleware/limitLogins/limitLogins.test.js` | Tests that limit |
 | `backend/src/utils/confirmedEmail/confirmedEmail.js` | Reads the email that Google or GitHub has confirmed |
 | `backend/src/utils/confirmedEmail/confirmedEmail.test.js` | Tests that unconfirmed ones are ignored |
+| `backend/src/services/createAccount/createAccount.js` | Makes an account for someone who signs up with a password |
+| `backend/src/services/createAccount/createAccount.test.js` | Tests that nobody can sign up as an admin |
+| `backend/src/services/isAdmin/isAdmin.js` | Tells whether an account is an admin |
+| `backend/src/services/isAdmin/isAdmin.test.js` | Tests that nobody else counts as one |
 | `backend/src/services/claimAccount/claimAccount.js` | Gives an account to the person who proved the email is theirs |
 | `backend/src/services/claimAccount/claimAccount.test.js` | Tests that every other login is removed |
 | `backend/src/utils/isAccessToken/isAccessToken.js` | Tells the 15-minute token from the 7-day one |
@@ -221,6 +225,7 @@ Started December 2026. New files are added here.
 | `backend/prisma/migrations/20261223060000_add_preferred_minute/migration.sql` | Adds the minutes to each digest's time |
 | `backend/prisma/migrations/20261223070000_add_preferred_day/migration.sql` | Adds the day of the month for monthly digests |
 | `backend/prisma/migrations/20261223080000_add_step_times/migration.sql` | Adds how long each step of an episode took |
+| `backend/prisma/migrations/20261223090000_add_role/migration.sql` | Adds a role to each account, which is `user` unless changed by hand |
 | `backend/src/services/episodesInProgress/episodesInProgress.js` | Remembers which episodes are being made and how far they are |
 | `backend/src/services/episodesInProgress/episodesInProgress.test.js` | Tests the steps, and that a second one is refused |
 | `backend/src/services/usualStepTimes/usualStepTimes.js` | Averages how long each step took lately |

@@ -5,6 +5,7 @@ import { isLateMessage } from './isLateMessage/isLateMessage.js';
 import { digestsThatFit } from './digestsThatFit/digestsThatFit.js';
 import { episodesLeft } from './episodesLeft/episodesLeft.js';
 import { tokensShort } from './tokensShort/tokensShort.js';
+import { isAdmin } from './isAdmin/isAdmin.js';
 
 // Initialize Stripe - latest API version as of Aug 2025
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -71,7 +72,7 @@ export async function noRoomFor(userId, digest, before) {
       : `Not enough tokens. This digest's episodes need ${needed} tokens until your tokens refill, and you have ${available} left.`,
     tokensNeeded: needed,
     tokensAvailable: available,
-    upgradeRequired: !(await hasActiveSubscription(userId))
+    upgradeRequired: !(await hasPro(userId))
   };
 }
 
@@ -134,7 +135,7 @@ async function getMonth(userId) {
   });
   if (saved) return saved;
 
-  const tokenLimit = (await hasActiveSubscription(userId)) ? TIER_LIMITS.pro : TIER_LIMITS.free;
+  const tokenLimit = (await hasPro(userId)) ? TIER_LIMITS.pro : TIER_LIMITS.free;
   return { userId, periodStart, periodEnd, tokens: 0, tokenLimit, extraTokens: 0 };
 }
 
@@ -330,8 +331,9 @@ export async function handleSubscriptionUpdate(subscription) {
     });
   }
 
-  // Handle subscription cancellation - reset to free tier
-  if (subscription.status === 'canceled' || subscription.status === 'unpaid') {
+  // Handle subscription cancellation - reset to free tier, unless they have Pro anyway
+  const ended = subscription.status === 'canceled' || subscription.status === 'unpaid';
+  if (ended && !(await hasPro(userId))) {
     await resetToFreeTier(userId);
   }
 }
@@ -398,6 +400,11 @@ export async function hasActiveSubscription(userId) {
   });
 
   return subscription?.status === 'active' && subscription.currentPeriodEnd > new Date();
+}
+
+// Admins get what Pro gets, without paying
+export async function hasPro(userId) {
+  return (await isAdmin(prisma, userId)) || (await hasActiveSubscription(userId));
 }
 
 /**

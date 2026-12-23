@@ -1,12 +1,13 @@
 import express from "express"
 import { prisma } from "../lib/db.js"
-import { hashPassword, comparePassword } from "../utils/password.js"
+import { comparePassword } from "../utils/password.js"
 import { generateToken } from "../utils/jwt.js"
 import { authenticateToken } from "../middleware/auth.js"
 import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
 import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmails.js"
 import { limitConfirmEmails } from "../middleware/limitConfirmEmails/limitConfirmEmails.js"
 import { limitSignUps } from "../middleware/limitSignUps/limitSignUps.js"
+import { createAccount } from "../services/createAccount/createAccount.js"
 import { cancelSessions } from "../services/cancelSessions/cancelSessions.js"
 import { sendResetEmail } from "../services/sendResetEmail/sendResetEmail.js"
 import { resetPassword } from "../services/resetPassword/resetPassword.js"
@@ -39,16 +40,7 @@ router.post('/register', limitSignUps(), async (req, res) => {
             return res.status(400).json({ message: "User already exists" })
         }
 
-        // Hash password
-        const hashedPassword = await hashPassword(password)
-
-        const user = await prisma.user.create({
-            data: {
-                name,
-                email,
-                password: hashedPassword
-            }
-        })
+        const user = await createAccount(prisma, req.body)
 
         const { accessToken, refreshToken } = generateToken(user.id)
 
