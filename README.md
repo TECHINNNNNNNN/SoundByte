@@ -76,7 +76,7 @@ Stripe can deliver the same event more than once. The webhook handler verifies t
 
 ### One plan per person
 
-When a renewal fails, Stripe keeps the plan open and retries the card. Paying again at that point would leave someone with two plans, so the profile page asks them to update their card instead. Before a checkout opens, the server also closes any payment page they left open and asks Stripe whether they already have a plan. It asks Stripe because our own database can be a few seconds behind.
+When a renewal fails, Stripe keeps the plan open and retries the card. Paying again at that point would leave someone with two plans, so the profile page asks them to update their card instead. Until the payment goes through they have the free plan's 50,000 tokens. Their digests stay on, so everything carries on once they've paid. Before a checkout opens, the server also closes any payment page they left open and asks Stripe whether they already have a plan. It asks Stripe because our own database can be a few seconds behind.
 
 ### Login
 
@@ -137,6 +137,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/closeCheckouts/closeCheckouts.test.js` | Tests that it leaves other people's alone |
 | `backend/src/services/paymentFailed/paymentFailed.js` | Tells whether someone's last payment didn't go through |
 | `backend/src/services/paymentFailed/paymentFailed.test.js` | Tests that |
+| `backend/src/services/lowerLimit/lowerLimit.js` | Lowers this month's token limit when someone stops paying |
+| `backend/src/services/lowerLimit/lowerLimit.test.js` | Tests that it keeps what was used |
 | `backend/src/services/digestProblem/digestProblem.js` | Decides whether a digest is allowed on someone's plan |
 | `backend/src/services/digestProblem/digestProblem.test.js` | Tests each limit |
 | `backend/src/services/createAudioTool/createAudioTool.js` | Lets the chat make audio for one message, and only that one |

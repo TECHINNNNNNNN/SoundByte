@@ -8,6 +8,7 @@ import { tokensShort } from './tokensShort/tokensShort.js';
 import { isAdmin } from './isAdmin/isAdmin.js';
 import { closeCheckouts } from './closeCheckouts/closeCheckouts.js';
 import { hasOpenPlan } from './hasOpenPlan/hasOpenPlan.js';
+import { lowerLimit } from './lowerLimit/lowerLimit.js';
 
 // Initialize Stripe - latest API version as of Aug 2025
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -337,10 +338,12 @@ export async function handleSubscriptionUpdate(subscription) {
     });
   }
 
-  // Handle subscription cancellation - reset to free tier, unless they have Pro anyway
-  const ended = subscription.status === 'canceled' || subscription.status === 'unpaid';
-  if (ended && !(await hasPro(userId))) {
-    await resetToFreeTier(userId);
+  // Not paying means the free limit, unless they have Pro anyway
+  const stoppedPaying = ['past_due', 'unpaid', 'canceled'].includes(subscription.status);
+  if (stoppedPaying && !(await hasPro(userId))) {
+    await lowerLimit(prisma, userId, TIER_LIMITS.free, new Date());
+    // While it's past_due Stripe still tries the card, so only an ended plan starts over
+    if (subscription.status !== 'past_due') await resetToFreeTier(userId);
   }
 }
 
