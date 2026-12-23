@@ -56,7 +56,7 @@ flowchart LR
 
 The server asks the database once when the next episode is due and sets a timer for it. The database bills by the hour it's awake and falls asleep when nobody uses it, so checking every minute would keep it awake all month. Adding or changing a digest sets the timer again, and the server also looks every six hours in case it missed something. When the timer goes off, every digest that's due runs, longest waiting first and five at a time. Google allows ten voice clips a minute and an episode takes about 40 seconds, so five stays under that. Nobody gets two episodes made at the same moment, which keeps token counts right and stops one person with many digests from holding up the rest. Before it starts an episode it moves that digest's time an hour ahead in the database. Only one server can do that, so the same episode is never made twice, even when an old and a new server overlap during a deploy. If any step before the email fails, the run stops there, so a failed search or a missing script doesn't get turned into a bad episode, and no tokens are used. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. When a second try fails too, or an episode was made but couldn't be emailed, the owner gets an email with the reasons, at most once a day. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the dashboard shows when episodes start again.
 
-While an episode is being made, the dashboard shows which of the three steps it's on and about how long is left. The models don't report progress, so the time is an estimate: every episode saves how long its research, script and voices took, and the average of the last ten of the same length sets the clock. Until there is one, only the step is shown. A step that runs late holds the clock at its end, and the bar stops at 95% until the episode is really there. The page looks every five seconds, and only while something is being made. Generate Now is off meanwhile, and the server refuses a second episode of the same digest too. The list of episodes in progress lives in the server's memory, so running more than one server would mean moving it to the database.
+While an episode is being made, the dashboard shows which of the three steps it's on and about how long is left. The models don't report progress, so the time is an estimate: every episode saves how long its research, script and voices took, and the average of the last ten of the same length sets the clock. Until there is one, only the step is shown. A step that runs late holds the clock at its end, and the bar stops at 95% until the episode is really there. The page asks the server every five seconds, and only while something is being made. It knows when each digest is due, so an open page also asks at that moment, and the bar shows up without a reload. Generate Now is off meanwhile, and the server refuses a second episode of the same digest too. The list of episodes in progress lives in the server's memory, so running more than one server would mean moving it to the database.
 
 Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails.
 
@@ -113,7 +113,7 @@ cp .env.example .env      # set VITE_API_URL=http://localhost:3000/api
 npm run dev               # app on http://localhost:5173
 ```
 
-Run the backend tests with `npm test` in `backend` (needs Node 22 or newer).
+Run the tests with `npm test` in `backend` or `frontend` (needs Node 22.18 or newer).
 
 ## File map
 
@@ -235,6 +235,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/isWaiting/isWaiting.js` | Tells whether an episode is due but hasn't started |
 | `backend/src/services/isWaiting/isWaiting.test.js` | Tests that |
 | `frontend/src/components/EpisodeProgress.tsx` | The step, bar and time left on a digest's card |
+| `frontend/src/utils/timeToLook/timeToLook.ts` | Decides when an open dashboard asks the server for news |
+| `frontend/src/utils/timeToLook/timeToLook.test.js` | Tests that it asks when an episode is due and is quiet otherwise |
 
 ## Known gaps
 

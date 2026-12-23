@@ -10,6 +10,7 @@ import SoundByteLoader from '../components/SoundByteLoader'
 import ConfirmEmailBanner from '../components/ConfirmEmailBanner'
 import EpisodeProgress from '../components/EpisodeProgress'
 import { useAuth } from '../context/AuthContext'
+import { timeToLook } from '../utils/timeToLook/timeToLook'
 
 const createDigestSchema = z.object({
   title: z.string().trim().min(1, { message: 'Title is required' }).max(255, { message: 'Title must be less than 255 characters' }),
@@ -66,8 +67,8 @@ export default function DigestDashboard() {
   })
 
   const lastSeen = useRef<Digest[]>([])
+  const lastLook = useRef(0)
   const clickedId = useRef<string | null>(null) // Generate Now has its own messages
-  const making = digests.some((digest) => digest.progress)
 
   const show = useCallback((latest: Digest[]) => {
     latest.forEach((digest) => {
@@ -75,6 +76,7 @@ export default function DigestDashboard() {
       if (before && digest.id !== clickedId.current) announce(before, digest)
     })
     lastSeen.current = latest
+    lastLook.current = Date.now()
     setDigests(latest)
   }, [])
 
@@ -93,14 +95,14 @@ export default function DigestDashboard() {
     fetchDigests()
   }, [fetchDigests])
 
-  // Look again every 5 seconds while an episode is being made
+  // Every 5 seconds, see if there may be news. The server is only asked when there is.
   useEffect(() => {
-    if (!making) return
     const timer = setInterval(() => {
-      digestService.getDigests().then(show).catch(() => {}) // The next look is in 5 seconds
+      if (!timeToLook(digests, lastLook.current, Date.now())) return
+      digestService.getDigests().then(show).catch(() => {}) // Tries again in 5 seconds
     }, 5000)
     return () => clearInterval(timer)
-  }, [making, show])
+  }, [digests, show])
 
   const createDigest = async (e: React.FormEvent) => {
     e.preventDefault()
