@@ -6,6 +6,7 @@ import { digestProblem } from '../services/digestProblem/digestProblem.js';
 import { stopDigest } from '../services/stopDigest/stopDigest.js';
 import { outOfTokensUntil } from '../services/outOfTokensUntil/outOfTokensUntil.js';
 import { getUsageStats } from '../services/tokenUsage.js';
+import { resetAlarm } from '../services/scheduler.service.js';
 import { nextRunAt } from '../utils/schedule.js';
 
 const router = express.Router();
@@ -168,6 +169,8 @@ router.post('/', authenticateToken, async (req, res) => {
       }
     });
 
+    resetAlarm();
+
     res.status(201).json({
       ...digest,
       tokensAllocated: monthlyAllocation,
@@ -248,6 +251,8 @@ router.put('/:id', authenticateToken, async (req, res) => {
     if (extraTokens < 0) {
       await stripeService.deallocateDigestTokens(req.user.id, -extraTokens);
     }
+
+    resetAlarm();
 
     res.json(updated);
   } catch (error) {

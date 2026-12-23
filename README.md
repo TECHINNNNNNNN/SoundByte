@@ -41,7 +41,7 @@ The Playground, after asking for the week's space news and saying yes to an audi
 
 ```mermaid
 flowchart LR
-    A[Hourly cron job] --> B[Research<br/>Gemini + Google Search]
+    A[Episode alarm] --> B[Research<br/>Gemini + Google Search]
     B --> C[Script<br/>Gemini]
     C --> D[Audio<br/>Gemini TTS, two voices]
     D --> E[Store<br/>S3 + PostgreSQL]
@@ -54,7 +54,7 @@ flowchart LR
 4. **Storage.** The WAV goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and the transcript.
 
-Every minute, a cron job finds every digest whose next run time has passed and runs them one after another. Before it starts an episode it moves that digest's time an hour ahead in the database. Only one check can do that, so the same episode is never made twice, even when an old and a new server overlap during a deploy. If the research step fails, the run stops there, so a failed search doesn't get turned into an episode. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the dashboard shows when episodes start again.
+The server asks the database once when the next episode is due and sets a timer for it. The database bills by the hour it's awake and falls asleep when nobody uses it, so checking every minute would keep it awake all month. Adding or changing a digest sets the timer again, and the server also looks every six hours in case it missed something. When the timer goes off, every digest that's due runs, one after another. Before it starts an episode it moves that digest's time an hour ahead in the database. Only one server can do that, so the same episode is never made twice, even when an old and a new server overlap during a deploy. If the research step fails, the run stops there, so a failed search doesn't get turned into an episode. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the dashboard shows when episodes start again.
 
 Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails.
 
@@ -85,7 +85,7 @@ The Playground runs OpenAI's GPT-6.2 with two tools: search the news, and genera
 | | |
 |---|---|
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, React Router |
-| Backend | Node.js, Express 5, Prisma, PostgreSQL (12 tables), node-cron |
+| Backend | Node.js, Express 5, Prisma, PostgreSQL (12 tables) |
 | AI | Gemini 3.1 Flash-Lite (research with Google Search, and the script), Gemini 3.8 Flash TTS (audio), GPT-6.2 through the Vercel AI SDK (chat) |
 | Services | AWS S3, Resend, Stripe, Passport (Google and GitHub) |
 | Hosting | Vercel (frontend), Railway (API) |
@@ -167,6 +167,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.test.js` | Tests that date |
 | `backend/src/services/setAsideForDigests/setAsideForDigests.js` | Works out how many tokens to set aside for a month of episodes |
 | `backend/src/services/setAsideForDigests/setAsideForDigests.test.js` | Tests that amount |
+| `backend/src/services/episodeAlarm/episodeAlarm.js` | Wakes the server up when the next episode is due |
+| `backend/src/services/episodeAlarm/episodeAlarm.test.js` | Tests that it's on time and lets the database sleep |
 | `backend/src/services/claimEpisode/claimEpisode.js` | Makes sure only one check works on an episode |
 | `backend/src/services/claimEpisode/claimEpisode.test.js` | Tests that two checks can't both get it |
 | `backend/src/utils/lastRunAt/lastRunAt.js` | Works out when a digest was last due |

@@ -31,7 +31,6 @@
     "express-session": "^1.18.2",
     "jsonwebtoken": "^9.0.2",
     "mime": "^4.0.7",
-    "node-cron": "^4.2.1",
     "nodemailer": "^7.0.5",
     "openai": "^5.13.1",
     "passport": "^0.7.0",

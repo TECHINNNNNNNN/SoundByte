@@ -1,92 +1,29 @@
-import cron from 'node-cron'
-import { processPendingDigests } from './digest.service.js'
 import { prisma } from '../lib/db.js'
+import { processPendingDigests } from './digest.service.js'
+import { episodeAlarm } from './episodeAlarm/episodeAlarm.js'
 
-let schedulerJob = null
-let cleanupJob = null
-
-/**
- * Start the scheduler - runs every minute to check for pending digests
- */
-export function startScheduler() {
-  schedulerJob = cron.schedule('* * * * *', async () => {
-    try {
-      const results = await processPendingDigests()
-      
-      if (results.length > 0) {
-        const successful = results.filter(r => r.success).length
-        const failed = results.filter(r => !r.success).length
-        
-        console.log(`📊 Processed ${results.length} digests:`)
-        console.log(`  ✅ Success: ${successful}`)
-        if (failed > 0) {
-          console.log(`  ❌ Failed: ${failed}`)
-        }
-      }
-    } catch (error) {
-      console.error('Scheduler error:', error.message)
-    }
-  }, { noOverlap: true }) // Skip a check while the last one is still making episodes
-
-  schedulerJob.start()
-  console.log('📅 Scheduler started - checking every minute')
-  
-  // Start cleanup job - runs every 15 minutes to clean expired auth codes
-  cleanupJob = cron.schedule('*/15 * * * *', async () => {
-    try {
-      const deleted = await prisma.authCode.deleteMany({
-        where: {
-          expires: {
-            lt: new Date()
-          }
-        }
-      })
-      if (deleted.count > 0) {
-        console.log(`🧹 Cleaned up ${deleted.count} expired auth codes`)
-      }
-    } catch (error) {
-      console.error('Auth code cleanup error:', error.message)
-    }
+async function findNext() {
+  const digest = await prisma.digest.findFirst({
+    where: { isActive: true, nextGenerationAt: { not: null } },
+    orderBy: { nextGenerationAt: 'asc' }
   })
-  
-  cleanupJob.start()
-  console.log('🧹 Cleanup job started - checking every 15 minutes')
-  
-  // Run once on startup (async, doesn't block)
-  processPendingDigests().then(results => {
-    if (results.length > 0) {
-      console.log(`🚀 Startup: Processed ${results.length} pending digests`)
-    }
-  }).catch(console.error)
-  
-  // Clean expired auth codes on startup (async, doesn't block)
-  prisma.authCode.deleteMany({
-    where: {
-      expires: {
-        lt: new Date()
-      }
-    }
-  }).then(deleted => {
-    if (deleted.count > 0) {
-      console.log(`🧹 Startup: Cleaned up ${deleted.count} expired auth codes`)
-    }
-  }).catch(console.error)
+  return digest?.nextGenerationAt
 }
 
-/**
- * Stop the scheduler
- */
-export function stopScheduler() {
-  if (schedulerJob) {
-    schedulerJob.stop()
-    schedulerJob = null
-    console.log('📅 Scheduler stopped')
-  }
-  if (cleanupJob) {
-    cleanupJob.stop()
-    cleanupJob = null
-    console.log('🧹 Cleanup job stopped')
-  }
+async function makeDue() {
+  const results = await processPendingDigests()
+  if (results.length === 0) return
+
+  const successful = results.filter(r => r.success).length
+  console.log(`📊 Processed ${results.length} digests: ${successful} made, ${results.length - successful} failed`)
+}
+
+// Call this whenever a digest is added or its next episode may have moved forward
+export const resetAlarm = episodeAlarm({ findNext, makeDue })
+
+export function startScheduler() {
+  resetAlarm()
+  console.log('📅 Scheduler started - waiting for the next episode')
 }
 
 /**
