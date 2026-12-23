@@ -43,13 +43,12 @@ export function calculateDigestAllocation(audioLength, frequency) {
 }
 
 /**
- * Allocate tokens for a new digest (reserves monthly cost)
- * Returns true if allocation succeeded, false if insufficient tokens
+ * Reserve tokens for a digest
+ * Returns true if they fit, false if there aren't enough left
  */
-export async function allocateDigestTokens(userId, audioLength, frequency) {
+export async function allocateDigestTokens(userId, allocationAmount) {
   const { periodStart, periodEnd } = await getCurrentBillingPeriod(userId);
-  const allocationAmount = calculateDigestAllocation(audioLength, frequency);
-  
+
   // Determine token limit
   const hasSubscription = await hasActiveSubscription(userId);
   const tokenLimit = hasSubscription ? TIER_LIMITS.pro : TIER_LIMITS.free;
@@ -86,12 +85,11 @@ export async function allocateDigestTokens(userId, audioLength, frequency) {
 }
 
 /**
- * Deallocate tokens when a digest is deleted or deactivated
+ * Give reserved tokens back when a digest is deleted, paused or made smaller
  */
-export async function deallocateDigestTokens(userId, audioLength, frequency) {
+export async function deallocateDigestTokens(userId, allocationAmount) {
   const { periodStart } = await getCurrentBillingPeriod(userId);
-  const allocationAmount = calculateDigestAllocation(audioLength, frequency);
-  
+
   const usage = await prisma.usage.findUnique({
     where: { userId_periodStart: { userId, periodStart } }
   });

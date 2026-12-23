@@ -2,6 +2,7 @@ import express from 'express';
 import { authenticateToken } from '../middleware/auth.js';
 import { prisma } from '../lib/db.js';
 import * as stripeService from '../services/stripe.js';
+import { digestProblem } from '../services/digestProblem/digestProblem.js';
 import { nextRunAt } from '../utils/schedule.js';
 
 const router = express.Router();
@@ -77,56 +78,26 @@ router.post('/', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    // Validate audio length
-    if (![2, 5, 10].includes(audioLength)) {
-      return res.status(400).json({ error: 'Audio length must be 2, 5, or 10 minutes' });
-    }
-
-    // Validate frequency
-    if (!['daily', 'weekly', 'monthly'].includes(frequency)) {
-      return res.status(400).json({ error: 'Invalid frequency' });
-    }
-
-    // Check subscription status
     const hasSubscription = await stripeService.hasActiveSubscription(req.user.id);
+    const otherActive = await prisma.digest.count({
+      where: { userId: req.user.id, isActive: true }
+    });
 
-    // FREE TIER RESTRICTIONS
-    if (!hasSubscription) {
-      // Check if user already has an active digest
-      const existingDigests = await prisma.digest.count({
-        where: { userId: req.user.id, isActive: true }
-      });
-
-      if (existingDigests >= 1) {
-        return res.status(403).json({ 
-          error: 'Free tier allows only 1 active digest. Upgrade to Pro for unlimited digests!',
-          upgradeRequired: true
-        });
-      }
-
-      // Restrict to daily/weekly only (no monthly)
-      if (frequency === 'monthly') {
-        return res.status(403).json({ 
-          error: 'Monthly digests require Pro subscription. Free tier supports daily or weekly only.',
-          upgradeRequired: true
-        });
-      }
-
-      // Restrict to max 5-minute audio
-      if (audioLength > 5) {
-        return res.status(403).json({ 
-          error: '10-minute digests require Pro subscription. Free tier maximum is 5 minutes.',
-          upgradeRequired: true
-        });
-      }
+    const problem = digestProblem(
+      { frequency, audioLength, isActive: true },
+      { isPro: hasSubscription, otherActive }
+    );
+    if (problem) {
+      const { status, ...body } = problem;
+      return res.status(status).json(body);
     }
 
     // Calculate monthly token allocation
     const monthlyAllocation = stripeService.calculateDigestAllocation(audioLength, frequency);
 
     // Check if user can afford this allocation
-    const canAllocate = await stripeService.allocateDigestTokens(req.user.id, audioLength, frequency);
-    
+    const canAllocate = await stripeService.allocateDigestTokens(req.user.id, monthlyAllocation);
+
     if (!canAllocate) {
       const remaining = await stripeService.getRemainingTokens(req.user.id);
       return res.status(403).json({ 
@@ -200,56 +171,31 @@ router.put('/:id', authenticateToken, async (req, res) => {
       }
     });
 
-    // Check if user is trying to ACTIVATE a paused digest
-    const isActivating = updates.isActive === true && digest.isActive === false;
+    // Changing any of these changes what the digest costs, so check the limits again
+    const edited = { ...digest, ...updates };
+    const costMayChange = ['frequency', 'audioLength', 'isActive'].some(field => edited[field] !== digest[field]);
+    let extraTokens = 0;
 
-    if (isActivating) {
+    if (costMayChange) {
       const hasSubscription = await stripeService.hasActiveSubscription(req.user.id);
+      const otherActive = await prisma.digest.count({
+        where: { userId: req.user.id, isActive: true, id: { not: digest.id } }
+      });
 
-      // Use updated values if provided, otherwise use existing digest values
-      const frequency = updates.frequency || digest.frequency;
-      const audioLength = updates.audioLength || digest.audioLength;
-
-      // FREE TIER RESTRICTIONS (same as create endpoint)
-      if (!hasSubscription) {
-        // Check if user already has an active digest (excluding this one)
-        const existingDigests = await prisma.digest.count({
-          where: { userId: req.user.id, isActive: true, id: { not: digest.id } }
-        });
-
-        if (existingDigests >= 1) {
-          return res.status(403).json({
-            error: 'Free tier allows only 1 active digest. Upgrade to Pro for unlimited digests!',
-            upgradeRequired: true
-          });
-        }
-
-        // Restrict to daily/weekly only (no monthly)
-        if (frequency === 'monthly') {
-          return res.status(403).json({
-            error: 'Monthly digests require Pro subscription. Free tier supports daily or weekly only.',
-            upgradeRequired: true
-          });
-        }
-
-        // Restrict to max 5-minute audio
-        if (audioLength > 5) {
-          return res.status(403).json({
-            error: '10-minute digests require Pro subscription. Free tier maximum is 5 minutes.',
-            upgradeRequired: true
-          });
-        }
+      const problem = digestProblem(edited, { isPro: hasSubscription, otherActive });
+      if (problem) {
+        const { status, ...body } = problem;
+        return res.status(status).json(body);
       }
 
-      // Check token allocation
-      const monthlyAllocation = stripeService.calculateDigestAllocation(audioLength, frequency);
-      const canAllocate = await stripeService.allocateDigestTokens(req.user.id, audioLength, frequency);
+      const monthlyCost = d => d.isActive ? stripeService.calculateDigestAllocation(d.audioLength, d.frequency) : 0;
+      extraTokens = monthlyCost(edited) - monthlyCost(digest);
 
-      if (!canAllocate) {
+      if (extraTokens > 0 && !(await stripeService.allocateDigestTokens(req.user.id, extraTokens))) {
         const remaining = await stripeService.getRemainingTokens(req.user.id);
         return res.status(403).json({
-          error: `Not enough tokens. This digest needs ${monthlyAllocation} tokens/month. You have ${remaining} available.`,
-          tokensNeeded: monthlyAllocation,
+          error: `Not enough tokens. This change needs ${extraTokens} more tokens/month. You have ${remaining} available.`,
+          tokensNeeded: extraTokens,
           tokensAvailable: remaining,
           upgradeRequired: !hasSubscription
         });
@@ -269,6 +215,11 @@ router.put('/:id', authenticateToken, async (req, res) => {
       where: { id: req.params.id },
       data: updates
     });
+
+    // Only after the save worked, so a failed one can't free up tokens
+    if (extraTokens < 0) {
+      await stripeService.deallocateDigestTokens(req.user.id, -extraTokens);
+    }
 
     res.json(updated);
   } catch (error) {
@@ -386,8 +337,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
     if (digest.isActive) {
       await stripeService.deallocateDigestTokens(
         req.user.id,
-        digest.audioLength,
-        digest.frequency
+        stripeService.calculateDigestAllocation(digest.audioLength, digest.frequency)
       );
     }
 
