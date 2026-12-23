@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { prisma } from '../lib/db.js';
 import { getPeriodEnd } from './getPeriodEnd/getPeriodEnd.js';
+import { isLateMessage } from './isLateMessage/isLateMessage.js';
 
 // Initialize Stripe - latest API version as of Aug 2025
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -293,24 +294,25 @@ export async function handleSubscriptionUpdate(subscription) {
     return;
   }
 
-  const currentPeriodEnd = getPeriodEnd(subscription);
+  const saved = await prisma.subscription.findUnique({ where: { userId } });
+  if (isLateMessage(saved, subscription)) {
+    console.log('Skipped late message for subscription:', subscription.id);
+    return;
+  }
 
-  // Update subscription in database
+  const details = {
+    stripeSubscriptionId: subscription.id,
+    stripePriceId: subscription.items.data[0].price.id,
+    status: subscription.status,
+    currentPeriodEnd: getPeriodEnd(subscription),
+    cancelAtPeriodEnd: subscription.cancel_at_period_end || false,
+  };
+
+  // One row per person, so a new subscription replaces the old one
   await prisma.subscription.upsert({
-    where: { stripeSubscriptionId: subscription.id },
-    create: {
-      userId,
-      stripeSubscriptionId: subscription.id,
-      stripePriceId: subscription.items.data[0].price.id,
-      status: subscription.status,
-      currentPeriodEnd,
-      cancelAtPeriodEnd: subscription.cancel_at_period_end || false,
-    },
-    update: {
-      status: subscription.status,
-      currentPeriodEnd,
-      cancelAtPeriodEnd: subscription.cancel_at_period_end || false,
-    }
+    where: { userId },
+    create: { userId, ...details },
+    update: details
   });
 
   // Initialize usage tracking for active subscriptions
