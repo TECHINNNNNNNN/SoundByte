@@ -84,7 +84,7 @@ You can sign in with email and password, Google or GitHub. Access tokens last 15
 
 Anyone can type someone else's address when they sign up, so a new account gets no episodes until its email is confirmed. We send a link that works for 24 hours. It only works while you're signed in to that same account, so a stranger who gets one by mistake can't confirm an account they didn't make. A digest set to start right away starts the moment the email is confirmed. Google and GitHub logins with a confirmed email skip this, and so does anyone who has used a password reset link. Episodes only ever go to the account's own address. One inbox gets at most 5 confirm emails and 5 reset emails a day, whoever asks. Gmail delivers `a.nn+1@gmail.com` and `ann@gmail.com` to the same person, so those count as one inbox. One connection can make 20 accounts per 15 minutes.
 
-People can delete their account on the profile page. It ends their plan and removes them from Stripe first, then erases their audio files, and their data goes last. If a step fails, the account stays and they can try again. Stripe keeps its own record of past payments.
+People can delete their account on the profile page. It ends their plan and removes them from Stripe first, then erases their audio files, and their data goes last. If a step fails, the account stays and they can try again. Stripe keeps its own record of past payments. Deleting a single episode, digest or chat erases its audio files too, so old links stop working.
 
 ### The chat assistant
 

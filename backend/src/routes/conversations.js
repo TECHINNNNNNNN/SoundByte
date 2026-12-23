@@ -1,6 +1,7 @@
 import express from 'express'
 import { prisma } from "../lib/db.js"
 import { authenticateToken } from "../middleware/auth.js"
+import { removeAudio } from "../services/s3.service.js"
 
 const router = express.Router()
 
@@ -135,13 +136,15 @@ router.delete('/:id', authenticateToken, async (req, res) => {
             where: {
                 id,
                 userId: req.user.id
-            }
+            },
+            include: { messages: { where: { audioUrl: { not: null } }, select: { audioUrl: true } } }
         })
 
         if (!existing) {
             return res.status(404).json({ message: 'Conversation not found for this user and id to delete' })
         }
 
+        await removeAudio(existing.messages.map(({ audioUrl }) => audioUrl))
         await prisma.conversation.delete({
             where: { id }
         })
