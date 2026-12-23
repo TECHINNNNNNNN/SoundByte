@@ -4,6 +4,7 @@ import { getSubscriptionStatus, getUsageStats } from '../services/stripe';
 export function useSubscription() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasSubscription, setHasSubscription] = useState(false);
+  const [paymentFailed, setPaymentFailed] = useState(false);
   const [remainingTokens, setRemainingTokens] = useState(0);
   const [tokenLimit, setTokenLimit] = useState(0);
   const [tokensUsed, setTokensUsed] = useState(0);
@@ -24,6 +25,7 @@ export function useSubscription() {
       // Get subscription status
       const status = await getSubscriptionStatus();
       setHasSubscription(status.hasSubscription);
+      setPaymentFailed(status.paymentFailed);
       setRemainingTokens(status.remainingTokens);
       setTokenLimit(status.tokenLimit);
       
@@ -47,6 +49,7 @@ export function useSubscription() {
   return {
     isLoading,
     hasSubscription,
+    paymentFailed,
     remainingTokens,
     tokenLimit,
     tokensUsed,

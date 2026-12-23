@@ -74,6 +74,10 @@ Every call to a model costs me money, so every account has a monthly budget: 50,
 
 Stripe can deliver the same event more than once. The webhook handler verifies the signature, records each event ID in its own table, and skips any event already marked as processed.
 
+### One plan per person
+
+When a renewal fails, Stripe keeps the plan open and retries the card. Paying again at that point would leave someone with two plans, so the profile page asks them to update their card instead. Before a checkout opens, the server also closes any payment page they left open and asks Stripe whether they already have a plan. It asks Stripe because our own database can be a few seconds behind.
+
 ### Login
 
 You can sign in with email and password, Google or GitHub. Access tokens last 15 minutes. Refresh tokens last 7 days, live in the database, and are replaced every time they are used, so an old one stops working after a refresh or a logout. The browser keeps both in localStorage, because Safari blocks cookies between the site and the API. All tabs share one login, and they take turns refreshing so two of them never use the same token. After a Google or GitHub login the server redirects back with a one-time code and the browser exchanges it for tokens, which keeps the tokens out of the URL. An email only counts if Google or GitHub has confirmed it. If an account was made with a password and nobody had proved the email was theirs, the first Google or GitHub login with that email takes it over: the password and all other logins are removed. After 10 wrong passwords in 15 minutes, logins from that connection are blocked until the 15 minutes are up. A password reset link is signed with the current password's hash, so it works once and needs no table of its own. It expires after an hour, and using it logs the account out everywhere.
@@ -127,6 +131,12 @@ Started December 2026. New files are added here.
 | `backend/src/services/getPeriodEnd/getPeriodEnd.test.js` | Tests that date |
 | `backend/src/services/isLateMessage/isLateMessage.js` | Spots Stripe messages that arrive out of order |
 | `backend/src/services/isLateMessage/isLateMessage.test.js` | Tests that rule |
+| `backend/src/services/hasOpenPlan/hasOpenPlan.js` | Asks Stripe whether someone already has a plan, paid or not |
+| `backend/src/services/hasOpenPlan/hasOpenPlan.test.js` | Tests which plans count |
+| `backend/src/services/closeCheckouts/closeCheckouts.js` | Closes payment pages someone left open |
+| `backend/src/services/closeCheckouts/closeCheckouts.test.js` | Tests that it leaves other people's alone |
+| `backend/src/services/paymentFailed/paymentFailed.js` | Tells whether someone's last payment didn't go through |
+| `backend/src/services/paymentFailed/paymentFailed.test.js` | Tests that |
 | `backend/src/services/digestProblem/digestProblem.js` | Decides whether a digest is allowed on someone's plan |
 | `backend/src/services/digestProblem/digestProblem.test.js` | Tests each limit |
 | `backend/src/services/createAudioTool/createAudioTool.js` | Lets the chat make audio for one message, and only that one |

@@ -1,5 +1,7 @@
 import express from 'express';
+import { prisma } from '../lib/db.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { paymentFailed } from '../services/paymentFailed/paymentFailed.js';
 import * as stripeService from '../services/stripe.js';
 
 const router = express.Router();
@@ -8,12 +10,6 @@ const router = express.Router();
 router.post('/create-checkout-session', authenticateToken, async (req, res) => {
   try {
     const { id: userId, email } = req.user;
-
-    // Check if already subscribed
-    const hasSubscription = await stripeService.hasActiveSubscription(userId);
-    if (hasSubscription) {
-      return res.status(400).json({ error: 'Already subscribed' });
-    }
 
     // Create checkout session
     const isDevelopment = process.env.NODE_ENV !== 'production';
@@ -31,6 +27,9 @@ router.post('/create-checkout-session', authenticateToken, async (req, res) => {
       `${frontendUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
       `${frontendUrl}/payment/canceled`
     );
+    if (!session) {
+      return res.status(409).json({ message: "You already have a plan, so we didn't start a second one." });
+    }
 
     res.json({ url: session.url });
   } catch (error) {
@@ -91,6 +90,7 @@ router.get('/subscription-status', authenticateToken, async (req, res) => {
 
     res.json({
       hasSubscription,
+      paymentFailed: await paymentFailed(prisma, userId),
       remainingTokens,
       tokenLimit: hasPro ? stripeService.TIER_LIMITS.pro : stripeService.TIER_LIMITS.free
     });

@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import SoundByteIcon from '../components/SoundByteIcon'
 import GradientMesh from '../components/GradientMesh'
 import { useSubscription } from '../hooks/useSubscription'
+import type { AxiosError } from '../services/api'
 import { createCheckoutSession, createPortalSession } from '../services/stripe'
 import toast from 'react-hot-toast'
 import SoundByteLoader from '../components/SoundByteLoader'
@@ -14,6 +15,7 @@ const Profile = () => {
   const {
     isLoading,
     hasSubscription,
+    paymentFailed,
     remainingTokens,
     tokenLimit,
     tokensUsed,
@@ -41,7 +43,9 @@ const Profile = () => {
       window.location.href = checkoutUrl
     } catch (error) {
       console.error('Failed to create checkout session:', error)
-      toast.error('Failed to start checkout. Please try again.')
+      toast.error((error as AxiosError).response?.data?.message || 'Failed to start checkout. Please try again.')
+      // They may already have a plan that this page doesn't show yet
+      refetch()
     }
   }
 
@@ -124,6 +128,13 @@ const Profile = () => {
                 </div>
               ) : (
                 <div className="space-y-4">
+                  {paymentFailed && (
+                    <div role="alert" className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl">
+                      Your last payment didn't go through. Update your card to get Pro back: on the next
+                      page, open SoundByte Pro and choose "Update payment method".
+                    </div>
+                  )}
+
                   {/* Subscription Status */}
                   <div className="flex justify-between items-center">
                     <span className="text-gray-700">Status:</span>
@@ -209,12 +220,12 @@ const Profile = () => {
 
                   {/* Action Button */}
                   <div className="pt-4">
-                    {hasSubscription ? (
+                    {hasSubscription || paymentFailed ? (
                       <button
                         onClick={handleManageSubscription}
                         className="bg-gray-600 text-white px-4 py-2 rounded-xl hover:shadow-glow hover:scale-[1.02] transform cursor-pointer transition"
                       >
-                        Manage Subscription
+                        {paymentFailed ? 'Update card' : 'Manage Subscription'}
                       </button>
                     ) : (
                       <button

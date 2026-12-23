@@ -2,6 +2,7 @@ import api from './api';
 
 interface SubscriptionStatus {
   hasSubscription: boolean;
+  paymentFailed: boolean;
   remainingTokens: number;
   tokenLimit: number;
 }

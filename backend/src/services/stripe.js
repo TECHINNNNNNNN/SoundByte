@@ -6,6 +6,8 @@ import { digestsThatFit } from './digestsThatFit/digestsThatFit.js';
 import { episodesLeft } from './episodesLeft/episodesLeft.js';
 import { tokensShort } from './tokensShort/tokensShort.js';
 import { isAdmin } from './isAdmin/isAdmin.js';
+import { closeCheckouts } from './closeCheckouts/closeCheckouts.js';
+import { hasOpenPlan } from './hasOpenPlan/hasOpenPlan.js';
 
 // Initialize Stripe - latest API version as of Aug 2025
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -221,7 +223,7 @@ export async function getOrCreateCustomer(userId, email, name) {
 }
 
 /**
- * Create checkout session for subscription
+ * Create checkout session for subscription, or null if they already have a plan
  */
 export async function createCheckoutSession(
   userId,
@@ -230,6 +232,10 @@ export async function createCheckoutSession(
   cancelUrl
 ) {
   const customerId = await getOrCreateCustomer(userId, email);
+
+  // Close first, then look, so a page paid in between still counts as a plan
+  await closeCheckouts(stripe, customerId);
+  if (await hasOpenPlan(stripe, customerId)) return null;
 
   return await stripe.checkout.sessions.create({
     customer: customerId,
