@@ -9,6 +9,8 @@ import { isAdmin } from './isAdmin/isAdmin.js';
 import { closeCheckouts } from './closeCheckouts/closeCheckouts.js';
 import { hasOpenPlan } from './hasOpenPlan/hasOpenPlan.js';
 import { lowerLimit } from './lowerLimit/lowerLimit.js';
+import { emailPaymentFailed } from './emailPaymentFailed/emailPaymentFailed.js';
+import { resend } from './email.service.js';
 
 // Initialize Stripe - latest API version as of Aug 2025
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -344,6 +346,12 @@ export async function handleSubscriptionUpdate(subscription) {
     await lowerLimit(prisma, userId, TIER_LIMITS.free, new Date());
     // While it's past_due Stripe still tries the card, so only an ended plan starts over
     if (subscription.status !== 'past_due') await resetToFreeTier(userId);
+
+    // One email per missed payment: Stripe can send more news while it's past_due.
+    // Not awaited, because Stripe is waiting for our answer.
+    if (subscription.status === 'past_due' && saved?.status === 'active') {
+      emailPaymentFailed(prisma, resend, { userId, planId: subscription.id, tokenLimit: TIER_LIMITS.free });
+    }
   }
 }
 

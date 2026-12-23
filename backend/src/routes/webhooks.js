@@ -121,7 +121,6 @@ router.post('/stripe', express.raw({ type: 'application/json' }), async (req, re
       case 'invoice.payment_failed': {
         const invoice = event.data.object;
         console.log('Payment failed for invoice:', invoice.id);
-        // TODO: Send email notification
         break;
       }
 
