@@ -4,6 +4,7 @@ import { prisma } from '../lib/db.js';
 import * as stripeService from '../services/stripe.js';
 import { digestProblem } from '../services/digestProblem/digestProblem.js';
 import { firstEpisode } from '../services/firstEpisode/firstEpisode.js';
+import { nextAfterPause } from '../services/nextAfterPause/nextAfterPause.js';
 import { stopDigest } from '../services/stopDigest/stopDigest.js';
 import { outOfTokensUntil } from '../services/outOfTokensUntil/outOfTokensUntil.js';
 import { getUsageStats } from '../services/tokenUsage.js';
@@ -203,6 +204,8 @@ router.put('/:id', authenticateToken, async (req, res) => {
     // Recalculate next generation if frequency changed
     if (updates.frequency) {
       updates.nextGenerationAt = nextRunAt(edited);
+    } else if (edited.isActive && !digest.isActive) {
+      updates.nextGenerationAt = nextAfterPause(digest, new Date());
     }
 
     if (costMayChange) {
