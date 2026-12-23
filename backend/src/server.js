@@ -14,6 +14,7 @@ import digestRoutes from "./routes/digests.js"
 import paymentRoutes from "./routes/payments.js"
 import webhookRoutes from "./routes/webhooks.js"
 import { isAllowedOrigin } from "./utils/isAllowedOrigin/isAllowedOrigin.js"
+import { visitorKey } from "./utils/visitorKey/visitorKey.js"
 
 dotenv.config()
 
@@ -55,6 +56,7 @@ if (process.env.NODE_ENV === 'production') {
     const limiter = rateLimit({
         windowMs: 15 * 60 * 1000,
         max: Number(process.env.RATE_LIMIT_MAX || 2000),
+        keyGenerator: visitorKey,
         message: "Too many requests, please try again later.",
         standardHeaders: true,
         legacyHeaders: false,
