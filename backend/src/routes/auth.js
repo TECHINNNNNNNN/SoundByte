@@ -3,6 +3,7 @@ import { prisma } from "../lib/db.js"
 import { hashPassword, comparePassword } from "../utils/password.js"
 import { generateToken } from "../utils/jwt.js"
 import { authenticateToken } from "../middleware/auth.js"
+import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
 import { verifyToken } from "../utils/jwt.js"
 import passport from "passport"
 
@@ -83,7 +84,7 @@ router.post('/register', async (req, res) => {
 })
 
 
-router.post('/login', async (req, res) => {
+router.post('/login', limitLogins(), async (req, res) => {
     try {
         const { email, password } = req.body
 

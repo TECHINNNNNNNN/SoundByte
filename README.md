@@ -72,7 +72,7 @@ Stripe can deliver the same event more than once. The webhook handler verifies t
 
 ### Login
 
-You can sign in with email and password, Google or GitHub. Access tokens last 15 minutes. Refresh tokens last 7 days, live in the database, and are replaced every time they are used, so an old one stops working after a refresh or a logout. After a Google or GitHub login the server redirects back with a one-time code and the browser exchanges it for tokens, which keeps the tokens out of the URL.
+You can sign in with email and password, Google or GitHub. Access tokens last 15 minutes. Refresh tokens last 7 days, live in the database, and are replaced every time they are used, so an old one stops working after a refresh or a logout. After a Google or GitHub login the server redirects back with a one-time code and the browser exchanges it for tokens, which keeps the tokens out of the URL. After 10 wrong passwords in 15 minutes, logins from that connection are blocked until the 15 minutes are up.
 
 ### The chat assistant
 
@@ -129,10 +129,12 @@ Started December 2026. New files are added here.
 | `backend/src/services/paidFromReserved/paidFromReserved.test.js` | Tests that a month of episodes is counted once |
 | `backend/src/services/skipFailedEpisode/skipFailedEpisode.js` | Decides when to stop retrying a failed episode |
 | `backend/src/services/skipFailedEpisode/skipFailedEpisode.test.js` | Tests the three tries |
+| `backend/src/middleware/limitLogins/limitLogins.js` | Limits wrong passwords to 10 per 15 minutes from one connection |
+| `backend/src/middleware/limitLogins/limitLogins.test.js` | Tests that limit |
 
 ## Known gaps
 
-- Automated tests cover only the origin check, the digest limits, the episode cost, failed episodes, the chat's audio tool and parts of the Stripe subscription code so far.
+- Automated tests cover only the origin check, the login limit, the digest limits, the episode cost, failed episodes, the chat's audio tool and parts of the Stripe subscription code so far.
 
 ## About
 
