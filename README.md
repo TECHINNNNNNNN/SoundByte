@@ -137,6 +137,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/claimAccount/claimAccount.test.js` | Tests that every other login is removed |
 | `backend/src/utils/isAccessToken/isAccessToken.js` | Tells the 15-minute token from the 7-day one |
 | `backend/src/utils/isAccessToken/isAccessToken.test.js` | Tests that difference |
+| `backend/src/services/cancelSessions/cancelSessions.js` | Cancels someone's login when they log out |
+| `backend/src/services/cancelSessions/cancelSessions.test.js` | Tests that only their own login is cancelled |
 
 ## Known gaps
 

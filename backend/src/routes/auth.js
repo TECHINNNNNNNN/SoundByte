@@ -4,6 +4,7 @@ import { hashPassword, comparePassword } from "../utils/password.js"
 import { generateToken } from "../utils/jwt.js"
 import { authenticateToken } from "../middleware/auth.js"
 import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
+import { cancelSessions } from "../services/cancelSessions/cancelSessions.js"
 import { verifyToken } from "../utils/jwt.js"
 import passport from "passport"
 
@@ -226,21 +227,19 @@ router.post('/refresh', async (req, res) => {
     }
 })
 
-router.post('/logout', authenticateToken, async (req, res) => {
+// No login check here, so logging out still works after the access token has run out
+router.post('/logout', async (req, res) => {
     try {
-        const refreshToken = req.cookies.refreshToken
+        // Safari and others can block our cookie, so the site sends the token as well
+        await cancelSessions(prisma, [req.body?.refreshToken, req.cookies.refreshToken])
 
-        if (refreshToken) {
-            await prisma.session.deleteMany({
-                where: { sessionToken: refreshToken }
-            })
-        }
-
-        res.clearCookie("refreshToken", {
+        const cookieOptions = {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
             sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-        })
+        }
+        res.clearCookie("refreshToken", cookieOptions)
+        res.clearCookie("accessToken", cookieOptions)
 
         res.json({ message: "Logged out successfully" })
 

@@ -103,7 +103,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const logout = async () => {
         try {
-            await api.post("/auth/logout")
+            await api.post("/auth/logout", { refreshToken: tokenManager.getRefreshToken() })
         } catch (error) {
             // silent fail
         } finally {
