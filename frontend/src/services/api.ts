@@ -159,8 +159,7 @@ class ApiClient {
                     } catch (refreshError) {
                         console.error("Token refresh failed:", refreshError)
 
-                        // Clear any stored auth state and queued requests; let callers handle navigation
-                        try { tokenManager.clearTokens(); } catch { }
+                        // tokenManager already logged them out if the login is really over
                         this.refreshSubscribers = [];
                         return Promise.reject(refreshError)
 

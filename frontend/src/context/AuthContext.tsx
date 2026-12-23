@@ -57,6 +57,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         initAuth()
     }, [])
 
+    // Follow what happens in other tabs: a logout there is a logout here too
+    useEffect(() => tokenManager.onOtherTabChange(async () => {
+        if (isLoading) return // Still checking the login itself
+
+        if (!tokenManager.hasTokens()) {
+            setUser(null)
+            setIsAuthenticated(false)
+            return
+        }
+
+        try {
+            const { data } = await api.get<UserResponse>("/auth/me")
+            // Someone else signed in, so don't leave the last person's page open
+            if (data.user.id !== user?.id) window.location.reload()
+        } catch (error) {
+            console.error('Could not check the login from another tab:', error)
+        }
+    }), [user?.id, isLoading])
+
     const login = async (email: string, password: string) => {
         try {
             const response = await api.post<AuthResponse>("/auth/login", { email, password })

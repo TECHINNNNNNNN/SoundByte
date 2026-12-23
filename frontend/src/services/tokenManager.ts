@@ -1,102 +1,97 @@
-// Token state stored in closure
-let accessToken: string | null = null;
-let refreshToken: string | null = null;
-let refreshTimer: number | null = null;
+const KEY = 'soundbyte_tokens';
 
-// Pure functions for token operations
-const loadTokens = (): void => {
+interface Tokens {
+    accessToken: string;
+    refreshToken: string;
+}
+
+// Only used when the browser blocks localStorage
+let inMemory: Tokens | null = null;
+
+// Every tab shares localStorage, so read it each time. Another tab may have changed it.
+const readTokens = (): Tokens | null => {
     try {
-        const stored = sessionStorage.getItem('soundbyte_tokens');
-        if (stored) {
-            const tokens = JSON.parse(stored);
-            accessToken = tokens.accessToken;
-            refreshToken = tokens.refreshToken;
-            scheduleRefresh();
-        }
-    } catch (error) {
-        console.error('Error loading tokens:', error);
+        return JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    } catch {
+        return inMemory;
     }
 };
 
-const saveTokens = (): void => {
+export const setTokens = (accessToken: string, refreshToken: string): void => {
+    inMemory = { accessToken, refreshToken };
     try {
-        if (accessToken && refreshToken) {
-            sessionStorage.setItem('soundbyte_tokens', JSON.stringify({
-                accessToken,
-                refreshToken
-            }));
-        }
+        localStorage.setItem(KEY, JSON.stringify(inMemory));
     } catch (error) {
         console.error('Error saving tokens:', error);
     }
 };
 
-const scheduleRefresh = (): void => {
-    if (refreshTimer) {
-        clearTimeout(refreshTimer);
-    }
-    refreshTimer = window.setTimeout(() => {
-        refreshAccessToken();
-    }, 14 * 60 * 1000); // 14 minutes
-};
+export const getAccessToken = (): string | null => readTokens()?.accessToken ?? null;
 
-// Public API functions
-export const setTokens = (newAccessToken: string, newRefreshToken: string): void => {
-    accessToken = newAccessToken;
-    refreshToken = newRefreshToken;
-    saveTokens();
-    scheduleRefresh();
-};
+export const getRefreshToken = (): string | null => readTokens()?.refreshToken ?? null;
 
-export const getAccessToken = (): string | null => accessToken;
-
-export const getRefreshToken = (): string | null => refreshToken;
+export const hasTokens = (): boolean => readTokens() !== null;
 
 export const clearTokens = (): void => {
-    accessToken = null;
-    refreshToken = null;
-    sessionStorage.removeItem('soundbyte_tokens');
-    if (refreshTimer) {
-        clearTimeout(refreshTimer);
-        refreshTimer = null;
+    inMemory = null;
+    try {
+        localStorage.removeItem(KEY);
+    } catch (error) {
+        console.error('Error clearing tokens:', error);
     }
 };
 
-export const refreshAccessToken = async (): Promise<boolean> => {
-    if (!refreshToken) {
-        return false;
+const renew = async (): Promise<boolean> => {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) return false;
+
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+    const response = await fetch(`${apiUrl}/auth/refresh`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${refreshToken}`
+        },
+        credentials: 'include',
+        signal: AbortSignal.timeout(10000)
+    });
+    const data = response.ok ? await response.json() : null;
+
+    // Someone logged out or switched account in another tab while we waited
+    if (getRefreshToken() !== refreshToken) return hasTokens();
+
+    if (data) {
+        setTokens(data.accessToken, data.refreshToken);
+        return true;
     }
 
-    try {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-        const response = await fetch(`${apiUrl}/auth/refresh`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${refreshToken}`
-            },
-            credentials: 'include'
-        });
-
-        if (response.ok) {
-            const data = await response.json();
-            if (data.accessToken && data.refreshToken) {
-                setTokens(data.accessToken, data.refreshToken);
-                return true;
-            }
-        }
-    } catch (error) {
-        console.error('Token refresh failed:', error);
-    }
-
-    clearTokens();
+    // Only a 401 means the login is over. Anything else may just be a bad moment.
+    if (response.status === 401) clearTokens();
     return false;
 };
 
-export const hasTokens = (): boolean => !!(accessToken && refreshToken);
+// Tabs take turns, because each refresh token works only once. If two tabs used the
+// same one, the slower tab would be refused and log everyone out.
+export const refreshAccessToken = async (): Promise<boolean> => {
+    const before = getAccessToken();
+    const takeTurn = async () => (getAccessToken() === before ? renew() : hasTokens());
 
-// Initialize on module load
-loadTokens();
+    try {
+        return await (navigator.locks ? navigator.locks.request(KEY, takeTurn) : takeTurn());
+    } catch (error) {
+        console.error('Token refresh failed:', error);
+        return false;
+    }
+};
+
+// Runs the callback when another tab logs in, logs out or renews. Returns a way to stop.
+export const onOtherTabChange = (callback: () => void): (() => void) => {
+    const listener = (event: StorageEvent) => {
+        if (event.key === KEY || event.key === null) callback();
+    };
+    window.addEventListener('storage', listener);
+    return () => window.removeEventListener('storage', listener);
+};
 
 // Export all functions as a namespace object for convenience
 export const tokenManager = {
@@ -105,5 +100,6 @@ export const tokenManager = {
     getRefreshToken,
     clearTokens,
     refreshAccessToken,
-    hasTokens
+    hasTokens,
+    onOtherTabChange
 };
