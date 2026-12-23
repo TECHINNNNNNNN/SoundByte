@@ -5,7 +5,7 @@ import { generateToken } from "../utils/jwt.js"
 import { authenticateToken } from "../middleware/auth.js"
 import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
 import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmails.js"
-import { limitConfirmEmails } from "../middleware/limitConfirmEmails/limitConfirmEmails.js"
+import { limitEmails } from "../middleware/limitEmails/limitEmails.js"
 import { limitSignUps } from "../middleware/limitSignUps/limitSignUps.js"
 import { createAccount } from "../services/createAccount/createAccount.js"
 import { cancelSessions } from "../services/cancelSessions/cancelSessions.js"
@@ -20,7 +20,10 @@ import passport from "passport"
 
 const router = express.Router()
 
-router.post('/register', limitSignUps(), async (req, res) => {
+// Signing up sends a confirm email too, so both routes share one count
+const limitConfirmEmails = limitEmails()
+
+router.post('/register', limitSignUps(), limitConfirmEmails, async (req, res) => {
     try {
         const { name, email, password } = req.body
 
@@ -155,7 +158,7 @@ router.post('/login', limitLogins(), async (req, res) => {
     }
 })
 
-router.post('/forgot-password', limitResetEmails(), async (req, res) => {
+router.post('/forgot-password', limitResetEmails(), limitEmails(), async (req, res) => {
     const email = req.body?.email
     if (!email || typeof email !== 'string') {
         return res.status(400).json({ message: "Email is required" })
@@ -198,7 +201,7 @@ router.post('/reset-password', async (req, res) => {
     }
 })
 
-router.post('/send-confirm-email', authenticateToken, limitConfirmEmails(), async (req, res) => {
+router.post('/send-confirm-email', authenticateToken, limitConfirmEmails, async (req, res) => {
     if (req.user.emailVerified) {
         return res.json({ message: "Your email is already confirmed.", alreadyConfirmed: true })
     }
