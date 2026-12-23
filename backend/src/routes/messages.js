@@ -97,55 +97,6 @@ router.get('/:conversationId/messages', authenticateToken, async (req, res) => {
     }
 })
 
-// Update a message (mainly for adding audio URL after generation)
-router.patch('/:conversationId/messages/:messageId', authenticateToken, async (req, res) => {
-    try {
-        const { conversationId, messageId } = req.params
-        const { audioUrl, audioDuration, metadata } = req.body
-
-        // verify conversation belongs to user
-        const conversation = await prisma.conversation.findFirst({
-            where: {
-                id: conversationId,
-                userId: req.user.id
-            }
-        })
-
-        if (!conversation) {
-            return res.status(404).json({ error: 'Conversation not found of this user and id in audio url generation update' })
-        }
-
-        // verify message exists in this conversation
-        const existingMessage = await prisma.message.findFirst({
-            where: {
-                id: messageId,
-                conversationId
-            }
-        })
-
-        if (!existingMessage) {
-            return res.status(404).json({ error: 'Message not found in this conversation' })
-        }
-
-        // update the message
-        const updateData = {}
-        if (audioUrl !== undefined) updateData.audioUrl = audioUrl
-        if (audioDuration !== undefined) updateData.audioDuration = audioDuration
-        if (metadata !== undefined) updateData.metadata = metadata
-
-        const message = await prisma.message.update({
-            where: { id: messageId },
-            data: updateData
-        })
-
-        res.json(message)
-    } catch (error) {
-        console.error('Error updating message from audio url generation:', error)
-        res.status(500).json({ error: 'Failed to update message from audio url generation' })
-    }
-})
-
-
 // Delete a message
 router.delete('/:conversationId/messages/:messageId', authenticateToken, async (req, res) => {
     try {

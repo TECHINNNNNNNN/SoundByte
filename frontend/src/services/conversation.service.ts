@@ -113,28 +113,6 @@ class ConversationService {
       throw error
     }
   }
-
-  // Update a message (for adding audio URL after generation)
-  async updateMessage(
-    conversationId: string,
-    messageId: string,
-    updates: {
-      audioUrl?: string
-      audioDuration?: number
-      metadata?: any
-    }
-  ): Promise<Message> {
-    try {
-      const response = await api.patch<Message>(
-        `/conversations/${conversationId}/messages/${messageId}`,
-        updates
-      )
-      return response.data
-    } catch (error) {
-      console.error('Error updating message:', error)
-      throw error
-    }
-  }
 }
 
 export default new ConversationService()
