@@ -46,6 +46,10 @@ const saveAudio = async (messageId, content) => {
   await prisma.message.update({
     where: { id: messageId },
     data: { audioUrl: url }
+  }).catch(async error => {
+    // The chat was deleted meanwhile, and nothing else knows about this file
+    await s3Service.removeAudio([url])
+    throw error
   })
 
   console.log(`✅ Audio generated and saved: ${url}`)

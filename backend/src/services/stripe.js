@@ -306,6 +306,12 @@ export async function handleSubscriptionUpdate(subscription) {
     return;
   }
 
+  // Deleting an account ends its plan, so Stripe tells us about someone who's already gone
+  if (!(await prisma.user.findUnique({ where: { id: userId } }))) {
+    console.log('Skipped message about a deleted account:', subscription.id);
+    return;
+  }
+
   const saved = await prisma.subscription.findUnique({ where: { userId } });
   if (isLateMessage(saved, subscription)) {
     console.log('Skipped late message for subscription:', subscription.id);

@@ -2,7 +2,7 @@ import { prisma } from '../lib/db.js';
 import { researchNews } from './research.service.js'
 import { formatAsDialogue } from './format.service.js'
 import { generateMultiSpeakerAudio } from './multiSpeakerTTS.service.js'
-import { uploadAudio } from './s3.service.js'
+import { uploadAudio, removeAudio } from './s3.service.js'
 import { sendDigestEmail } from './email.service.js'
 import { emailEpisode } from './emailEpisode/emailEpisode.js'
 import { episodesInProgress } from './episodesInProgress/episodesInProgress.js'
@@ -99,8 +99,12 @@ async function makeAndSave(digestId, { onSchedule = false } = {}) {
       scriptMs,
       voiceMs
     }
+  }).catch(async error => {
+    // The digest was deleted meanwhile, and nothing else knows about this file
+    await removeAudio([audioUrl])
+    throw error
   })
-  
+
   await prisma.digest.update({
     where: { id: digestId },
     data: { 

@@ -1,6 +1,7 @@
 // S3 Upload Service - AWS S3
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import dotenv from 'dotenv'
+import { deleteAudio } from './deleteAudio/deleteAudio.js'
 
 dotenv.config()
 
@@ -11,6 +12,8 @@ const s3Client = new S3Client({
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
   }
 })
+
+export const removeAudio = urls => deleteAudio(s3Client, process.env.S3_BUCKET_NAME, urls)
 
 /**
  * Upload audio to S3 and return URL

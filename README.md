@@ -84,6 +84,8 @@ You can sign in with email and password, Google or GitHub. Access tokens last 15
 
 Anyone can type someone else's address when they sign up, so a new account gets no episodes until its email is confirmed. We send a link that works for 24 hours. It only works while you're signed in to that same account, so a stranger who gets one by mistake can't confirm an account they didn't make. A digest set to start right away starts the moment the email is confirmed. Google and GitHub logins with a confirmed email skip this, and so does anyone who has used a password reset link. Episodes only ever go to the account's own address. One inbox gets at most 5 confirm emails and 5 reset emails a day, whoever asks. Gmail delivers `a.nn+1@gmail.com` and `ann@gmail.com` to the same person, so those count as one inbox. One connection can make 20 accounts per 15 minutes.
 
+People can delete their account on the profile page. It ends their plan and removes them from Stripe first, then erases their audio files, and their data goes last. If a step fails, the account stays and they can try again. Stripe keeps its own record of past payments.
+
 ### The chat assistant
 
 The Playground runs OpenAI's GPT-6.2 with two tools: search the news, and generate audio. The model chooses when to call them, capped at five steps per message. The audio tool only accepts a script already written as host and guest lines, and the prompt makes the assistant offer audio first and wait for a clear yes before generating it.
@@ -201,6 +203,13 @@ Started December 2026. New files are added here.
 | `backend/src/services/changeName/changeName.js` | Changes someone's name, up to 50 characters |
 | `backend/src/services/changeName/changeName.test.js` | Tests which names are refused and that nothing else changes |
 | `frontend/src/components/EditName.tsx` | The name on the profile page, with a way to change it |
+| `backend/src/services/deleteAccount/deleteAccount.js` | Erases someone's account and everything in it |
+| `backend/src/services/deleteAccount/deleteAccount.test.js` | Tests the order, and that the account stays if a step fails |
+| `backend/src/services/deleteCustomer/deleteCustomer.js` | Ends someone's plans and removes them from Stripe |
+| `backend/src/services/deleteCustomer/deleteCustomer.test.js` | Tests that unpaid plans end too |
+| `backend/src/services/deleteAudio/deleteAudio.js` | Erases audio files from S3 |
+| `backend/src/services/deleteAudio/deleteAudio.test.js` | Tests that it notices files it couldn't erase |
+| `frontend/src/components/DeleteAccount.tsx` | The button and the "type your email" box on the profile page |
 | `backend/src/services/canAffordEpisode/canAffordEpisode.js` | Checks if someone has the tokens for a scheduled episode |
 | `backend/src/services/canAffordEpisode/canAffordEpisode.test.js` | Tests that check |
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.js` | Works out when episodes start again after someone runs out of tokens |

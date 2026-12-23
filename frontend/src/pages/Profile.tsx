@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import SoundByteIcon from '../components/SoundByteIcon'
 import GradientMesh from '../components/GradientMesh'
 import EditName from '../components/EditName'
+import DeleteAccount from '../components/DeleteAccount'
 import { useSubscription } from '../hooks/useSubscription'
 import type { AxiosError } from '../services/api'
 import { createCheckoutSession, createPortalSession } from '../services/stripe'
@@ -236,6 +237,10 @@ const Profile = () => {
                   </div>
                 </div>
               )}
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-gray-200">
+              <DeleteAccount hasPlan={hasSubscription || paymentFailed} />
             </div>
           </div>
         </div>

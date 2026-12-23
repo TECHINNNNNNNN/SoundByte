@@ -14,6 +14,10 @@ import { resetPassword } from "../services/resetPassword/resetPassword.js"
 import { sendConfirmEmail } from "../services/sendConfirmEmail/sendConfirmEmail.js"
 import { confirmEmail } from "../services/confirmEmail/confirmEmail.js"
 import { changeName } from "../services/changeName/changeName.js"
+import { deleteAccount } from "../services/deleteAccount/deleteAccount.js"
+import { deleteCustomer } from "../services/deleteCustomer/deleteCustomer.js"
+import { removeAudio } from "../services/s3.service.js"
+import { stripe } from "../services/stripe.js"
 import { resend } from "../services/email.service.js"
 import { resetAlarm } from "../services/scheduler.service.js"
 import { verifyToken } from "../utils/jwt.js"
@@ -351,6 +355,25 @@ router.patch('/me', authenticateToken, async (req, res) => {
     } catch (error) {
         console.error("Error changing name:", error)
         res.status(500).json({ message: "Internal server error" })
+    }
+})
+
+router.delete('/me', authenticateToken, async (req, res) => {
+    // They type their email first, so nobody does this by accident
+    const typed = String(req.body?.email ?? '').trim().toLowerCase()
+    if (typed !== req.user.email.toLowerCase()) {
+        return res.status(400).json({ message: "That's not the email of this account." })
+    }
+
+    try {
+        await deleteAccount(prisma, {
+            deleteCustomer: customerId => deleteCustomer(stripe, customerId),
+            deleteAudio: removeAudio
+        }, req.user.id)
+        res.json({ message: "Account deleted" })
+    } catch (error) {
+        console.error("Error deleting account:", error)
+        res.status(500).json({ message: "We couldn't delete everything, so your account is still here. Please try again in a few minutes." })
     }
 })
 
