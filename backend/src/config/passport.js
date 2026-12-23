@@ -2,6 +2,8 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as GithubStrategy } from "passport-github2";
 import { prisma } from "../lib/db.js";
+import { confirmedEmail } from "../utils/confirmedEmail/confirmedEmail.js";
+import { claimAccount } from "../services/claimAccount/claimAccount.js";
 
 
 passport.use(new GoogleStrategy({
@@ -31,7 +33,7 @@ passport.use(new GoogleStrategy({
         }
 
         // check if user already exists in this email
-        const email = profile.emails?.[0]?.value;
+        const email = confirmedEmail(profile);
         if (!email) {
             return done(new Error("Email not found"), null)
         }
@@ -68,7 +70,7 @@ passport.use(new GoogleStrategy({
 
         }
 
-        return done(null, user);
+        return done(null, await claimAccount(prisma, user));
 
     } catch (error) {
         console.error("Error in Google OAuth strategy:", error)
@@ -83,7 +85,10 @@ passport.use(new GithubStrategy({
     clientSecret: process.env.GITHUB_CLIENT_SECRET,
     callbackURL: process.env.NODE_ENV === 'production' 
         ? `${process.env.BACKEND_URL}/api/auth/github/callback`
-        : "/api/auth/github/callback"
+        : "/api/auth/github/callback",
+    // Both are needed to see whether GitHub confirmed the email
+    scope: ["user:email"],
+    allRawEmails: true
 }, async (accessToken, refreshToken, profile, done) => {
     try {
         // check if user already exists in this Github account id
@@ -99,13 +104,15 @@ passport.use(new GithubStrategy({
             }
         })
 
+        const email = confirmedEmail(profile);
+
         if (account) {
             // user already exists
-            return done(null, account.user)
+            const sameEmail = account.user.email === email
+            return done(null, sameEmail ? await claimAccount(prisma, account.user) : account.user)
         }
 
         // check if user already exists in this email
-        const email = profile.emails && profile.emails[0].value ? profile.emails[0].value : null;
         let user = null;
 
         if (email) {
@@ -114,6 +121,7 @@ passport.use(new GithubStrategy({
                     email: email
                 }
             })
+            if (user) user = await claimAccount(prisma, user)
         }
 
         if (!user) {

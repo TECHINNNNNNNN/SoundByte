@@ -72,7 +72,7 @@ Stripe can deliver the same event more than once. The webhook handler verifies t
 
 ### Login
 
-You can sign in with email and password, Google or GitHub. Access tokens last 15 minutes. Refresh tokens last 7 days, live in the database, and are replaced every time they are used, so an old one stops working after a refresh or a logout. After a Google or GitHub login the server redirects back with a one-time code and the browser exchanges it for tokens, which keeps the tokens out of the URL. After 10 wrong passwords in 15 minutes, logins from that connection are blocked until the 15 minutes are up.
+You can sign in with email and password, Google or GitHub. Access tokens last 15 minutes. Refresh tokens last 7 days, live in the database, and are replaced every time they are used, so an old one stops working after a refresh or a logout. After a Google or GitHub login the server redirects back with a one-time code and the browser exchanges it for tokens, which keeps the tokens out of the URL. An email only counts if Google or GitHub has confirmed it. If an account was made with a password and nobody had proved the email was theirs, the first Google or GitHub login with that email takes it over: the password and all other logins are removed. After 10 wrong passwords in 15 minutes, logins from that connection are blocked until the 15 minutes are up.
 
 ### The chat assistant
 
@@ -131,10 +131,16 @@ Started December 2026. New files are added here.
 | `backend/src/services/skipFailedEpisode/skipFailedEpisode.test.js` | Tests the three tries |
 | `backend/src/middleware/limitLogins/limitLogins.js` | Limits wrong passwords to 10 per 15 minutes from one connection |
 | `backend/src/middleware/limitLogins/limitLogins.test.js` | Tests that limit |
+| `backend/src/utils/confirmedEmail/confirmedEmail.js` | Reads the email that Google or GitHub has confirmed |
+| `backend/src/utils/confirmedEmail/confirmedEmail.test.js` | Tests that unconfirmed ones are ignored |
+| `backend/src/services/claimAccount/claimAccount.js` | Gives an account to the person who proved the email is theirs |
+| `backend/src/services/claimAccount/claimAccount.test.js` | Tests that every other login is removed |
+| `backend/src/utils/isAccessToken/isAccessToken.js` | Tells the 15-minute token from the 7-day one |
+| `backend/src/utils/isAccessToken/isAccessToken.test.js` | Tests that difference |
 
 ## Known gaps
 
-- Automated tests cover only the origin check, the login limit, the digest limits, the episode cost, failed episodes, the chat's audio tool and parts of the Stripe subscription code so far.
+- Automated tests cover only the origin check, parts of the login, the digest limits, the episode cost, failed episodes, the chat's audio tool and parts of the Stripe subscription code so far.
 
 ## About
 
