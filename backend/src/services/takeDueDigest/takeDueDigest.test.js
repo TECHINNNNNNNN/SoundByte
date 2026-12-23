@@ -12,7 +12,7 @@ function fakeDb(rows) {
       findFirst: async ({ where }) => {
         const due = rows.filter(row =>
           row.isActive && row.nextGenerationAt <= where.nextGenerationAt.lte && !where.userId.notIn.includes(row.userId) &&
-          row.user.emailVerified === where.user.emailVerified)
+          row.user.emailVerified === where.user.emailVerified && !where.id.notIn.includes(row.id))
         due.sort((a, b) => a.nextGenerationAt - b.nextGenerationAt)
         return due[0] ? { ...due[0] } : null
       },
@@ -58,6 +58,13 @@ test("skips people who haven't confirmed their email", async () => {
   const busy = new Set()
   assert.equal((await takeDueDigest(db, busy)).digest.id, 'b')
   assert.equal(await takeDueDigest(db, busy), null)
+})
+
+test('leaves a digest alone while Generate Now is making it', async () => {
+  const db = fakeDb([row('a', 'ann', 9), row('b', 'bob', 1)])
+  assert.equal((await takeDueDigest(db, new Set(), ['a'])).digest.id, 'b')
+  assert.equal(await takeDueDigest(db, new Set(), ['a']), null)
+  assert.equal((await takeDueDigest(db, new Set())).digest.id, 'a')
 })
 
 test('takes nothing before it is due', async () => {

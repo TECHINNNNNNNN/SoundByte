@@ -12,9 +12,16 @@ export interface Digest {
   isActive: boolean
   nextGenerationAt: string | null // Null while the first one waits for a confirmed email
   outOfTokensUntil?: string | null // Set when they can't pay for the next episode
+  progress?: EpisodeProgress | null // Set while an episode is being made
   lastGeneratedAt?: string
   deliveries?: DigestDelivery[]
   _count?: { deliveries: number }
+}
+
+export interface EpisodeProgress {
+  step: number // 1 to 3, or 0 when it's due but hasn't started
+  secondsLeft: number | null // Null when there's nothing to base it on yet
+  percent: number
 }
 
 export interface DigestDelivery {

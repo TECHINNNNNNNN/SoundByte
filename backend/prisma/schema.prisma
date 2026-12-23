@@ -147,6 +147,9 @@ model DigestDelivery {
   audioUrl      String // S3 URL for the generated audio
   transcript    String    @db.Text // Full text transcript
   searchResults Json // Raw research result (text and sources)
+  researchMs    Int? // How long each step took. Null for episodes made before we timed them
+  scriptMs      Int?
+  voiceMs       Int?
   delivered     Boolean   @default(false)
   deliveredAt   DateTime?
   createdAt     DateTime  @default(now())

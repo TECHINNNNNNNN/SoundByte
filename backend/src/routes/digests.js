@@ -8,6 +8,8 @@ import { stopDigest } from '../services/stopDigest/stopDigest.js';
 import { outOfTokensUntil } from '../services/outOfTokensUntil/outOfTokensUntil.js';
 import { getUsageStats } from '../services/tokenUsage.js';
 import { resetAlarm } from '../services/scheduler.service.js';
+import { inProgress } from '../services/digest.service.js';
+import { isWaiting } from '../services/isWaiting/isWaiting.js';
 import { nextRunAt } from '../utils/schedule.js';
 
 const router = express.Router();
@@ -48,10 +50,16 @@ router.get('/', authenticateToken, async (req, res) => {
     });
 
     const usage = await getUsageStats(req.user.id);
-    res.json(digests.map(digest => ({
-      ...digest,
-      outOfTokensUntil: outOfTokensUntil(digest, stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000, usage)
-    })));
+    const now = new Date();
+    res.json(digests.map(digest => {
+      const until = outOfTokensUntil(digest, stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000, usage);
+      const waiting = !until && isWaiting(digest, req.user, now);
+      return {
+        ...digest,
+        outOfTokensUntil: until,
+        progress: inProgress.progress(digest.id) ?? (waiting ? { step: 0, secondsLeft: null, percent: 0 } : null)
+      };
+    }));
   } catch (error) {
     console.error('Get digests error:', error);
     res.status(500).json({ error: 'Failed to fetch digests' });
@@ -293,6 +301,10 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
       tokensUsed: estimatedCost
     });
   } catch (error) {
+    if (error.message === 'Already being made') {
+      return res.status(409).json({ error: 'This episode is already being made.' });
+    }
+
     // The reason only goes in the log, because it can be raw text from Google
     console.error('Generate digest error:', error);
     res.status(500).json({ error: "We couldn't make this episode, and it didn't use any tokens. Please try again in a few minutes." });

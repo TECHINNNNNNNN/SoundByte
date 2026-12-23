@@ -4,12 +4,14 @@ import { claimEpisode } from '../claimEpisode/claimEpisode.js'
 // Skips anyone in busyUsers and adds the person it takes, so the caller removes them when
 // the episode is done. One episode per person at a time keeps their token count right,
 // and nobody with many digests holds up everyone else. People who haven't confirmed their
-// email get nothing yet, because the address may not be theirs.
-export async function takeDueDigest(db, busyUsers) {
+// email get nothing yet, because the address may not be theirs. Digests in beingMade wait
+// too: that's Generate Now, which may be making this very episode.
+export async function takeDueDigest(db, busyUsers, beingMade = []) {
   for (;;) {
     const now = new Date()
     const digest = await db.digest.findFirst({
       where: {
+        id: { notIn: beingMade },
         isActive: true,
         nextGenerationAt: { lte: now },
         userId: { notIn: [...busyUsers] },

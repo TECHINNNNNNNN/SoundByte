@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import digestService, { type Digest, type CreateDigestDto } from '../services/digest.service'
 import GradientMesh from '../components/GradientMesh'
@@ -8,6 +8,7 @@ import { z } from 'zod'
 import toast from 'react-hot-toast'
 import SoundByteLoader from '../components/SoundByteLoader'
 import ConfirmEmailBanner from '../components/ConfirmEmailBanner'
+import EpisodeProgress from '../components/EpisodeProgress'
 import { useAuth } from '../context/AuthContext'
 
 const createDigestSchema = z.object({
@@ -31,6 +32,18 @@ function serverMessage(error: unknown): string | undefined {
   return (error as { response?: { data?: { error?: string } } })?.response?.data?.error
 }
 
+// Says how it went once an episode is no longer being made
+function announce(before: Digest, now: Digest) {
+  if (!before.progress || now.progress) return
+
+  if ((now._count?.deliveries ?? 0) > (before._count?.deliveries ?? 0)) {
+    toast.success(`Your "${now.title}" episode is ready!`)
+  } else if (now.isActive && now.nextGenerationAt && !now.outOfTokensUntil) {
+    const next = new Date(now.nextGenerationAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+    toast.error(`We couldn't make your "${now.title}" episode. Next try: ${next}.`)
+  }
+}
+
 export default function DigestDashboard() {
   const [digests, setDigests] = useState<Digest[]>([])
   const [showForm, setShowForm] = useState(false)
@@ -52,21 +65,42 @@ export default function DigestDashboard() {
     preferredMinute: 0
   })
 
-  useEffect(() => {
-    fetchDigests()
+  const lastSeen = useRef<Digest[]>([])
+  const clickedId = useRef<string | null>(null) // Generate Now has its own messages
+  const making = digests.some((digest) => digest.progress)
+
+  const show = useCallback((latest: Digest[]) => {
+    latest.forEach((digest) => {
+      const before = lastSeen.current.find(({ id }) => id === digest.id)
+      if (before && digest.id !== clickedId.current) announce(before, digest)
+    })
+    lastSeen.current = latest
+    setDigests(latest)
   }, [])
 
-  const fetchDigests = async () => {
+  const fetchDigests = useCallback(async () => {
     try {
-      const data = await digestService.getDigests()
-      setDigests(data)
+      show(await digestService.getDigests())
     } catch (error) {
       console.error('Failed to fetch digests:', error)
       toast.error('Failed to load your digests. Please try again.')
     } finally {
       setLoading(false)
     }
-  }
+  }, [show])
+
+  useEffect(() => {
+    fetchDigests()
+  }, [fetchDigests])
+
+  // Look again every 5 seconds while an episode is being made
+  useEffect(() => {
+    if (!making) return
+    const timer = setInterval(() => {
+      digestService.getDigests().then(show).catch(() => {}) // The next look is in 5 seconds
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [making, show])
 
   const createDigest = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -135,6 +169,10 @@ export default function DigestDashboard() {
   const generateNow = async (digestId: string) => {
     try {
       setGeneratingId(digestId)
+      clickedId.current = digestId
+      setDigests((all) => all.map((digest) => digest.id === digestId
+        ? { ...digest, progress: { step: 1, secondsLeft: null, percent: 0 } }
+        : digest))
       const { emailed } = await digestService.generateDigest(digestId)
 
       // Refresh to show new delivery
@@ -145,8 +183,10 @@ export default function DigestDashboard() {
     } catch (error) {
       console.error('Failed to generate:', error)
       toast.error(serverMessage(error) || 'Failed to generate digest. Please try again.')
+      await fetchDigests()
     } finally {
       setGeneratingId(null)
+      clickedId.current = null
     }
   }
 
@@ -328,7 +368,7 @@ export default function DigestDashboard() {
           {/* Existing Digests */}
           {digests.map((digest) => {
             const latestDelivery = digest.deliveries?.[0]
-            const isGenerating = generatingId === digest.id
+            const isGenerating = generatingId === digest.id || !!digest.progress
             const nextDelivery = digest.outOfTokensUntil ?? digest.nextGenerationAt
 
             return (
@@ -387,6 +427,8 @@ export default function DigestDashboard() {
                     </p>
                   )}
                 </div>
+
+                {digest.progress && <EpisodeProgress progress={digest.progress} />}
 
                 {/* Audio Player for Latest Delivery - Outside clickable area */}
                 {latestDelivery && latestDelivery.audioUrl && (

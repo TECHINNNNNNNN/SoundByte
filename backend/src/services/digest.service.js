@@ -5,6 +5,8 @@ import { generateMultiSpeakerAudio } from './multiSpeakerTTS.service.js'
 import { uploadAudio } from './s3.service.js'
 import { sendDigestEmail } from './email.service.js'
 import { emailEpisode } from './emailEpisode/emailEpisode.js'
+import { episodesInProgress } from './episodesInProgress/episodesInProgress.js'
+import { usualStepTimes } from './usualStepTimes/usualStepTimes.js'
 import * as stripeService from './stripe.js';
 import { getUsageStats } from './tokenUsage.js'
 import { canAffordEpisode } from './canAffordEpisode/canAffordEpisode.js'
@@ -15,8 +17,28 @@ import { workThrough } from './workThrough/workThrough.js'
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
 import { lastRunAt } from '../utils/lastRunAt/lastRunAt.js'
 
+export const inProgress = episodesInProgress()
+
+// Makes an episode and emails it
+export async function generateDigest(digestId, options) {
+  if (!inProgress.start(digestId)) throw new Error('Already being made')
+
+  let episode
+  try {
+    episode = await makeAndSave(digestId, options)
+  } finally {
+    inProgress.finish(digestId)
+  }
+
+  // Last, because it can take over a minute. If the server restarts while it's trying,
+  // the episode is already saved and doesn't get made twice.
+  const { digest, delivery } = episode
+  const emailError = await emailEpisode(prisma, sendDigestEmail, digest, delivery)
+  return { delivery, emailError }
+}
+
 // basically: research -> format -> audio -> store
-export async function generateDigest(digestId, { onSchedule = false } = {}) {
+async function makeAndSave(digestId, { onSchedule = false } = {}) {
   const digest = await prisma.digest.findUnique({
     where: { id: digestId },
     include: { user: true }
@@ -38,6 +60,8 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
     }
   }
 
+  inProgress.setUsualTimes(digestId, await usualStepTimes(prisma, digest.audioLength))
+
   const prompt = `${digest.searchQuery}. Provide latest news and key developments from the past ${
     digest.frequency === 'daily' ? 'day' : digest.frequency === 'weekly' ? 'week' : 'month'
   }.`
@@ -45,14 +69,16 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
   if (research.error) {
     throw new Error(`Research failed: ${research.error}`)
   }
-  
+  inProgress.stepDone(digestId)
+
   const dialogue = await formatAsDialogue(
     research.content,
     digest.title,
     digest.audioLength
   )
-  
-  const audio = await generateMultiSpeakerAudio(dialogue, [
+  inProgress.stepDone(digestId)
+
+  const audio= await generateMultiSpeakerAudio(dialogue, [
     { name: 'HOST', voice: 'Kore' },
     { name: 'GUEST', voice: 'Puck' }
   ])
@@ -61,13 +87,17 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
   const audioBuffer = Buffer.from(audio.audioContent, 'base64')
   const uploadResult = await uploadAudio(audioBuffer, filename, 'wav')
   const audioUrl = uploadResult.url || uploadResult // Handle both object and string returns
-  
+  const [researchMs, scriptMs, voiceMs] = inProgress.stepDone(digestId)
+
   const delivery = await prisma.digestDelivery.create({
     data: {
       digestId,
       audioUrl: typeof audioUrl === 'string' ? audioUrl : audioUrl.url,
       transcript: dialogue,
-      searchResults: research
+      searchResults: research,
+      researchMs,
+      scriptMs,
+      voiceMs
     }
   })
   
@@ -84,11 +114,7 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
   
   console.log(`📊 Digest generated - ${tokenCost} tokens tracked for user ${digest.userId}`);
 
-  // Last, because it can take over a minute. If the server restarts while it's trying,
-  // the episode is already saved and doesn't get made twice.
-  const emailError = await emailEpisode(prisma, sendDigestEmail, digest, delivery)
-
-  return { delivery, emailError }
+  return { digest, delivery }
 }
 
 // Google allows 10 voice clips a minute, and an episode takes about 40 seconds. So 5 at
@@ -124,7 +150,7 @@ export async function processPendingDigests() {
   }
 
   await workThrough({
-    takeNext: () => takeDueDigest(prisma, busyUsers),
+    takeNext: () => takeDueDigest(prisma, busyUsers, inProgress.digestIds()),
     work: makeEpisode,
     limit: EPISODES_AT_ONCE
   })

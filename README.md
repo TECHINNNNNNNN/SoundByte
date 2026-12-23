@@ -56,6 +56,8 @@ flowchart LR
 
 The server asks the database once when the next episode is due and sets a timer for it. The database bills by the hour it's awake and falls asleep when nobody uses it, so checking every minute would keep it awake all month. Adding or changing a digest sets the timer again, and the server also looks every six hours in case it missed something. When the timer goes off, every digest that's due runs, longest waiting first and five at a time. Google allows ten voice clips a minute and an episode takes about 40 seconds, so five stays under that. Nobody gets two episodes made at the same moment, which keeps token counts right and stops one person with many digests from holding up the rest. Before it starts an episode it moves that digest's time an hour ahead in the database. Only one server can do that, so the same episode is never made twice, even when an old and a new server overlap during a deploy. If any step before the email fails, the run stops there, so a failed search or a missing script doesn't get turned into a bad episode, and no tokens are used. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. When a second try fails too, or an episode was made but couldn't be emailed, the owner gets an email with the reasons, at most once a day. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the dashboard shows when episodes start again.
 
+While an episode is being made, the dashboard shows which of the three steps it's on and about how long is left. The models don't report progress, so the time is an estimate: every episode saves how long its research, script and voices took, and the average of the last ten of the same length sets the clock. Until there is one, only the step is shown. A step that runs late holds the clock at its end, and the bar stops at 95% until the episode is really there. The page looks every five seconds, and only while something is being made. Generate Now is off meanwhile, and the server refuses a second episode of the same digest too. The list of episodes in progress lives in the server's memory, so running more than one server would mean moving it to the database.
+
 Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails.
 
 ## Decisions worth explaining
@@ -214,6 +216,16 @@ Started December 2026. New files are added here.
 | `backend/src/utils/dayThatFits/dayThatFits.test.js` | Tests that day, also in leap years |
 | `backend/prisma/migrations/20261223060000_add_preferred_minute/migration.sql` | Adds the minutes to each digest's time |
 | `backend/prisma/migrations/20261223070000_add_preferred_day/migration.sql` | Adds the day of the month for monthly digests |
+| `backend/prisma/migrations/20261223080000_add_step_times/migration.sql` | Adds how long each step of an episode took |
+| `backend/src/services/episodesInProgress/episodesInProgress.js` | Remembers which episodes are being made and how far they are |
+| `backend/src/services/episodesInProgress/episodesInProgress.test.js` | Tests the steps, and that a second one is refused |
+| `backend/src/services/usualStepTimes/usualStepTimes.js` | Averages how long each step took lately |
+| `backend/src/services/usualStepTimes/usualStepTimes.test.js` | Tests which episodes count |
+| `backend/src/services/timeLeft/timeLeft.js` | Estimates the seconds left and how full the bar is |
+| `backend/src/services/timeLeft/timeLeft.test.js` | Tests that, also when a step runs late |
+| `backend/src/services/isWaiting/isWaiting.js` | Tells whether an episode is due but hasn't started |
+| `backend/src/services/isWaiting/isWaiting.test.js` | Tests that |
+| `frontend/src/components/EpisodeProgress.tsx` | The step, bar and time left on a digest's card |
 
 ## Known gaps
 
