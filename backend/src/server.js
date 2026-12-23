@@ -13,6 +13,7 @@ import aiRoutes from "./routes/ai.routes.js"
 import digestRoutes from "./routes/digests.js"
 import paymentRoutes from "./routes/payments.js"
 import webhookRoutes from "./routes/webhooks.js"
+import { isAllowedOrigin } from "./utils/isAllowedOrigin/isAllowedOrigin.js"
 
 dotenv.config()
 
@@ -66,15 +67,16 @@ if (process.env.NODE_ENV === 'production') {
 if (process.env.NODE_ENV !== 'production') {
     app.use(cors({ origin: true, credentials: true }))
 } else {
+    const siteUrls = [process.env.CLIENT_URL, process.env.FRONTEND_URL].filter(Boolean)
+
+    // CORS only hides the reply from other sites, the request would still run. So stop it here.
+    app.use((req, res, next) => {
+        if (isAllowedOrigin(req.headers.origin, siteUrls)) return next()
+        console.warn(`Blocked origin: ${req.headers.origin}`)
+        res.status(403).json({ message: "Origin not allowed" })
+    })
     app.use(cors({
-        origin: function (origin, callback) {
-            if (!origin) return callback(null, true)
-            const allowedOrigins = [process.env.CLIENT_URL || process.env.FRONTEND_URL].filter(Boolean)
-            const isVercelPreview = origin && origin.includes('.vercel.app')
-            if (allowedOrigins.includes(origin) || isVercelPreview) return callback(null, true)
-            console.warn(`CORS blocked origin: ${origin}`)
-            return callback(null, false)
-        },
+        origin: (origin, callback) => callback(null, isAllowedOrigin(origin, siteUrls)),
         credentials: true,
     }))
 }

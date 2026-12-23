@@ -107,9 +107,20 @@ cp .env.example .env      # set VITE_API_URL=http://localhost:3000/api
 npm run dev               # app on http://localhost:5173
 ```
 
+Run the backend tests with `npm test` in `backend` (needs Node 22 or newer).
+
+## File map
+
+Started December 2026. New files are added here.
+
+| File | What it does |
+|---|---|
+| `backend/src/utils/isAllowedOrigin/isAllowedOrigin.js` | Decides whether a request came from our own site |
+| `backend/src/utils/isAllowedOrigin/isAllowedOrigin.test.js` | Tests that decision |
+
 ## Known gaps
 
-- There are no automated tests.
+- Automated tests cover only the origin check so far.
 - The chat's audio tool keeps the message it is working on in a module-level variable. That is fine for one request at a time and wrong for two at once.
 
 ## About
