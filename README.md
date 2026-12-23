@@ -72,7 +72,7 @@ Stripe can deliver the same event more than once. The webhook handler verifies t
 
 ### Login
 
-You can sign in with email and password, Google or GitHub. Access tokens last 15 minutes. Refresh tokens last 7 days, live in the database, and are replaced every time they are used, so an old one stops working after a refresh or a logout. After a Google or GitHub login the server redirects back with a one-time code and the browser exchanges it for tokens, which keeps the tokens out of the URL. An email only counts if Google or GitHub has confirmed it. If an account was made with a password and nobody had proved the email was theirs, the first Google or GitHub login with that email takes it over: the password and all other logins are removed. After 10 wrong passwords in 15 minutes, logins from that connection are blocked until the 15 minutes are up.
+You can sign in with email and password, Google or GitHub. Access tokens last 15 minutes. Refresh tokens last 7 days, live in the database, and are replaced every time they are used, so an old one stops working after a refresh or a logout. After a Google or GitHub login the server redirects back with a one-time code and the browser exchanges it for tokens, which keeps the tokens out of the URL. An email only counts if Google or GitHub has confirmed it. If an account was made with a password and nobody had proved the email was theirs, the first Google or GitHub login with that email takes it over: the password and all other logins are removed. After 10 wrong passwords in 15 minutes, logins from that connection are blocked until the 15 minutes are up. A password reset link is signed with the current password's hash, so it works once and needs no table of its own. It expires after an hour, and using it logs the account out everywhere.
 
 ### The chat assistant
 
@@ -139,6 +139,19 @@ Started December 2026. New files are added here.
 | `backend/src/utils/isAccessToken/isAccessToken.test.js` | Tests that difference |
 | `backend/src/services/cancelSessions/cancelSessions.js` | Cancels someone's login when they log out |
 | `backend/src/services/cancelSessions/cancelSessions.test.js` | Tests that only their own login is cancelled |
+| `backend/src/services/sendResetEmail/sendResetEmail.js` | Emails someone a link to set a new password |
+| `backend/src/services/sendResetEmail/sendResetEmail.test.js` | Tests who gets it and how long it lasts |
+| `backend/src/services/resetPassword/resetPassword.js` | Sets the new password from that link |
+| `backend/src/services/resetPassword/resetPassword.test.js` | Tests that old, used and fake links are refused |
+| `backend/src/utils/resetSecret/resetSecret.js` | Makes the key that signs a reset link, so it works once |
+| `backend/src/utils/resetSecret/resetSecret.test.js` | Tests that key |
+| `backend/src/middleware/limitResetEmails/limitResetEmails.js` | Limits reset emails to 5 per 15 minutes from one connection |
+| `backend/src/middleware/limitResetEmails/limitResetEmails.test.js` | Tests that limit |
+| `backend/src/utils/visitorKey/visitorKey.js` | Tells one internet connection from another |
+| `backend/src/utils/visitorKey/visitorKey.test.js` | Tests that |
+| `frontend/src/components/AuthCard.tsx` | The heading and card shared by the two password pages |
+| `frontend/src/components/ForgotPassword.tsx` | Page that asks for a reset email |
+| `frontend/src/components/ResetPassword.tsx` | Page where you choose the new password |
 
 ## Known gaps
 

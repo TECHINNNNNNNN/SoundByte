@@ -27,7 +27,7 @@ type AxiosResponse<T = any> = {
     headers: any;
     config: AxiosRequestConfig;
 };
-type AxiosError = {
+export type AxiosError = {
     response?: {
         status: number;
         data: any;

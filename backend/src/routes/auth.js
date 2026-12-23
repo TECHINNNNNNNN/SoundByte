@@ -4,7 +4,11 @@ import { hashPassword, comparePassword } from "../utils/password.js"
 import { generateToken } from "../utils/jwt.js"
 import { authenticateToken } from "../middleware/auth.js"
 import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
+import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmails.js"
 import { cancelSessions } from "../services/cancelSessions/cancelSessions.js"
+import { sendResetEmail } from "../services/sendResetEmail/sendResetEmail.js"
+import { resetPassword } from "../services/resetPassword/resetPassword.js"
+import { resend } from "../services/email.service.js"
 import { verifyToken } from "../utils/jwt.js"
 import passport from "passport"
 
@@ -146,6 +150,46 @@ router.post('/login', limitLogins(), async (req, res) => {
     } catch (error) {
         console.error("Error logging in:", error)
         res.status(500).json({ message: "Internal server error in login process" })
+    }
+})
+
+router.post('/forgot-password', limitResetEmails(), async (req, res) => {
+    const email = req.body?.email
+    if (!email || typeof email !== 'string') {
+        return res.status(400).json({ message: "Email is required" })
+    }
+
+    // Reply first, and always the same, so nobody can use this to find out who has an account
+    res.json({ message: "If that email has an account, we've sent it a link." })
+
+    try {
+        const user = await prisma.user.findUnique({ where: { email } })
+        if (user) await sendResetEmail(resend, user)
+    } catch (error) {
+        console.error("Error sending reset email:", error)
+    }
+})
+
+router.post('/reset-password', async (req, res) => {
+    try {
+        const { token, password } = req.body ?? {}
+
+        if (typeof token !== 'string' || typeof password !== 'string') {
+            return res.status(400).json({ message: "All fields are required" })
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({ message: "Password must be at least 8 characters long" })
+        }
+
+        if (!(await resetPassword(prisma, token, password))) {
+            return res.status(400).json({ message: "This link has expired or was already used. Please ask for a new one." })
+        }
+
+        res.json({ message: "Password changed" })
+    } catch (error) {
+        console.error("Error resetting password:", error)
+        res.status(500).json({ message: "Internal server error" })
     }
 })
 

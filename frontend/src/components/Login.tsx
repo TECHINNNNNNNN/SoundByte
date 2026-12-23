@@ -120,6 +120,11 @@ const Login = () => {
                                     onChange={handleChange}
                                 />
                             </div>
+                            <div className="mt-2 text-right">
+                                <Link to="/forgot-password" className="text-sm font-semibold text-purple-600 hover:text-purple-700">
+                                    Forgot password?
+                                </Link>
+                            </div>
                         </div>
                     </div>
 

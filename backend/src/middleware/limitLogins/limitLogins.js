@@ -1,4 +1,5 @@
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
+import rateLimit from 'express-rate-limit'
+import { visitorKey } from '../../utils/visitorKey/visitorKey.js'
 
 // 10 wrong passwords per 15 minutes from one connection. Logins that work don't count.
 export function limitLogins() {
@@ -7,8 +8,7 @@ export function limitLogins() {
     limit: 10,
     skipSuccessfulRequests: true,
     requestWasSuccessful: (_req, res) => res.statusCode !== 401,
-    // Railway puts the visitor's address here. req.ip can be one of Railway's own machines.
-    keyGenerator: req => ipKeyGenerator(req.headers['x-real-ip'] || req.ip),
+    keyGenerator: visitorKey,
     message: { message: 'Too many wrong passwords. Please wait 15 minutes and try again.' },
     standardHeaders: true,
     legacyHeaders: false
