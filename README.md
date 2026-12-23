@@ -190,6 +190,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/episodeAlarm/episodeAlarm.test.js` | Tests that it's on time and lets the database sleep |
 | `backend/src/services/claimEpisode/claimEpisode.js` | Makes sure only one check works on an episode |
 | `backend/src/services/claimEpisode/claimEpisode.test.js` | Tests that two checks can't both get it |
+| `backend/src/utils/schedule.js` | Works out when a digest runs next, in the person's own time zone |
+| `backend/src/utils/schedule.test.js` | Tests that it always moves forward, also where the clocks skip midnight |
 | `backend/src/utils/lastRunAt/lastRunAt.js` | Works out when a digest was last due |
 | `backend/src/utils/lastRunAt/lastRunAt.test.js` | Tests that time, also when the clocks change |
 | `backend/src/services/firstEpisode/firstEpisode.js` | Works out when a new digest's first episode is due |
