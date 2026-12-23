@@ -66,7 +66,7 @@ I first deployed the API on Vercel and it couldn't handle the long-running audio
 
 ### A token budget per user
 
-Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest reserves its whole month when you create it (a daily 2-minute digest reserves 150,000 tokens), so nobody can schedule more than their plan covers. Scheduled episodes are paid from that reservation, and extra ones made with Generate Now come out of what's left. Usage is stored per 30-day billing period, and Pro is a Stripe subscription.
+Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest reserves its whole month when you create it (a daily 2-minute digest reserves 150,000 tokens), so nobody can schedule more than their plan covers. It reserves again at the start of every month, so chatting can't use up the tokens your episodes need. Scheduled episodes are paid from that reservation, and extra ones made with Generate Now come out of what's left. Usage is stored per 30-day billing period, and Pro is a Stripe subscription.
 
 ### Stripe webhooks, processed once
 
@@ -165,6 +165,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/canAffordEpisode/canAffordEpisode.test.js` | Tests that check |
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.js` | Works out when episodes start again after someone runs out of tokens |
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.test.js` | Tests that date |
+| `backend/src/services/setAsideForDigests/setAsideForDigests.js` | Works out how many tokens to set aside for a month of episodes |
+| `backend/src/services/setAsideForDigests/setAsideForDigests.test.js` | Tests that amount |
 
 ## Known gaps
 

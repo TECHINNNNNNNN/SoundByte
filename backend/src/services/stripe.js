@@ -3,6 +3,7 @@ import { prisma } from '../lib/db.js';
 import { getPeriodEnd } from './getPeriodEnd/getPeriodEnd.js';
 import { isLateMessage } from './isLateMessage/isLateMessage.js';
 import { paidFromReserved } from './paidFromReserved/paidFromReserved.js';
+import { setAsideForDigests } from './setAsideForDigests/setAsideForDigests.js';
 
 // Initialize Stripe - latest API version as of Aug 2025
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -48,35 +49,19 @@ export function calculateDigestAllocation(audioLength, frequency) {
  * Returns true if they fit, false if there aren't enough left
  */
 export async function allocateDigestTokens(userId, allocationAmount) {
-  const { periodStart, periodEnd } = await getCurrentBillingPeriod(userId);
+  const current = await getUsage(userId);
 
-  // Determine token limit
-  const hasSubscription = await hasActiveSubscription(userId);
-  const tokenLimit = hasSubscription ? TIER_LIMITS.pro : TIER_LIMITS.free;
-  
   // Check first, and only reserve if it fits. A rejected digest must not hold tokens.
-  const current = await prisma.usage.findUnique({
-    where: { userId_periodStart: { userId, periodStart } }
-  });
-  
-  const available = current ? current.tokenLimit + current.extraTokens : tokenLimit;
-  const alreadyUsed = current ? current.tokens + current.allocatedTokens : 0;
-  
+  const available = current.tokenLimit + current.extraTokens;
+  const alreadyUsed = current.tokens + current.allocatedTokens;
+
   if (alreadyUsed + allocationAmount > available) {
     return false;
   }
-  
+
   await prisma.usage.upsert({
-    where: { userId_periodStart: { userId, periodStart } },
-    create: {
-      userId,
-      periodStart,
-      periodEnd,
-      tokens: 0,
-      tokenLimit,
-      allocatedTokens: allocationAmount,
-      extraTokens: 0
-    },
+    where: { userId_periodStart: { userId, periodStart: current.periodStart } },
+    create: { ...current, allocatedTokens: current.allocatedTokens + allocationAmount },
     update: {
       allocatedTokens: { increment: allocationAmount }
     }
@@ -95,9 +80,10 @@ export async function deallocateDigestTokens(userId, allocationAmount) {
     where: { userId_periodStart: { userId, periodStart } }
   });
   
+  // Nothing is saved for a new month yet, and it will be worked out without this digest
   if (!usage) return;
-  
-  // A reservation made in an earlier period isn't in this one, so never go below zero
+
+  // Some of it may already be spent on episodes, so never go below zero
   await prisma.usage.update({
     where: { id: usage.id },
     data: {
@@ -153,6 +139,36 @@ export async function getCurrentBillingPeriod(userId) {
   periodEnd.setDate(periodEnd.getDate() + 30); // Exactly 30 days forward
 
   return { periodStart, periodEnd };
+}
+
+/**
+ * This month's usage. A new month isn't saved until something is spent, so until then
+ * this returns what it starts with: nothing used, and tokens set aside for every digest.
+ */
+export async function getUsage(userId) {
+  const { periodStart, periodEnd } = await getCurrentBillingPeriod(userId);
+
+  const saved = await prisma.usage.findUnique({
+    where: { userId_periodStart: { userId, periodStart } }
+  });
+  if (saved) return saved;
+
+  const tokenLimit = (await hasActiveSubscription(userId)) ? TIER_LIMITS.pro : TIER_LIMITS.free;
+  const digests = await prisma.digest.findMany({
+    where: { userId, isActive: true },
+    orderBy: { createdAt: 'asc' }
+  });
+  const monthlyCosts = digests.map(d => calculateDigestAllocation(d.audioLength, d.frequency));
+
+  return {
+    userId,
+    periodStart,
+    periodEnd,
+    tokens: 0,
+    tokenLimit,
+    allocatedTokens: setAsideForDigests(monthlyCosts, tokenLimit),
+    extraTokens: 0
+  };
 }
 
 /**
@@ -316,18 +332,10 @@ export async function handleSubscriptionUpdate(subscription) {
 
   // Initialize usage tracking for active subscriptions
   if (subscription.status === 'active') {
-    const { periodStart, periodEnd } = await getCurrentBillingPeriod(userId);
+    const current = await getUsage(userId);
     await prisma.usage.upsert({
-      where: { userId_periodStart: { userId, periodStart } },
-      create: {
-        userId,
-        periodStart,
-        periodEnd,
-        tokens: 0,
-        tokenLimit: TIER_LIMITS.pro,
-        allocatedTokens: 0,
-        extraTokens: 0
-      },
+      where: { userId_periodStart: { userId, periodStart: current.periodStart } },
+      create: { ...current, tokenLimit: TIER_LIMITS.pro },
       update: {
         // Upgrade to Pro tier limits (keeps existing token consumption)
         tokenLimit: TIER_LIMITS.pro
@@ -404,64 +412,24 @@ export async function hasActiveSubscription(userId) {
     isCurrent: subscription?.currentPeriodEnd ? subscription.currentPeriodEnd > new Date() : false
   });
 
-  const isActiveAndCurrent = !!(subscription?.status === 'active' &&
-    subscription.currentPeriodEnd > new Date());
-
-  // Ensure a usage row exists for the current period when subscription is active
-  if (isActiveAndCurrent) {
-    const { periodStart, periodEnd } = await getCurrentBillingPeriod(userId);
-    await prisma.usage.upsert({
-      where: { userId_periodStart: { userId, periodStart } },
-      create: {
-        userId,
-        periodStart,
-        periodEnd,
-        tokens: 0,
-        tokenLimit: TIER_LIMITS.pro,
-        allocatedTokens: 0,
-        extraTokens: 0
-      },
-      update: {}
-    });
-  }
-
-  return isActiveAndCurrent;
+  return subscription?.status === 'active' && subscription.currentPeriodEnd > new Date();
 }
 
 /**
  * Track token usage - returns true if within limits
  * 
- * This function:
- * 1. Gets the current billing period (30-day cycle)
- * 2. Determines token limit based on subscription status
- * 3. Updates usage or creates new period if needed
- * 4. Checks if user is within their limit (including allocated tokens for digests)
- * 
+ * Adds to this month's usage, or saves the new month if this is its first use.
  * @param userId - The user's database ID
  * @param tokens - Number of tokens to track
  * @param fromReserved - How many of those were already set aside for a digest
  * @returns true if user is within limits, false if over limit
  */
 export async function trackUsage(userId, tokens, fromReserved = 0) {
-  const { periodStart, periodEnd } = await getCurrentBillingPeriod(userId);
-  
-  // Determine token limit based on subscription status
-  const hasSubscription = await hasActiveSubscription(userId);
-  const tokenLimit = hasSubscription ? TIER_LIMITS.pro : TIER_LIMITS.free;
+  const current = await getUsage(userId);
 
   const usage = await prisma.usage.upsert({
-    where: { 
-      userId_periodStart: { userId, periodStart } 
-    },
-    create: {
-      userId,
-      periodStart,
-      periodEnd,
-      tokens,
-      tokenLimit,
-      allocatedTokens: 0,
-      extraTokens: 0
-    },
+    where: { userId_periodStart: { userId, periodStart: current.periodStart } },
+    create: { ...current, tokens, allocatedTokens: current.allocatedTokens - fromReserved },
     update: {
       tokens: { increment: tokens },
       allocatedTokens: { decrement: fromReserved }
@@ -479,11 +447,8 @@ export async function trackUsage(userId, tokens, fromReserved = 0) {
  * Track the cost of one digest episode, once
  */
 export async function trackEpisode(userId, cost, onSchedule) {
-  const { periodStart } = await getCurrentBillingPeriod(userId);
-  const usage = await prisma.usage.findUnique({
-    where: { userId_periodStart: { userId, periodStart } }
-  });
-  return trackUsage(userId, cost, paidFromReserved(cost, usage?.allocatedTokens ?? 0, onSchedule));
+  const { allocatedTokens } = await getUsage(userId);
+  return trackUsage(userId, cost, paidFromReserved(cost, allocatedTokens, onSchedule));
 }
 
 /**
@@ -493,17 +458,7 @@ export async function trackEpisode(userId, cost, onSchedule) {
  * Allocated tokens are reserved for recurring digests
  */
 export async function getRemainingTokens(userId) {
-  const { periodStart } = await getCurrentBillingPeriod(userId);
-
-  const usage = await prisma.usage.findUnique({
-    where: { userId_periodStart: { userId, periodStart } },
-  });
-
-  if (!usage) {
-    // No usage record yet - return full limit based on subscription
-    const hasSubscription = await hasActiveSubscription(userId);
-    return hasSubscription ? TIER_LIMITS.pro : TIER_LIMITS.free;
-  }
+  const usage = await getUsage(userId);
 
   // Calculate: available - (consumed + allocated)
   const available = usage.tokenLimit + usage.extraTokens;

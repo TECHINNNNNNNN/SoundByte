@@ -1,4 +1,3 @@
-import { prisma } from '../lib/db.js';
 import * as stripeService from './stripe.js';
 
 // Simple token estimation (1 token ≈ 4 characters)
@@ -84,28 +83,7 @@ export async function trackTokenUsage(
  * - Remaining available tokens
  */
 export async function getUsageStats(userId) {
-  const { periodStart, periodEnd } = await stripeService.getCurrentBillingPeriod(userId);
-
-  const usage = await prisma.usage.findUnique({
-    where: { userId_periodStart: { userId, periodStart } }
-  });
-
-  if (!usage) {
-    // No usage yet - return defaults based on subscription
-    const hasSubscription = await stripeService.hasActiveSubscription(userId);
-    const limit = hasSubscription ? stripeService.TIER_LIMITS.pro : stripeService.TIER_LIMITS.free;
-    
-    return {
-      used: 0,
-      allocated: 0,
-      limit,
-      remaining: limit,
-      percentage: 0,
-      periodStart,
-      periodEnd
-    };
-  }
-
+  const usage = await stripeService.getUsage(userId);
   const total = usage.tokenLimit + usage.extraTokens;
   const used = usage.tokens + usage.allocatedTokens;
   const remaining = Math.max(0, total - used);

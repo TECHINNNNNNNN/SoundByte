@@ -1,5 +1,4 @@
 import express from 'express';
-import { prisma } from '../lib/db.js';
 import { authenticateToken } from '../middleware/auth.js';
 import * as stripeService from '../services/stripe.js';
 
@@ -105,28 +104,7 @@ router.get('/usage', authenticateToken, async (req, res) => {
   try {
     const { id: userId } = req.user;
     
-    // Get current billing period
-    const { periodStart, periodEnd } = await stripeService.getCurrentBillingPeriod(userId);
-
-    const usage = await prisma.usage.findUnique({
-      where: { userId_periodStart: { userId, periodStart } }
-    });
-
-    if (!usage) {
-      // No usage yet - return defaults
-      const hasSubscription = await stripeService.hasActiveSubscription(userId);
-      const limit = hasSubscription ? stripeService.TIER_LIMITS.pro : stripeService.TIER_LIMITS.free;
-      
-      return res.json({
-        periodStart,
-        periodEnd,
-        tokensUsed: 0,
-        tokensAllocated: 0,
-        tokenLimit: limit,
-        percentageUsed: 0
-      });
-    }
-
+    const usage = await stripeService.getUsage(userId);
     const totalLimit = usage.tokenLimit + usage.extraTokens;
     const totalUsed = usage.tokens + usage.allocatedTokens;
     const percentageUsed = totalLimit > 0 ? (totalUsed / totalLimit) * 100 : 0;
