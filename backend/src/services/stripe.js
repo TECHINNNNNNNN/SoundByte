@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { prisma } from '../lib/db.js';
+import { getPeriodEnd } from './getPeriodEnd/getPeriodEnd.js';
 
 // Initialize Stripe - latest API version as of Aug 2025
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -292,13 +293,7 @@ export async function handleSubscriptionUpdate(subscription) {
     return;
   }
 
-  // Get period end from subscription (typed as any to accommodate SDK typing variance)
-  const periodEnd = subscription.current_period_end;
-
-  if (!periodEnd) {
-    console.error('No current_period_end found in subscription:', subscription.id);
-    return;
-  }
+  const currentPeriodEnd = getPeriodEnd(subscription);
 
   // Update subscription in database
   await prisma.subscription.upsert({
@@ -308,12 +303,12 @@ export async function handleSubscriptionUpdate(subscription) {
       stripeSubscriptionId: subscription.id,
       stripePriceId: subscription.items.data[0].price.id,
       status: subscription.status,
-      currentPeriodEnd: new Date(periodEnd * 1000),
+      currentPeriodEnd,
       cancelAtPeriodEnd: subscription.cancel_at_period_end || false,
     },
     update: {
       status: subscription.status,
-      currentPeriodEnd: new Date(periodEnd * 1000),
+      currentPeriodEnd,
       cancelAtPeriodEnd: subscription.cancel_at_period_end || false,
     }
   });

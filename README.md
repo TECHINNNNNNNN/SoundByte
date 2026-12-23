@@ -117,10 +117,12 @@ Started December 2026. New files are added here.
 |---|---|
 | `backend/src/utils/isAllowedOrigin/isAllowedOrigin.js` | Decides whether a request came from our own site |
 | `backend/src/utils/isAllowedOrigin/isAllowedOrigin.test.js` | Tests that decision |
+| `backend/src/services/getPeriodEnd/getPeriodEnd.js` | Reads when a Stripe subscription's paid period ends |
+| `backend/src/services/getPeriodEnd/getPeriodEnd.test.js` | Tests that date |
 
 ## Known gaps
 
-- Automated tests cover only the origin check so far.
+- Automated tests cover only the origin check and the subscription end date so far.
 - The chat's audio tool keeps the message it is working on in a module-level variable. That is fine for one request at a time and wrong for two at once.
 
 ## About
