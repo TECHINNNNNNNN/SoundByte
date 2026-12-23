@@ -6,6 +6,7 @@ import { uploadAudio } from './s3.service.js'
 import { sendDigestEmail } from './email.service.js'
 import * as stripeService from './stripe.js';
 import { nextRunAt } from '../utils/schedule.js';
+import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
 
 // basically: research -> format -> audio -> store
 export async function generateDigest(digestId, { onSchedule = false } = {}) {
@@ -91,10 +92,11 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
 }
 
 export async function processPendingDigests() {
+  const now = new Date()
   const pending = await prisma.digest.findMany({
     where: {
       isActive: true,
-      nextGenerationAt: { lte: new Date() }
+      nextGenerationAt: { lte: now }
     }
   })
   
@@ -106,6 +108,16 @@ export async function processPendingDigests() {
     } catch (error) {
       console.error(`Failed: ${digest.id}:`, error.message)
       results.push({ success: false, digestId: digest.id, error: error.message })
+
+      const nextGenerationAt = skipFailedEpisode(digest, now)
+      if (nextGenerationAt) {
+        // Only if it's still due then, in case the user edited or deleted it meanwhile
+        await prisma.digest.updateMany({
+          where: { id: digest.id, nextGenerationAt: digest.nextGenerationAt },
+          data: { nextGenerationAt }
+        })
+        console.error(`Gave up on ${digest.id}, next episode at ${nextGenerationAt.toISOString()}`)
+      }
     }
   }
   

@@ -54,7 +54,7 @@ flowchart LR
 4. **Storage.** The WAV goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and the transcript.
 
-Once an hour, a cron job finds every digest whose next run time has passed and runs them one after another. If the research step fails, the run stops there, so a failed search doesn't get turned into an episode.
+Once an hour, a cron job finds every digest whose next run time has passed and runs them one after another. If the research step fails, the run stops there, so a failed search doesn't get turned into an episode. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs.
 
 ## Decisions worth explaining
 
@@ -127,10 +127,12 @@ Started December 2026. New files are added here.
 | `backend/src/services/createAudioTool/createAudioTool.test.js` | Tests two people asking at once |
 | `backend/src/services/paidFromReserved/paidFromReserved.js` | Works out how much of an episode was already set aside |
 | `backend/src/services/paidFromReserved/paidFromReserved.test.js` | Tests that a month of episodes is counted once |
+| `backend/src/services/skipFailedEpisode/skipFailedEpisode.js` | Decides when to stop retrying a failed episode |
+| `backend/src/services/skipFailedEpisode/skipFailedEpisode.test.js` | Tests the three tries |
 
 ## Known gaps
 
-- Automated tests cover only the origin check, the digest limits, the episode cost, the chat's audio tool and parts of the Stripe subscription code so far.
+- Automated tests cover only the origin check, the digest limits, the episode cost, failed episodes, the chat's audio tool and parts of the Stripe subscription code so far.
 
 ## About
 
