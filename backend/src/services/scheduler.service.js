@@ -9,7 +9,7 @@ const tellOwner = failureAlert(failure => sendFailureEmail(resend, process.env.A
 
 async function findNext() {
   const digest = await prisma.digest.findFirst({
-    where: { isActive: true, nextGenerationAt: { not: null } },
+    where: { isActive: true, nextGenerationAt: { not: null }, user: { emailVerified: true } },
     orderBy: { nextGenerationAt: 'asc' }
   })
   return digest?.nextGenerationAt

@@ -76,6 +76,8 @@ Stripe can deliver the same event more than once. The webhook handler verifies t
 
 You can sign in with email and password, Google or GitHub. Access tokens last 15 minutes. Refresh tokens last 7 days, live in the database, and are replaced every time they are used, so an old one stops working after a refresh or a logout. The browser keeps both in localStorage, because Safari blocks cookies between the site and the API. All tabs share one login, and they take turns refreshing so two of them never use the same token. After a Google or GitHub login the server redirects back with a one-time code and the browser exchanges it for tokens, which keeps the tokens out of the URL. An email only counts if Google or GitHub has confirmed it. If an account was made with a password and nobody had proved the email was theirs, the first Google or GitHub login with that email takes it over: the password and all other logins are removed. After 10 wrong passwords in 15 minutes, logins from that connection are blocked until the 15 minutes are up. A password reset link is signed with the current password's hash, so it works once and needs no table of its own. It expires after an hour, and using it logs the account out everywhere.
 
+Anyone can type someone else's address when they sign up, so a new account gets no episodes until its email is confirmed. We send a link that works for 24 hours. It only works while you're signed in to that same account, so a stranger who gets one by mistake can't confirm an account they didn't make. A digest set to start right away starts the moment the email is confirmed. Google and GitHub logins with a confirmed email skip this, and so does anyone who has used a password reset link. Episodes only ever go to the account's own address. Each person can ask for 5 links per 15 minutes, and one connection can make 20 accounts per 15 minutes.
+
 ### The chat assistant
 
 The Playground runs OpenAI's GPT-6.2 with two tools: search the news, and generate audio. The model chooses when to call them, capped at five steps per message. The audio tool only accepts a script already written as host and guest lines, and the prompt makes the assistant offer audio first and wait for a clear yes before generating it.
@@ -151,7 +153,7 @@ Started December 2026. New files are added here.
 | `backend/src/middleware/limitResetEmails/limitResetEmails.test.js` | Tests that limit |
 | `backend/src/utils/visitorKey/visitorKey.js` | Tells one internet connection from another |
 | `backend/src/utils/visitorKey/visitorKey.test.js` | Tests that |
-| `frontend/src/components/AuthCard.tsx` | The heading and card shared by the password and unsubscribe pages |
+| `frontend/src/components/AuthCard.tsx` | The heading and card shared by the password, unsubscribe and confirm pages |
 | `frontend/src/components/ForgotPassword.tsx` | Page that asks for a reset email |
 | `frontend/src/components/ResetPassword.tsx` | Page where you choose the new password |
 | `backend/src/services/stopDigest/stopDigest.js` | Stops a digest from the link in its emails |
@@ -161,6 +163,21 @@ Started December 2026. New files are added here.
 | `backend/src/utils/unsubscribeSecret/unsubscribeSecret.js` | Makes the key that signs it |
 | `backend/src/utils/unsubscribeSecret/unsubscribeSecret.test.js` | Tests that it isn't the login key |
 | `frontend/src/components/Unsubscribe.tsx` | Page with the Stop button |
+| `backend/src/services/sendConfirmEmail/sendConfirmEmail.js` | Emails someone a link to confirm their address |
+| `backend/src/services/sendConfirmEmail/sendConfirmEmail.test.js` | Tests who gets it, how long it lasts, and that nothing they typed is in it |
+| `backend/src/services/confirmEmail/confirmEmail.js` | Confirms the email from that link |
+| `backend/src/services/confirmEmail/confirmEmail.test.js` | Tests that old, fake and other people's links are refused |
+| `backend/src/utils/confirmSecret/confirmSecret.js` | Makes the key that signs the link |
+| `backend/src/utils/confirmSecret/confirmSecret.test.js` | Tests that key |
+| `backend/src/services/startWaitingDigests/startWaitingDigests.js` | Starts the digests that were waiting for a confirmed email |
+| `backend/src/services/startWaitingDigests/startWaitingDigests.test.js` | Tests that it leaves all others alone |
+| `backend/src/middleware/limitConfirmEmails/limitConfirmEmails.js` | Limits those links to 5 per person per 15 minutes |
+| `backend/src/middleware/limitConfirmEmails/limitConfirmEmails.test.js` | Tests that limit |
+| `backend/src/middleware/limitSignUps/limitSignUps.js` | Limits new accounts to 20 per 15 minutes from one connection |
+| `backend/src/middleware/limitSignUps/limitSignUps.test.js` | Tests that limit |
+| `frontend/src/components/ConfirmEmail.tsx` | Page that the link opens |
+| `frontend/src/components/ConfirmEmailBanner.tsx` | Reminder on the dashboard until the email is confirmed |
+| `frontend/src/components/SendConfirmEmail.tsx` | Button that sends a new link |
 | `backend/src/services/canAffordEpisode/canAffordEpisode.js` | Checks if someone has the tokens for a scheduled episode |
 | `backend/src/services/canAffordEpisode/canAffordEpisode.test.js` | Tests that check |
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.js` | Works out when episodes start again after someone runs out of tokens |

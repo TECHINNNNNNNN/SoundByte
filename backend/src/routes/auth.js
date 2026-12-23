@@ -5,16 +5,21 @@ import { generateToken } from "../utils/jwt.js"
 import { authenticateToken } from "../middleware/auth.js"
 import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
 import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmails.js"
+import { limitConfirmEmails } from "../middleware/limitConfirmEmails/limitConfirmEmails.js"
+import { limitSignUps } from "../middleware/limitSignUps/limitSignUps.js"
 import { cancelSessions } from "../services/cancelSessions/cancelSessions.js"
 import { sendResetEmail } from "../services/sendResetEmail/sendResetEmail.js"
 import { resetPassword } from "../services/resetPassword/resetPassword.js"
+import { sendConfirmEmail } from "../services/sendConfirmEmail/sendConfirmEmail.js"
+import { confirmEmail } from "../services/confirmEmail/confirmEmail.js"
 import { resend } from "../services/email.service.js"
+import { resetAlarm } from "../services/scheduler.service.js"
 import { verifyToken } from "../utils/jwt.js"
 import passport from "passport"
 
 const router = express.Router()
 
-router.post('/register', async (req, res) => {
+router.post('/register', limitSignUps(), async (req, res) => {
     try {
         const { name, email, password } = req.body
 
@@ -77,10 +82,14 @@ router.post('/register', async (req, res) => {
                 name: user.name,
                 email: user.email,
                 avatar: user.avatar,
+                emailVerified: user.emailVerified,
             },
             accessToken: accessToken,
             refreshToken: refreshToken
         })
+
+        // Doesn't hold up the sign-up. If it fails, they can ask for another link.
+        sendConfirmEmail(resend, user).catch(error => console.error("Error sending confirm email:", error))
 
     } catch (error) {
         console.error("Error registering user:", error)
@@ -143,6 +152,7 @@ router.post('/login', limitLogins(), async (req, res) => {
                 name: user.name,
                 email: user.email,
                 avatar: user.avatar,
+                emailVerified: user.emailVerified,
             },
             accessToken: accessToken,
             refreshToken: refreshToken
@@ -186,9 +196,47 @@ router.post('/reset-password', async (req, res) => {
             return res.status(400).json({ message: "This link has expired or was already used. Please ask for a new one." })
         }
 
+        // The link also proved the email is theirs, so an episode may be waiting
+        resetAlarm()
+
         res.json({ message: "Password changed" })
     } catch (error) {
         console.error("Error resetting password:", error)
+        res.status(500).json({ message: "Internal server error" })
+    }
+})
+
+router.post('/send-confirm-email', authenticateToken, limitConfirmEmails(), async (req, res) => {
+    if (req.user.emailVerified) {
+        return res.json({ message: "Your email is already confirmed.", alreadyConfirmed: true })
+    }
+
+    // The stand-in address we give people whose GitHub doesn't share one
+    if (req.user.email.endsWith('@github.local')) {
+        return res.status(400).json({ message: "GitHub didn't share your email with us. Please sign up with Google or an email address instead." })
+    }
+
+    try {
+        await sendConfirmEmail(resend, req.user)
+        res.json({ message: "Sent. Please check your inbox." })
+    } catch (error) {
+        console.error("Error sending confirm email:", error)
+        res.status(500).json({ message: "We couldn't send the email. Please try again in a few minutes." })
+    }
+})
+
+router.post('/confirm-email', authenticateToken, async (req, res) => {
+    try {
+        if (!(await confirmEmail(prisma, req.user, req.body?.token))) {
+            return res.status(400).json({ message: "This link is too old, or it's for a different account than the one you're signed in to." })
+        }
+
+        // Their first episode may be waiting for this
+        resetAlarm()
+
+        res.json({ message: "Email confirmed" })
+    } catch (error) {
+        console.error("Error confirming email:", error)
         res.status(500).json({ message: "Internal server error" })
     }
 })
@@ -305,6 +353,9 @@ router.get('/google/callback',
     passport.authenticate('google', { session: false }),
     async (req, res) => {
         try {
+            // Signing in may have just confirmed their email, so an episode may be waiting
+            resetAlarm()
+
             const { accessToken, refreshToken } = generateToken(req.user.id)
             // store refresh token in database
             await prisma.session.create({
@@ -364,6 +415,9 @@ router.get('/github/callback',
     passport.authenticate('github', { session: false }),
     async (req, res) => {
         try {
+            // Signing in may have just confirmed their email, so an episode may be waiting
+            resetAlarm()
+
             const { accessToken, refreshToken } = generateToken(req.user.id)
             // store refresh token in database
             await prisma.session.create({

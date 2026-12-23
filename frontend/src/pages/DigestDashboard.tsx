@@ -7,6 +7,8 @@ import AudioPlayer from '../components/AudioPlayer'
 import { z } from 'zod'
 import toast from 'react-hot-toast'
 import SoundByteLoader from '../components/SoundByteLoader'
+import ConfirmEmailBanner from '../components/ConfirmEmailBanner'
+import { useAuth } from '../context/AuthContext'
 
 const createDigestSchema = z.object({
   title: z.string().trim().min(1, { message: 'Title is required' }).max(255, { message: 'Title must be less than 255 characters' }),
@@ -21,8 +23,7 @@ const createDigestSchema = z.object({
   timezone: z.string().min(1, { message: 'Timezone is required' }),
   rightAway: z.boolean(),
   preferredHour: z.number().min(0, { message: 'Preferred hour is required' }).max(23, { message: 'Preferred hour must be less than 24' }),
-  preferredMinute: z.number().min(0).max(59),
-  useDefaultEmail: z.boolean().default(true)
+  preferredMinute: z.number().min(0).max(59)
 })
 
 // The API puts the reason in `error`, e.g. "Not enough tokens. This digest needs..."
@@ -37,6 +38,7 @@ export default function DigestDashboard() {
   const [generatingId, setGeneratingId] = useState<string | null>(null)
   const [formError, setFormError] = useState<{ [key: string]: string }>({})
   const navigate = useNavigate()
+  const { user } = useAuth()
 
   // Form state
   const [formData, setFormData] = useState<CreateDigestDto>({
@@ -47,8 +49,7 @@ export default function DigestDashboard() {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     rightAway: true,
     preferredHour: 9,
-    preferredMinute: 0,
-    useDefaultEmail: true
+    preferredMinute: 0
   })
 
   useEffect(() => {
@@ -72,10 +73,14 @@ export default function DigestDashboard() {
     try {
       createDigestSchema.parse(formData)
       setFormError({})
-      await digestService.createDigest(formData)
-      toast.success(formData.rightAway
-        ? "Digest created! We're making your first episode and will email it to you. 🎉"
-        : 'Digest created successfully! 🎉')
+      const created = await digestService.createDigest(formData)
+      if (!created.nextGenerationAt) {
+        toast.success("Digest created! Confirm your email and we'll make your first episode.")
+      } else {
+        toast.success(formData.rightAway
+          ? "Digest created! We're making your first episode and will email it to you. 🎉"
+          : 'Digest created successfully! 🎉')
+      }
       setShowForm(false)
       setFormData({
         title: '',
@@ -85,8 +90,7 @@ export default function DigestDashboard() {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         rightAway: true,
         preferredHour: 9,
-        preferredMinute: 0,
-        useDefaultEmail: true
+        preferredMinute: 0
       })
       fetchDigests()
     } catch (error) {
@@ -180,6 +184,8 @@ export default function DigestDashboard() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <ConfirmEmailBanner />
+
         {/* Create Form */}
         {showForm && (
           <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8 mb-8">
@@ -359,9 +365,11 @@ export default function DigestDashboard() {
                     <div className="flex justify-between">
                       <span className="text-gray-500">Next delivery:</span>
                       <span className="font-medium">
-                        {nextDelivery
-                          ? new Date(nextDelivery).toLocaleDateString()
-                          : 'Not scheduled'}
+                        {user?.emailVerified === false
+                          ? 'After you confirm your email'
+                          : nextDelivery
+                            ? new Date(nextDelivery).toLocaleDateString()
+                            : 'Not scheduled'}
                       </span>
                     </div>
                     <div className="flex justify-between">

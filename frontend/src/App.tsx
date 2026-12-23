@@ -5,6 +5,7 @@ import Register from './components/Register'
 import ForgotPassword from './components/ForgotPassword'
 import ResetPassword from './components/ResetPassword'
 import Unsubscribe from './components/Unsubscribe'
+import ConfirmEmail from './components/ConfirmEmail'
 import AuthCallback from './components/AuthCallback'
 import ProtectedRoute from './components/ProtectedRoute'
 import LandingPage from './pages/LandingPage'
@@ -82,6 +83,8 @@ function App() {
 
           {/* Protected routes */}
           <Route element={<ProtectedRoute />}>
+            <Route path="/confirm-email" element={<ConfirmEmail />} />
+
             {/* Main digest dashboard */}
             <Route path="/dashboard" element={<DigestDashboard />} />
             <Route path="/digest/:digestId" element={<Digest />} />

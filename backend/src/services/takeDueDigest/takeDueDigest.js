@@ -3,12 +3,18 @@ import { claimEpisode } from '../claimEpisode/claimEpisode.js'
 // Takes the digest that has waited longest for its episode, or null if there's none left.
 // Skips anyone in busyUsers and adds the person it takes, so the caller removes them when
 // the episode is done. One episode per person at a time keeps their token count right,
-// and nobody with many digests holds up everyone else.
+// and nobody with many digests holds up everyone else. People who haven't confirmed their
+// email get nothing yet, because the address may not be theirs.
 export async function takeDueDigest(db, busyUsers) {
   for (;;) {
     const now = new Date()
     const digest = await db.digest.findFirst({
-      where: { isActive: true, nextGenerationAt: { lte: now }, userId: { notIn: [...busyUsers] } },
+      where: {
+        isActive: true,
+        nextGenerationAt: { lte: now },
+        userId: { notIn: [...busyUsers] },
+        user: { emailVerified: true }
+      },
       orderBy: { nextGenerationAt: 'asc' }
     })
     if (!digest) return null

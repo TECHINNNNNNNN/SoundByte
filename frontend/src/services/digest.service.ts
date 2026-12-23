@@ -10,7 +10,7 @@ export interface Digest {
   preferredHour: number
   preferredMinute: number
   isActive: boolean
-  nextGenerationAt: string
+  nextGenerationAt: string | null // Null while the first one waits for a confirmed email
   outOfTokensUntil?: string | null // Set when they can't pay for the next episode
   lastGeneratedAt?: string
   deliveries?: DigestDelivery[]
@@ -36,7 +36,6 @@ export interface CreateDigestDto {
   rightAway: boolean // Make the first episode now, instead of at the chosen time
   preferredHour: number
   preferredMinute: number
-  useDefaultEmail: boolean
 }
 
 class DigestService {

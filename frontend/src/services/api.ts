@@ -46,6 +46,7 @@ export interface User {
     name: string | null;
     email: string;
     avatar: string | null;
+    emailVerified: boolean;
 }
 
 export interface AuthResponse {

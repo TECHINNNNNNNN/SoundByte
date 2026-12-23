@@ -39,7 +39,7 @@ const Register = () => {
         const result = await register(formData.name, formData.email, formData.password);
 
         if (result.success) {
-            toast.success('Welcome to SoundByte! 🎉');
+            toast.success('Welcome to SoundByte! 🎉 We sent you a link to confirm your email.');
             navigate('/dashboard', { replace: true });
         } else {
             const errorMessage = result.error || "Registration failed. Please try again.";

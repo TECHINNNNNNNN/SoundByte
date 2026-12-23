@@ -19,7 +19,8 @@ const Login = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
-    const from = location.state?.from?.pathname || "/dashboard";
+    // The whole address, because the link in our emails carries its token after the #
+    const from = location.state?.from || "/dashboard";
 
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {

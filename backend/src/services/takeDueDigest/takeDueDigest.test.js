@@ -11,7 +11,8 @@ function fakeDb(rows) {
     digest: {
       findFirst: async ({ where }) => {
         const due = rows.filter(row =>
-          row.isActive && row.nextGenerationAt <= where.nextGenerationAt.lte && !where.userId.notIn.includes(row.userId))
+          row.isActive && row.nextGenerationAt <= where.nextGenerationAt.lte && !where.userId.notIn.includes(row.userId) &&
+          row.user.emailVerified === where.user.emailVerified)
         due.sort((a, b) => a.nextGenerationAt - b.nextGenerationAt)
         return due[0] ? { ...due[0] } : null
       },
@@ -24,7 +25,8 @@ function fakeDb(rows) {
   }
 }
 
-const row = (id, userId, waited) => ({ id, userId, isActive: true, nextGenerationAt: minutesAgo(waited) })
+const row = (id, userId, waited, emailVerified = true) =>
+  ({ id, userId, isActive: true, nextGenerationAt: minutesAgo(waited), user: { emailVerified } })
 
 test('takes whoever has waited longest', async () => {
   const db = fakeDb([row('a', 'ann', 1), row('b', 'bob', 5)])
@@ -49,6 +51,13 @@ test('workers asking at the same moment never get the same person', async () => 
   const busy = new Set()
   const taken = await Promise.all(Array.from({ length: 5 }, () => takeDueDigest(db, busy)))
   assert.deepEqual(taken.map(job => job?.digest.id ?? null).sort(), ['a1', 'b', 'c', null, null])
+})
+
+test("skips people who haven't confirmed their email", async () => {
+  const db = fakeDb([row('a', 'ann', 9, false), row('b', 'bob', 1)])
+  const busy = new Set()
+  assert.equal((await takeDueDigest(db, busy)).digest.id, 'b')
+  assert.equal(await takeDueDigest(db, busy), null)
 })
 
 test('takes nothing before it is due', async () => {

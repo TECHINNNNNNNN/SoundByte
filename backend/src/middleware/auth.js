@@ -25,7 +25,7 @@ export const authenticateToken = async (req, res, next) => {
 
         const user = await prisma.user.findUnique({
             where: { id: decoded.userId },
-            select: { id: true, email: true, name: true, avatar: true }
+            select: { id: true, email: true, name: true, avatar: true, emailVerified: true }
         })
 
         if (!user) {
