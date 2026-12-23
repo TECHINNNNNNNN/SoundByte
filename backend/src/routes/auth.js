@@ -13,6 +13,7 @@ import { sendResetEmail } from "../services/sendResetEmail/sendResetEmail.js"
 import { resetPassword } from "../services/resetPassword/resetPassword.js"
 import { sendConfirmEmail } from "../services/sendConfirmEmail/sendConfirmEmail.js"
 import { confirmEmail } from "../services/confirmEmail/confirmEmail.js"
+import { changeName } from "../services/changeName/changeName.js"
 import { resend } from "../services/email.service.js"
 import { resetAlarm } from "../services/scheduler.service.js"
 import { verifyToken } from "../utils/jwt.js"
@@ -339,6 +340,18 @@ router.post('/logout', async (req, res) => {
 
 router.get('/me', authenticateToken, async (req, res) => {
     res.json({ user: req.user })
+})
+
+router.patch('/me', authenticateToken, async (req, res) => {
+    try {
+        const user = await changeName(prisma, req.user.id, req.body?.name)
+        if (!user) return res.status(400).json({ message: "Your name needs 1 to 50 characters." })
+
+        res.json({ user })
+    } catch (error) {
+        console.error("Error changing name:", error)
+        res.status(500).json({ message: "Internal server error" })
+    }
 })
 
 

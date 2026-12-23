@@ -198,6 +198,9 @@ Started December 2026. New files are added here.
 | `frontend/src/components/ConfirmEmail.tsx` | Page that the link opens |
 | `frontend/src/components/ConfirmEmailBanner.tsx` | Reminder on the dashboard until the email is confirmed |
 | `frontend/src/components/SendConfirmEmail.tsx` | Button that sends a new link |
+| `backend/src/services/changeName/changeName.js` | Changes someone's name, up to 50 characters |
+| `backend/src/services/changeName/changeName.test.js` | Tests which names are refused and that nothing else changes |
+| `frontend/src/components/EditName.tsx` | The name on the profile page, with a way to change it |
 | `backend/src/services/canAffordEpisode/canAffordEpisode.js` | Checks if someone has the tokens for a scheduled episode |
 | `backend/src/services/canAffordEpisode/canAffordEpisode.test.js` | Tests that check |
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.js` | Works out when episodes start again after someone runs out of tokens |

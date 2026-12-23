@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import api, { type User, type AuthResponse, type UserResponse } from '../services/api'
+import api, { type User, type AuthResponse, type UserResponse, type AxiosError } from '../services/api'
 import { API_URL } from '../config/api'
 import { tokenManager } from '../services/tokenManager'
 
@@ -9,6 +9,7 @@ interface AuthContextType {
     isAuthenticated: boolean;
     login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
     register: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+    changeName: (name: string) => Promise<{ success: boolean; error?: string }>;
     logout: () => Promise<void>;
     checkAuth: () => Promise<void>;
 }
@@ -120,6 +121,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
     }
 
+    const changeName = async (name: string) => {
+        try {
+            const { data } = await api.patch<UserResponse>("/auth/me", { name })
+            setUser(data.user)
+            return { success: true }
+        } catch (error) {
+            return { success: false, error: (error as AxiosError).response?.data?.message }
+        }
+    }
+
     const logout = async () => {
         try {
             await api.post("/auth/logout", { refreshToken: tokenManager.getRefreshToken() })
@@ -138,6 +149,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         isAuthenticated,
         login,
         register,
+        changeName,
         logout,
         checkAuth,
     }
