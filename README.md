@@ -54,7 +54,7 @@ flowchart LR
 4. **Storage.** The WAV goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and the transcript.
 
-Once an hour, a cron job finds every digest whose next run time has passed and runs them one after another. If the research step fails, the run stops there, so a failed search doesn't get turned into an episode. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs.
+Once an hour, a cron job finds every digest whose next run time has passed and runs them one after another. If the research step fails, the run stops there, so a failed search doesn't get turned into an episode. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. If someone has run out of tokens, the episode is skipped the same way, before any model is called.
 
 Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails.
 
@@ -161,6 +161,8 @@ Started December 2026. New files are added here.
 | `backend/src/utils/unsubscribeSecret/unsubscribeSecret.js` | Makes the key that signs it |
 | `backend/src/utils/unsubscribeSecret/unsubscribeSecret.test.js` | Tests that it isn't the login key |
 | `frontend/src/components/Unsubscribe.tsx` | Page with the Stop button |
+| `backend/src/services/canAffordEpisode/canAffordEpisode.js` | Checks if someone has the tokens for a scheduled episode |
+| `backend/src/services/canAffordEpisode/canAffordEpisode.test.js` | Tests that check |
 
 ## Known gaps
 

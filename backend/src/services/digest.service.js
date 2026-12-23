@@ -5,6 +5,8 @@ import { generateMultiSpeakerAudio } from './multiSpeakerTTS.service.js'
 import { uploadAudio } from './s3.service.js'
 import { sendDigestEmail } from './email.service.js'
 import * as stripeService from './stripe.js';
+import { getUsageStats } from './tokenUsage.js'
+import { canAffordEpisode } from './canAffordEpisode/canAffordEpisode.js'
 import { nextRunAt } from '../utils/schedule.js';
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
 
@@ -18,7 +20,16 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
   if (!digest?.isActive) {
     throw new Error('Digest not found or inactive')
   }
-  
+
+  // Checked before any AI runs, so an episode nobody can pay for costs nothing
+  const tokenCost = stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000;
+  if (onSchedule) {
+    const { allocated, remaining } = await getUsageStats(digest.userId)
+    if (!canAffordEpisode(tokenCost, allocated, remaining)) {
+      throw new Error('Out of tokens')
+    }
+  }
+
   const prompt = `${digest.searchQuery}. Provide latest news and key developments from the past ${
     digest.frequency === 'daily' ? 'day' : digest.frequency === 'weekly' ? 'week' : 'month'
   }.`
@@ -85,7 +96,6 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
   })
   
   // Track token usage for this generation
-  const tokenCost = stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000;
   await stripeService.trackEpisode(digest.userId, tokenCost, onSchedule);
   
   console.log(`📊 Digest generated - ${tokenCost} tokens tracked for user ${digest.userId}`);
