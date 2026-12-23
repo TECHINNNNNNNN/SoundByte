@@ -54,7 +54,7 @@ flowchart LR
 4. **Storage.** The WAV goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and the transcript.
 
-Once an hour, a cron job finds every digest whose next run time has passed and runs them one after another. If the research step fails, the run stops there, so a failed search doesn't get turned into an episode. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the dashboard shows when episodes start again.
+Every minute, a cron job finds every digest whose next run time has passed and runs them one after another. Before it starts an episode it moves that digest's time an hour ahead in the database. Only one check can do that, so the same episode is never made twice, even when an old and a new server overlap during a deploy. If the research step fails, the run stops there, so a failed search doesn't get turned into an episode. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the dashboard shows when episodes start again.
 
 Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails.
 
@@ -167,6 +167,10 @@ Started December 2026. New files are added here.
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.test.js` | Tests that date |
 | `backend/src/services/setAsideForDigests/setAsideForDigests.js` | Works out how many tokens to set aside for a month of episodes |
 | `backend/src/services/setAsideForDigests/setAsideForDigests.test.js` | Tests that amount |
+| `backend/src/services/claimEpisode/claimEpisode.js` | Makes sure only one check works on an episode |
+| `backend/src/services/claimEpisode/claimEpisode.test.js` | Tests that two checks can't both get it |
+| `backend/src/utils/lastRunAt/lastRunAt.js` | Works out when a digest was last due |
+| `backend/src/utils/lastRunAt/lastRunAt.test.js` | Tests that time, also when the clocks change |
 
 ## Known gaps
 

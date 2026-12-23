@@ -6,14 +6,10 @@ let schedulerJob = null
 let cleanupJob = null
 
 /**
- * Start the scheduler - runs every hour to check for pending digests
+ * Start the scheduler - runs every minute to check for pending digests
  */
 export function startScheduler() {
-  // Run every hour at minute 0
-  schedulerJob = cron.schedule('0 * * * *', async () => {
-    const hour = new Date().getUTCHours()
-    console.log(`⏰ Scheduler check at ${hour}:00 UTC`)
-    
+  schedulerJob = cron.schedule('* * * * *', async () => {
     try {
       const results = await processPendingDigests()
       
@@ -30,10 +26,10 @@ export function startScheduler() {
     } catch (error) {
       console.error('Scheduler error:', error.message)
     }
-  })
-  
+  }, { noOverlap: true }) // Skip a check while the last one is still making episodes
+
   schedulerJob.start()
-  console.log('📅 Scheduler started - checking every hour')
+  console.log('📅 Scheduler started - checking every minute')
   
   // Start cleanup job - runs every 15 minutes to clean expired auth codes
   cleanupJob = cron.schedule('*/15 * * * *', async () => {

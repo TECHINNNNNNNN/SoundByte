@@ -8,6 +8,7 @@ import * as stripeService from './stripe.js';
 import { getUsageStats } from './tokenUsage.js'
 import { canAffordEpisode } from './canAffordEpisode/canAffordEpisode.js'
 import { nextRunAt } from '../utils/schedule.js';
+import { claimEpisode } from './claimEpisode/claimEpisode.js'
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
 
 // basically: research -> format -> audio -> store
@@ -114,6 +115,10 @@ export async function processPendingDigests() {
   
   const results = []
   for (const digest of pending) {
+    const startedAt = new Date()
+    const retryAt = await claimEpisode(prisma, digest, startedAt)
+    if (!retryAt) continue
+
     try {
       const delivery = await generateDigest(digest.id, { onSchedule: true })
       results.push({ success: true, digestId: digest.id, deliveryId: delivery.id })
@@ -121,11 +126,11 @@ export async function processPendingDigests() {
       console.error(`Failed: ${digest.id}:`, error.message)
       results.push({ success: false, digestId: digest.id, error: error.message })
 
-      const nextGenerationAt = skipFailedEpisode(digest, now)
+      const nextGenerationAt = skipFailedEpisode(digest, startedAt)
       if (nextGenerationAt) {
-        // Only if it's still due then, in case the user edited or deleted it meanwhile
+        // Only if the retry is still planned, in case the user edited or deleted it meanwhile
         await prisma.digest.updateMany({
-          where: { id: digest.id, nextGenerationAt: digest.nextGenerationAt },
+          where: { id: digest.id, nextGenerationAt: retryAt },
           data: { nextGenerationAt }
         })
         console.error(`Gave up on ${digest.id}, next episode at ${nextGenerationAt.toISOString()}`)

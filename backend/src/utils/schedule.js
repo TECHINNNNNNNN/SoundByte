@@ -1,6 +1,6 @@
 // Works out when a digest should run next: the user's chosen hour, in their timezone.
 
-function partsIn(utcMs, timeZone) {
+export function partsIn(utcMs, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     hourCycle: 'h23',
@@ -26,13 +26,21 @@ function offsetMs(utcMs, timeZone) {
   return asUtc - Math.floor(utcMs / 1000) * 1000
 }
 
-function validTimeZone(timeZone) {
+export function validTimeZone(timeZone) {
   try {
     new Intl.DateTimeFormat('en-US', { timeZone })
     return timeZone
   } catch {
     return 'UTC'
   }
+}
+
+// Turns an hour on someone's own clock into a real moment. It's first read as if it were
+// UTC, then shifted by the timezone's offset. The second pass covers days when the clocks change.
+export function toUtc(year, month, day, hour, timeZone) {
+  const wallClock = Date.UTC(year, month, day, hour)
+  const firstTry = wallClock - offsetMs(wallClock, timeZone)
+  return new Date(wallClock - offsetMs(firstTry, timeZone))
 }
 
 export function nextRunAt(frequency, timeZone = 'UTC', preferredHour = 8, from = new Date()) {
@@ -56,11 +64,5 @@ export function nextRunAt(frequency, timeZone = 'UTC', preferredHour = 8, from =
       break
   }
 
-  // The wanted wall-clock time, first read as if it were UTC, then shifted by the
-  // timezone's offset. The second pass covers days when the clocks change.
-  const wallClock = Date.UTC(year, month, day, preferredHour)
-  let utc = wallClock - offsetMs(wallClock, tz)
-  utc = wallClock - offsetMs(utc, tz)
-
-  return new Date(utc)
+  return toUtc(year, month, day, preferredHour, tz)
 }
