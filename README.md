@@ -177,6 +177,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/firstEpisode/firstEpisode.test.js` | Tests right away and a chosen time |
 | `backend/src/services/nextEpisodeAt/nextEpisodeAt.js` | Works out when the next episode is due, once one is made |
 | `backend/src/services/nextEpisodeAt/nextEpisodeAt.test.js` | Tests that time, also around midnight |
+| `backend/src/services/isLate/isLate.js` | Tells whether a scheduled episode should have come already |
+| `backend/src/services/isLate/isLate.test.js` | Tests that, also while a failed one waits for its next try |
 | `backend/src/utils/dayThatFits/dayThatFits.js` | Turns the 31st into the last day of a shorter month |
 | `backend/src/utils/dayThatFits/dayThatFits.test.js` | Tests that day, also in leap years |
 | `backend/prisma/migrations/20261223060000_add_preferred_minute/migration.sql` | Adds the minutes to each digest's time |

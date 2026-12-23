@@ -8,6 +8,7 @@ import * as stripeService from './stripe.js';
 import { getUsageStats } from './tokenUsage.js'
 import { canAffordEpisode } from './canAffordEpisode/canAffordEpisode.js'
 import { nextEpisodeAt } from './nextEpisodeAt/nextEpisodeAt.js'
+import { isLate } from './isLate/isLate.js'
 import { claimEpisode } from './claimEpisode/claimEpisode.js'
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
 
@@ -21,6 +22,9 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
   if (!digest?.isActive) {
     throw new Error('Digest not found or inactive')
   }
+
+  // An extra episode leaves the schedule alone, unless it takes the place of a late one
+  const isScheduledOne = onSchedule || isLate(digest, new Date())
 
   // Checked before any AI runs, so an episode nobody can pay for costs nothing
   const tokenCost = stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000;
@@ -92,7 +96,7 @@ export async function generateDigest(digestId, { onSchedule = false } = {}) {
     where: { id: digestId },
     data: { 
       lastGeneratedAt: new Date(),
-      nextGenerationAt: nextEpisodeAt(digest, new Date())
+      ...(isScheduledOne && { nextGenerationAt: nextEpisodeAt(digest, new Date()) })
     }
   })
   

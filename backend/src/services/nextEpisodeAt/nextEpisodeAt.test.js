@@ -18,7 +18,7 @@ test('monthly keeps its date, and comes back to the 31st after a short month', (
   assert.deepEqual(nextEpisodeAt(monthly, new Date('2027-02-28T14:33:00Z')), new Date('2027-03-31T14:30:00Z'))
 })
 
-test('an extra monthly episode does not skip the one still to come', () => {
+test('a very late monthly episode does not skip the one still to come', () => {
   assert.deepEqual(nextEpisodeAt({ ...daily, frequency: 'monthly', preferredDay: 23 }, at('10T08:00')), at('23T14:30'))
 })
 
@@ -31,6 +31,6 @@ test('not even when it only worked on the third try', () => {
   assert.deepEqual(nextEpisodeAt(lateNight, at('05T02:05')), at('05T23:59'))
 })
 
-test('an extra episode earlier in the day counts from today', () => {
+test('a very late episode counts from now', () => {
   assert.deepEqual(nextEpisodeAt(daily, at('04T08:00')), at('05T14:30'))
 })
