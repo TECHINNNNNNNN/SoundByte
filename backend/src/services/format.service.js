@@ -14,7 +14,8 @@ const getClient = () => {
 }
 
 /**
- * Format news content into engaging multi-speaker dialogue
+ * Format news content into engaging multi-speaker dialogue.
+ * Throws if the model can't do it, so the episode is tried again later.
  */
 export async function formatAsDialogue(content, topic, audioLength = 5) {
   const wordCount = audioLength * 150 // ~150 words/minute
@@ -52,16 +53,11 @@ HOST: Great insights. Thanks for joining us today.`
 
     const dialogue = response.text
     if (!dialogue) {
-      throw new Error('Script model returned no text')
+      throw new Error('the model returned no text')
     }
 
     return dialogue
   } catch (error) {
-    console.error('Formatting error:', error)
-    // Fallback to simple format
-    return `Two speakers discussing ${topic}.
-HOST: Welcome to today's ${topic} digest.
-GUEST: ${content}
-HOST: Thanks for that update. Until next time!`
+    throw new Error(`Script failed: ${error.message}`)
   }
 }

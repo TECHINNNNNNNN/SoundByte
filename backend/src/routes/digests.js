@@ -264,6 +264,10 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'Please confirm your email first, so we know where to send it.' });
     }
 
+    if (!digest.isActive) {
+      return res.status(400).json({ error: 'This digest is paused. Switch it on first.' });
+    }
+
     // Check if user has enough tokens for this generation
     const estimatedCost = stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000;
     const remainingTokens = await stripeService.getRemainingTokens(req.user.id);
@@ -288,8 +292,9 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
       tokensUsed: estimatedCost
     });
   } catch (error) {
+    // The reason only goes in the log, because it can be raw text from Google
     console.error('Generate digest error:', error);
-    res.status(500).json({ error: 'Failed to generate digest: ' + error.message });
+    res.status(500).json({ error: "We couldn't make this episode, and it didn't use any tokens. Please try again in a few minutes." });
   }
 });
 
