@@ -36,7 +36,6 @@ if (process.env.NODE_ENV === 'production') {
 
 // Very early health check (before any middleware)
 app.get('/health', (_req, res) => {
-    console.log('[HEALTH] /health hit')
     res.json({ status: 'ok', timestamp: new Date().toISOString() })
 })
 
