@@ -7,6 +7,9 @@ dotenv.config()
 
 const SCRIPT_MODEL = process.env.SCRIPT_MODEL || 'gemini-3.1-flash-lite'
 
+// The voices speak about 166 words a minute, and scripts come out a little under what we ask for
+const WORDS_PER_MINUTE = 175
+
 let ai = null
 const getClient = () => {
   if (!ai) ai = new GoogleGenAI({})
@@ -18,8 +21,9 @@ const getClient = () => {
  * Throws if the model can't do it, so the episode is tried again later.
  */
 export async function formatAsDialogue(content, topic, audioLength = 5) {
-  const wordCount = audioLength * 150 // ~150 words/minute
-  
+  const wordCount = audioLength * WORDS_PER_MINUTE
+  const turns = Math.round(wordCount / 45)
+
   const systemPrompt = `You are a dialogue formatter for audio podcasts.
 Convert news content into natural HOST/GUEST conversation.
 
@@ -27,7 +31,7 @@ Format rules:
 1. Start with context line (e.g., "Two tech experts discussing in a modern studio")
 2. Use "HOST:" and "GUEST:" labels
 3. Keep dialogue natural and engaging
-4. Target ${wordCount} words total
+4. Write ${wordCount} words in total: about ${turns} turns of 40 to 50 words each. Go through the news one story at a time and use every fact in it before moving on. Only say what the news says. If it runs out, end early instead of repeating or making things up
 5. Host asks questions, Guest provides insights
 6. End with a brief wrap-up
 

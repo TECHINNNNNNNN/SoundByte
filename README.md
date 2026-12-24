@@ -48,8 +48,8 @@ flowchart LR
     E --> F[Email<br/>Resend]
 ```
 
-1. **Research.** Gemini, grounded with Google Search, is asked for the news on your topic from the past day, week or month, matching how often the digest runs. The sources it used are saved with the episode.
-2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to about 150 words per minute of audio.
+1. **Research.** Gemini, grounded with Google Search, is asked for the news on your topic from the past day, week or month, matching how often the digest runs. Longer episodes ask for more news. The sources it used are saved with the episode.
+2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to about 175 words per minute of audio. It goes story by story and may only say what the research says, so when there isn't much news the episode ends early.
 3. **Audio.** The script is split into speaker turns and sent to Gemini's text-to-speech model in one call, with a different voice for each speaker. It comes back as an MP3, about 1 MB per minute.
 4. **Storage.** The MP3 goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and a short preview. If that fails, it's tried again after 10 seconds and once more after a minute. Every try carries the same key, so Resend never sends the same episode twice.
@@ -100,7 +100,7 @@ The Playground runs OpenAI's GPT-6.2 with two tools: search the news, and genera
 |---|---|
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, React Router |
 | Backend | Node.js, Express 5, Prisma, PostgreSQL (12 tables) |
-| AI | Gemini 3.1 Flash-Lite (research with Google Search, and the script), Gemini 3.8 Flash TTS (audio), GPT-6.2 through the Vercel AI SDK (chat) |
+| AI | Gemini 3.5 Flash-Lite (research with Google Search), Gemini 3.1 Flash-Lite (the script), Gemini 3.8 Flash TTS (audio), GPT-6.2 through the Vercel AI SDK (chat) |
 | Services | AWS S3, Resend, Stripe, Passport (Google and GitHub) |
 | Hosting | Vercel (frontend), Railway (API) |
 
@@ -259,8 +259,10 @@ Started December 2026. New files are added here.
 | `backend/src/services/workThrough/workThrough.test.js` | Tests that every job is done once and never too many at a time |
 | `backend/src/services/takeDueDigest/takeDueDigest.js` | Gives a worker the digest that has waited longest |
 | `backend/src/services/takeDueDigest/takeDueDigest.test.js` | Tests that order, and that nobody gets two at once |
+| `backend/src/services/newsAmount/newsAmount.js` | Decides how much news to ask for, by episode length |
+| `backend/src/services/newsAmount/newsAmount.test.js` | Tests that |
 | `backend/src/services/format.service.js` | Turns the research into a script for two hosts |
-| `backend/src/services/format.service.test.js` | Tests that it fails when the model does, instead of making something up |
+| `backend/src/services/format.service.test.js` | Tests that the script is long enough, and that it fails when the model does, instead of making something up |
 | `backend/src/utils/audioFormat/audioFormat.js` | Tells whether an audio file is really an MP3 or a WAV |
 | `backend/src/utils/audioFormat/audioFormat.test.js` | Tests that |
 | `backend/src/services/emailEpisode/emailEpisode.js` | Emails a finished episode, with up to three tries |

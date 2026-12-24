@@ -2,16 +2,16 @@
 // Uses the same Google AI Studio key as the TTS service.
 import { GoogleGenAI } from '@google/genai'
 import dotenv from 'dotenv'
+import { newsAmount } from './newsAmount/newsAmount.js'
 
 dotenv.config()
 
-const RESEARCH_MODEL = process.env.RESEARCH_MODEL || 'gemini-3.1-flash-lite'
+// 3.1 Flash-Lite often leaves out the list of sources, 3.5 doesn't
+const RESEARCH_MODEL = process.env.RESEARCH_MODEL || 'gemini-3.5-flash-lite'
 
 const SYSTEM_PROMPT = `You are a news research assistant.
 Provide factual, up-to-date information about current events.
-Focus on the most recent developments.
-Keep responses concise (under 500 words) for audio narration.
-Include key facts and important details.`
+Focus on the most recent developments.`
 
 let ai = null
 const getClient = () => {
@@ -23,13 +23,13 @@ const getClient = () => {
  * Research news with a Google Search grounded Gemini call.
  * Returns { content, sources, timestamp }, plus error when the call fails.
  */
-export const researchNews = async (query, timeframe = 'week') => {
+export const researchNews = async (query, timeframe = 'week', minutes = 2) => {
   try {
     const response = await getClient().models.generateContent({
       model: RESEARCH_MODEL,
       contents: query,
       config: {
-        systemInstruction: SYSTEM_PROMPT,
+        systemInstruction: `${SYSTEM_PROMPT}\n${newsAmount(minutes)}`,
         temperature: 0.2,
         tools: [{ googleSearch: {} }]
       }

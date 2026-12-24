@@ -17,6 +17,12 @@ test('returns the script the model wrote', async t => {
   assert.equal(await formatAsDialogue('some research', 'space'), 'HOST: Hi\nGUEST: Hello')
 })
 
+test('asks for enough words to fill the episode', async t => {
+  googleSays(t, 200, { candidates: [{ content: { parts: [{ text: 'HOST: Hi' }] } }] })
+  await formatAsDialogue('some research', 'space', 10)
+  assert.match(fetch.mock.calls[0].arguments[1].body, /Write 1750 words in total: about 39 turns/)
+})
+
 test('fails when Google does, instead of reading out the research', async t => {
   googleSays(t, 503, { error: { code: 503, message: 'overloaded' } })
   await assert.rejects(formatAsDialogue('some research', 'space'), /Script failed: .*overloaded/)
