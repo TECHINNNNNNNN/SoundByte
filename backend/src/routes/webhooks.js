@@ -1,6 +1,6 @@
 import express from 'express';
 import { prisma } from '../lib/db.js';
-import { constructWebhookEvent, handleSubscriptionUpdate, getCurrentBillingPeriod, TIER_LIMITS } from '../services/stripe.js';
+import { constructWebhookEvent, handleSubscriptionUpdate } from '../services/stripe.js';
 
 const router = express.Router();
 
@@ -58,45 +58,6 @@ router.post('/stripe', express.raw({ type: 'application/json' }), async (req, re
         const subscription = event.data.object;
         await handleSubscriptionUpdate(subscription);
         console.log('Subscription message handled:', event.type, subscription.id);
-        break;
-      }
-
-      case 'invoice.payment_succeeded': {
-        const invoice = event.data.object;
-        console.log('Payment succeeded for invoice:', invoice.id);
-        // Reset monthly usage on subscription renewal
-        if (invoice.billing_reason === 'subscription_cycle') {
-          const subscription = await prisma.subscription.findUnique({
-            where: { stripeSubscriptionId: invoice.subscription },
-            select: { userId: true }
-          });
-
-          if (subscription) {
-            // Reset usage for new billing period
-            const { periodStart, periodEnd } = await getCurrentBillingPeriod(subscription.userId);
-            await prisma.usage.upsert({
-              where: { userId_periodStart: { userId: subscription.userId, periodStart } },
-              create: {
-                userId: subscription.userId,
-                periodStart,
-                periodEnd,
-                tokens: 0,
-                tokenLimit: TIER_LIMITS.pro,
-                extraTokens: 0
-              },
-              update: {
-                tokens: 0, // Reset consumed tokens for new period
-                tokenLimit: TIER_LIMITS.pro
-              }
-            });
-          }
-        }
-        break;
-      }
-
-      case 'invoice.payment_failed': {
-        const invoice = event.data.object;
-        console.log('Payment failed for invoice:', invoice.id);
         break;
       }
 

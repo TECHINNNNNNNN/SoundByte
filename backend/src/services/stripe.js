@@ -31,7 +31,6 @@ export const TIER_LIMITS = {
 
 export const PRICE_IDS = {
   pro: process.env.STRIPE_PRO_PRICE_ID,
-  extraTokens: process.env.STRIPE_EXTRA_TOKENS_PRICE_ID,
 };
 
 // Digest token cost estimation (based on API usage patterns)
@@ -398,8 +397,8 @@ export async function resetToFreeTier(userId) {
     }
   });
 
-  // Deactivate all active digests - they likely exceed free tier limits
-  // User can reactivate smaller digests manually if they fit within 10K tokens
+  // Pause every digest, because together they may not fit the free plan.
+  // They can switch one that fits back on.
   const deactivatedDigests = await prisma.digest.updateMany({
     where: { userId, isActive: true },
     data: { isActive: false }

@@ -212,7 +212,11 @@ Started December 2026. New files are added here.
 | `frontend/src/components/ConfirmEmail.tsx` | Page that the link opens |
 | `frontend/src/components/ConfirmEmailBanner.tsx` | Reminder on the dashboard until the email is confirmed |
 | `frontend/src/components/SendConfirmEmail.tsx` | Button that sends a new link |
-| `backend/src/services/changeName/changeName.js` | Changes someone's name, up to 50 characters |
+| `backend/src/utils/tidyName/tidyName.js` | Takes extra spaces out of a name, and refuses empty ones or ones over 50 characters |
+| `backend/src/utils/tidyName/tidyName.test.js` | Tests that |
+| `frontend/src/utils/initial/initial.ts` | Picks the first letter of a name, or its first emoji |
+| `frontend/src/utils/initial/initial.test.js` | Tests that, also with emoji made of several characters |
+| `backend/src/services/changeName/changeName.js` | Changes someone's name |
 | `backend/src/services/changeName/changeName.test.js` | Tests which names are refused and that nothing else changes |
 | `frontend/src/components/EditName.tsx` | The name on the profile page, with a way to change it |
 | `backend/src/services/deleteAccount/deleteAccount.js` | Erases someone's account and everything in it |
@@ -232,6 +236,11 @@ Started December 2026. New files are added here.
 | `backend/src/services/digestsThatFit/digestsThatFit.test.js` | Tests that one too big for the plan stays out |
 | `backend/src/services/tokensShort/tokensShort.js` | Checks if there are enough tokens for a new or changed digest |
 | `backend/src/services/tokensShort/tokensShort.test.js` | Tests that check, also for switching a paused one back on |
+| `backend/src/services/moreTokens/moreTokens.js` | Tells someone without enough tokens what they can do: wait, upgrade or update their card |
+| `backend/src/services/moreTokens/moreTokens.test.js` | Tests that each person gets the right advice |
+| `backend/src/utils/escapeHtml/escapeHtml.js` | Makes a digest's title and preview safe to put in an email |
+| `backend/src/utils/escapeHtml/escapeHtml.test.js` | Tests that |
+| `backend/src/utils/jwt.test.js` | Tests that two logins in the same second get different tokens |
 | `backend/src/services/episodeAlarm/episodeAlarm.js` | Wakes the server up when the next episode is due |
 | `backend/src/services/episodeAlarm/episodeAlarm.test.js` | Tests that it's on time and lets the database sleep |
 | `backend/src/services/claimEpisode/claimEpisode.js` | Makes sure only one check works on an episode |
@@ -280,7 +289,7 @@ Started December 2026. New files are added here.
 | `frontend/src/components/EpisodeProgress.tsx` | The step, bar and time left on a digest's card |
 | `frontend/src/utils/timeToLook/timeToLook.ts` | Decides when an open dashboard asks the server for news |
 | `frontend/src/utils/timeToLook/timeToLook.test.js` | Tests that it asks when an episode is due and is quiet otherwise |
-| `frontend/src/utils/waitForPro/waitForPro.ts` | Waits after a payment until Pro is on, for up to 30 seconds |
+| `frontend/src/utils/waitForPro/waitForPro.ts` | Waits after a payment until Pro is on, for about 30 seconds |
 | `frontend/src/utils/waitForPro/waitForPro.test.js` | Tests that wait, also when a request fails or they leave the page |
 
 ## Known gaps
