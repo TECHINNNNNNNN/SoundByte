@@ -10,6 +10,8 @@ import { closeCheckouts } from './closeCheckouts/closeCheckouts.js';
 import { hasOpenPlan } from './hasOpenPlan/hasOpenPlan.js';
 import { lowerLimit } from './lowerLimit/lowerLimit.js';
 import { planJustEnded } from './planJustEnded/planJustEnded.js';
+import { currentPlan } from './currentPlan/currentPlan.js';
+import { findPlanOwner } from './findPlanOwner/findPlanOwner.js';
 import { emailPaymentFailed } from './emailPaymentFailed/emailPaymentFailed.js';
 import { resend } from './email.service.js';
 
@@ -301,9 +303,9 @@ export async function createPortalSession(userId, returnUrl) {
  * Handle subscription updates from webhooks
  */
 export async function handleSubscriptionUpdate(message) {
-  const userId = message.metadata.userId;
+  const userId = await findPlanOwner(prisma, message);
   if (!userId) {
-    console.log('No userId in subscription metadata:', message.id);
+    console.log('No one here has this plan:', message.id);
     return;
   }
 
@@ -314,7 +316,7 @@ export async function handleSubscriptionUpdate(message) {
   }
 
   // Messages can arrive late or in the wrong order, so ask Stripe how the plan is right now
-  const subscription = await stripe.subscriptions.retrieve(message.id);
+  const subscription = await currentPlan(stripe, message.id);
 
   const saved = await prisma.subscription.findUnique({ where: { userId } });
   if (isLateMessage(saved, subscription)) {

@@ -80,6 +80,8 @@ Events can also arrive late or in the wrong order. So an event about a plan only
 
 When a renewal fails, Stripe keeps the plan open and retries the card. Paying again at that point would leave someone with two plans, so we email them once and the profile page asks them to update their card instead. Until the payment goes through they have the free plan's 50,000 tokens. Their digests stay on, so everything carries on once they've paid. Before a checkout opens, the server also closes any payment page they left open and asks Stripe whether they already have a plan. It asks Stripe because our own database can be a few seconds behind.
 
+I can also give someone Pro by hand in Stripe. A plan made that way doesn't say which account it's for, so the server finds the person by their Stripe customer number. If they pay for a plan too, ending the gift doesn't take Pro away.
+
 ### Login
 
 You can sign in with email and password, Google or GitHub. Access tokens last 15 minutes. Refresh tokens last 7 days, live in the database, and are replaced every time they are used, so an old one stops working after a refresh or a logout. The browser keeps both in localStorage, because Safari blocks cookies between the site and the API. All tabs share one login, and they take turns refreshing so two of them never use the same token. After a Google or GitHub login the server redirects back with a one-time code and the browser exchanges it for tokens, which keeps the tokens out of the URL. An email only counts if Google or GitHub has confirmed it. If an account was made with a password and nobody had proved the email was theirs, the first Google or GitHub login with that email takes it over: the password and all other logins are removed. After 10 wrong passwords in 15 minutes, logins from that connection are blocked until the 15 minutes are up. A password reset link is signed with the current password's hash, so it works once and needs no table of its own. It expires after an hour, and using it logs the account out everywhere.
@@ -137,6 +139,10 @@ Started December 2026. New files are added here.
 | `backend/src/services/isLateMessage/isLateMessage.test.js` | Tests that rule |
 | `backend/src/services/planJustEnded/planJustEnded.js` | Tells whether a plan ended just now, so someone starts over on free only once |
 | `backend/src/services/planJustEnded/planJustEnded.test.js` | Tests that rule |
+| `backend/src/services/findPlanOwner/findPlanOwner.js` | Finds whose Stripe plan it is, also when it was made by hand |
+| `backend/src/services/findPlanOwner/findPlanOwner.test.js` | Tests that search |
+| `backend/src/services/currentPlan/currentPlan.js` | Asks Stripe how a plan is now, and uses another active one if it stopped |
+| `backend/src/services/currentPlan/currentPlan.test.js` | Tests which plan it picks |
 | `backend/src/services/hasOpenPlan/hasOpenPlan.js` | Asks Stripe whether someone already has a plan, paid or not |
 | `backend/src/services/hasOpenPlan/hasOpenPlan.test.js` | Tests which plans count |
 | `backend/src/services/closeCheckouts/closeCheckouts.js` | Closes payment pages someone left open |
