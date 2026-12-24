@@ -74,6 +74,8 @@ Every call to a model costs me money, so every account has a monthly budget: 50,
 
 Stripe can deliver the same event more than once. The webhook handler verifies the signature, records each event ID in its own table, and skips any event already marked as processed.
 
+Events can also arrive late or in the wrong order. So an event about a plan only tells us to look: the server asks Stripe for the plan's current status and saves that, not what the event says.
+
 ### One plan per person
 
 When a renewal fails, Stripe keeps the plan open and retries the card. Paying again at that point would leave someone with two plans, so we email them once and the profile page asks them to update their card instead. Until the payment goes through they have the free plan's 50,000 tokens. Their digests stay on, so everything carries on once they've paid. Before a checkout opens, the server also closes any payment page they left open and asks Stripe whether they already have a plan. It asks Stripe because our own database can be a few seconds behind.
@@ -133,6 +135,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/getPeriodEnd/getPeriodEnd.test.js` | Tests that date |
 | `backend/src/services/isLateMessage/isLateMessage.js` | Spots Stripe messages that arrive out of order |
 | `backend/src/services/isLateMessage/isLateMessage.test.js` | Tests that rule |
+| `backend/src/services/planJustEnded/planJustEnded.js` | Tells whether a plan ended just now, so someone starts over on free only once |
+| `backend/src/services/planJustEnded/planJustEnded.test.js` | Tests that rule |
 | `backend/src/services/hasOpenPlan/hasOpenPlan.js` | Asks Stripe whether someone already has a plan, paid or not |
 | `backend/src/services/hasOpenPlan/hasOpenPlan.test.js` | Tests which plans count |
 | `backend/src/services/closeCheckouts/closeCheckouts.js` | Closes payment pages someone left open |

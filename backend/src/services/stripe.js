@@ -9,6 +9,7 @@ import { isAdmin } from './isAdmin/isAdmin.js';
 import { closeCheckouts } from './closeCheckouts/closeCheckouts.js';
 import { hasOpenPlan } from './hasOpenPlan/hasOpenPlan.js';
 import { lowerLimit } from './lowerLimit/lowerLimit.js';
+import { planJustEnded } from './planJustEnded/planJustEnded.js';
 import { emailPaymentFailed } from './emailPaymentFailed/emailPaymentFailed.js';
 import { resend } from './email.service.js';
 
@@ -299,18 +300,21 @@ export async function createPortalSession(userId, returnUrl) {
 /**
  * Handle subscription updates from webhooks
  */
-export async function handleSubscriptionUpdate(subscription) {
-  const userId = subscription.metadata.userId;
+export async function handleSubscriptionUpdate(message) {
+  const userId = message.metadata.userId;
   if (!userId) {
-    console.log('No userId in subscription metadata:', subscription.id);
+    console.log('No userId in subscription metadata:', message.id);
     return;
   }
 
   // Deleting an account ends its plan, so Stripe tells us about someone who's already gone
   if (!(await prisma.user.findUnique({ where: { id: userId } }))) {
-    console.log('Skipped message about a deleted account:', subscription.id);
+    console.log('Skipped message about a deleted account:', message.id);
     return;
   }
+
+  // Messages can arrive late or in the wrong order, so ask Stripe how the plan is right now
+  const subscription = await stripe.subscriptions.retrieve(message.id);
 
   const saved = await prisma.subscription.findUnique({ where: { userId } });
   if (isLateMessage(saved, subscription)) {
@@ -351,7 +355,7 @@ export async function handleSubscriptionUpdate(subscription) {
   if (stoppedPaying && !(await hasPro(userId))) {
     await lowerLimit(prisma, userId, TIER_LIMITS.free, new Date());
     // While it's past_due Stripe still tries the card, so only an ended plan starts over
-    if (subscription.status !== 'past_due') await resetToFreeTier(userId);
+    if (planJustEnded(saved?.status, subscription.status)) await resetToFreeTier(userId);
 
     // One email per missed payment: Stripe can send more news while it's past_due.
     // Not awaited, because Stripe is waiting for our answer.
