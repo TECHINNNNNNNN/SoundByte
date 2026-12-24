@@ -23,7 +23,7 @@ const getClient = () => {
  * Research news with a Google Search grounded Gemini call.
  * Returns { content, sources, timestamp }, plus error when the call fails.
  */
-export const researchNews = async (query, timeframe = 'week', minutes = 2) => {
+export const researchNews = async (query, minutes = 2) => {
   try {
     const response = await getClient().models.generateContent({
       model: RESEARCH_MODEL,

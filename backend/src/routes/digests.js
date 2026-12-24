@@ -3,6 +3,7 @@ import { authenticateToken } from '../middleware/auth.js';
 import { prisma } from '../lib/db.js';
 import * as stripeService from '../services/stripe.js';
 import { digestProblem } from '../services/digestProblem/digestProblem.js';
+import { digestTextProblem } from '../services/digestTextProblem/digestTextProblem.js';
 import { paymentFailed } from '../services/paymentFailed/paymentFailed.js';
 import { firstEpisode } from '../services/firstEpisode/firstEpisode.js';
 import { nextAfterPause } from '../services/nextAfterPause/nextAfterPause.js';
@@ -116,6 +117,9 @@ router.post('/', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
+    const textProblem = digestTextProblem({ title, searchQuery });
+    if (textProblem) return res.status(400).json({ error: textProblem });
+
     const isWhole = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
     if (!isWhole(preferredHour, 23) || !isWhole(preferredMinute, 59)) {
       return res.status(400).json({ error: 'Delivery time must be between 00:00 and 23:59' });
@@ -190,6 +194,9 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
     // Changing any of these changes what the digest costs, so check the limits again
     const edited = { ...digest, ...updates };
+    const textProblem = digestTextProblem(edited);
+    if (textProblem) return res.status(400).json({ error: textProblem });
+
     const costMayChange = ['frequency', 'audioLength', 'isActive'].some(field => edited[field] !== digest[field]);
 
     if (costMayChange) {

@@ -201,7 +201,7 @@ model Usage {
   id              String   @id @default(cuid())
   userId          String
   periodStart     DateTime // Billing period start date
-  periodEnd       DateTime // Billing period end date (30 days from start)
+  periodEnd       DateTime // Billing period end date (30 days later, or Stripe's month on Pro)
   tokens          Int      @default(0) // Tokens consumed this period
   tokenLimit      Int      @default(10000) // Monthly token limit (10K free, 500K pro)
   allocatedTokens Int      @default(0) // Not used anymore, it's counted from the digests

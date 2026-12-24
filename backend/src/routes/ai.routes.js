@@ -10,7 +10,7 @@ router.post('/message', authenticateToken, async (req, res) => {
     const { conversationId, message } = req.body
     const userId = req.user.id
 
-    if (!conversationId || !message) {
+    if (typeof conversationId !== 'string' || typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ error: 'Missing conversationId or message' })
     }
 
@@ -45,8 +45,11 @@ router.post('/message', authenticateToken, async (req, res) => {
     })
 
   } catch (error) {
+    if (error.message === 'Conversation not found') {
+      return res.status(404).json({ error: "We couldn't find this chat" })
+    }
     console.error('AI route error:', error)
-    res.status(500).json({ error: error.message })
+    res.status(500).json({ error: "We couldn't answer that, and it didn't use any tokens. Please try again." })
   }
 })
 
@@ -56,7 +59,7 @@ router.get('/usage', authenticateToken, async (req, res) => {
     res.json(stats)
   } catch (error) {
     console.error('Usage stats error:', error)
-    res.status(500).json({ error: error.message })
+    res.status(500).json({ error: 'Failed to fetch usage' })
   }
 })
 

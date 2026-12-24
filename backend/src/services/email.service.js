@@ -84,7 +84,7 @@ function generateEmailHTML(rawTitle, transcript, audioUrl, stopLink) {
         <a href="${stopLink}" style="color:#6b7280; text-decoration:none; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px;">Unsubscribe</a>
       </div>
     </div>
-    <div style="max-width:640px; margin:12px auto 0 auto; text-align:center; color:#6b7280; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px;">© 2025 SoundByte</div>
+    <div style="max-width:640px; margin:12px auto 0 auto; text-align:center; color:#6b7280; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px;">© ${new Date().getFullYear()} SoundByte</div>
   </div>
 </body>
 </html>`

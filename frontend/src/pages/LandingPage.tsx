@@ -421,7 +421,7 @@ export default function LandingPage() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex items-center gap-3">
               <SoundByteIcon size={24} animated={false} />
-              <span className="text-sm text-gray-600">© 2024 SoundByte. All rights reserved.</span>
+              <span className="text-sm text-gray-600">© {new Date().getFullYear()} SoundByte. All rights reserved.</span>
             </div>
             <div className="flex gap-6 text-sm text-gray-600">
               <a href="#" className="hover:text-gray-900 transition-colors relative group">

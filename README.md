@@ -157,6 +157,11 @@ Started December 2026. New files are added here.
 | `backend/src/services/emailPaymentFailed/emailPaymentFailed.test.js` | Tests what it says and that it tries again |
 | `backend/src/services/digestProblem/digestProblem.js` | Decides whether a digest is allowed on someone's plan |
 | `backend/src/services/digestProblem/digestProblem.test.js` | Tests each limit |
+| `backend/src/services/digestTextProblem/digestTextProblem.js` | Checks a digest's title and topic |
+| `backend/src/services/digestTextProblem/digestTextProblem.test.js` | Tests blank, too long and odd ones |
+| `backend/src/services/createNewsTool/createNewsTool.js` | Lets the chat look up news from today, this week or this month |
+| `backend/src/services/createNewsTool/createNewsTool.test.js` | Tests each period |
+| `backend/src/services/notBlank/notBlank.js` | Leaves empty chat replies out |
 | `backend/src/services/createAudioTool/createAudioTool.js` | Lets the chat make audio for one message, and only that one |
 | `backend/src/services/createAudioTool/createAudioTool.test.js` | Tests two people asking at once |
 | `backend/src/services/skipFailedEpisode/skipFailedEpisode.js` | Decides when to stop retrying a failed episode |

@@ -9,9 +9,9 @@ const router = express.Router()
 router.post('/:conversationId/messages', authenticateToken, async (req, res) => {
     try {
         const { conversationId } = req.params
-        const { content, role = 'user' } = req.body
+        const { content } = req.body
 
-        if (!content || content.trim() === '') {
+        if (typeof content !== 'string' || content.trim() === '') {
             return res.status(400).json({ error: 'Content is required' })
         }
 
@@ -32,7 +32,7 @@ router.post('/:conversationId/messages', authenticateToken, async (req, res) => 
             data: {
                 conversationId,
                 content: content.trim(),
-                role,
+                role: 'user', // never taken from the request, or people could write replies for the AI
                 metadata: {}
             }
         })

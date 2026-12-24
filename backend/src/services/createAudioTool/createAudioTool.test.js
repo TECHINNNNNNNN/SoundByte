@@ -26,3 +26,11 @@ test('makes no audio when the text is not a dialogue', async () => {
   assert.match(await audioTool.execute({ content: 'Just some text' }), /couldn't generate the audio/)
   assert.equal(called, false)
 })
+
+test('says it failed without showing the technical reason', async () => {
+  const audioTool = createAudioTool('message_a', async () => { throw new Error('S3 bucket secret-name denied') })
+  const reply = await audioTool.execute({ content: script('A') })
+
+  assert.match(reply, /couldn't generate the audio right now/)
+  assert.doesNotMatch(reply, /S3/)
+})

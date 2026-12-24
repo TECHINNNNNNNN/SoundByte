@@ -10,15 +10,15 @@ export function createAudioTool(messageId, saveAudio) {
       content: z.string().describe('The EXACT dialogue to convert to audio. Must be in Host:/Guest: format with alternating speakers.')
     }),
     execute: async ({ content }) => {
+      if (!content.includes('Host:') || !content.includes('Guest:')) {
+        return "Sorry, I couldn't generate the audio: it must be in Host:/Guest: dialogue format"
+      }
       try {
-        if (!content.includes('Host:') || !content.includes('Guest:')) {
-          throw new Error('Content must be in Host:/Guest: dialogue format')
-        }
         await saveAudio(messageId, content)
         return `I've created the audio podcast! You can listen to it now using the audio player below.`
       } catch (error) {
         console.error('❌ Audio generation failed:', error.message)
-        return `Sorry, I couldn't generate the audio: ${error.message}`
+        return "Sorry, I couldn't generate the audio right now. Please try again in a few minutes."
       }
     }
   })

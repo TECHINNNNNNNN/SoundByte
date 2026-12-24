@@ -64,7 +64,7 @@ async function makeAndSave(digestId, { onSchedule = false } = {}) {
 
   const period = digest.frequency === 'daily' ? 'day' : digest.frequency === 'weekly' ? 'week' : 'month'
   const prompt = `${digest.searchQuery}. Provide latest news and key developments from the past ${period}.`
-  const research = await researchNews(prompt, period, digest.audioLength)
+  const research = await researchNews(prompt, digest.audioLength)
   if (research.error) {
     throw new Error(`Research failed: ${research.error}`)
   }

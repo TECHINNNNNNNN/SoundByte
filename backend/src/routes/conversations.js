@@ -2,6 +2,7 @@ import express from 'express'
 import { prisma } from "../lib/db.js"
 import { authenticateToken } from "../middleware/auth.js"
 import { removeAudio } from "../services/s3.service.js"
+import { notBlank } from "../services/notBlank/notBlank.js"
 
 const router = express.Router()
 
@@ -18,6 +19,7 @@ router.get('/', authenticateToken, async (req, res) => {
             },
             include: {
                 messages: {
+                    where: notBlank,
                     take: 1,
                     orderBy: {
                         createdAt: 'desc'
@@ -38,7 +40,7 @@ router.post('/', authenticateToken, async (req, res) => {
     try {
         const { title } = req.body
 
-        if (!title || title.trim() === '') {
+        if (typeof title !== 'string' || title.trim() === '') {
             return res.status(400).json({ error: 'Title is required' })
         }
 
@@ -70,6 +72,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
             },
             include: {
                 messages: {
+                    where: notBlank,
                     orderBy: {
                         createdAt: 'asc'
                     }
