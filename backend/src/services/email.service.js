@@ -1,6 +1,7 @@
 import { Resend } from 'resend'
 import dotenv from 'dotenv'
 import { unsubscribeLink } from '../utils/unsubscribeLink/unsubscribeLink.js'
+import { escapeHtml } from '../utils/escapeHtml/escapeHtml.js'
 
 dotenv.config()
 
@@ -33,16 +34,17 @@ export async function sendDigestEmail(email, digest, audioUrl, idempotencyKey) {
     throw new Error(message)
   }
 
-  console.log(`📧 Email sent to ${email}: ${data?.id}`)
+  console.log(`📧 Email sent: ${data?.id}`)
   return data
 }
 
 /**
  * Generate beautiful HTML email
  */
-function generateEmailHTML(title, transcript, audioUrl, stopLink) {
+function generateEmailHTML(rawTitle, transcript, audioUrl, stopLink) {
+  const title = escapeHtml(rawTitle)
   // Extract first paragraph for preview
-  const preview = transcript.split('\n')[2]?.slice(0, 150) || ''
+  const preview = escapeHtml(transcript.split('\n')[2]?.slice(0, 150) || '')
 
   return `
 <!DOCTYPE html>
