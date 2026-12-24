@@ -1,0 +1,16 @@
+// Finishes a Google or GitHub login. If someone cancels or it goes wrong, they come back
+// to our login page with a reason, instead of a bare error page on the server.
+export function socialLogin(passport, provider, siteUrl) {
+  return (req, res, next) => {
+    passport.authenticate(provider, { session: false }, (error, user) => {
+      if (user && !error) {
+        req.user = user
+        return next()
+      }
+
+      if (error) console.error(`${provider} login failed:`, error)
+      const reason = !error ? 'canceled' : error.message === 'Email not found' ? 'no-email' : 'failed'
+      res.redirect(`${siteUrl}/auth/callback?error=${reason}`)
+    })(req, res, next)
+  }
+}

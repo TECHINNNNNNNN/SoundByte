@@ -163,6 +163,10 @@ Started December 2026. New files are added here.
 | `backend/src/services/createNewsTool/createNewsTool.test.js` | Tests each period |
 | `backend/src/utils/todayLine/todayLine.js` | Tells the chat what day it is |
 | `backend/src/utils/todayLine/todayLine.test.js` | Tests that, around midnight and New Year |
+| `backend/src/middleware/socialLogin/socialLogin.js` | Finishes a Google or GitHub login, or brings people back to the login page with a reason |
+| `backend/src/middleware/socialLogin/socialLogin.test.js` | Tests logging in, canceling and failing |
+| `frontend/src/utils/loginProblem/loginProblem.ts` | Words for a Google or GitHub login that didn't work |
+| `frontend/src/utils/loginProblem/loginProblem.test.js` | Tests those words |
 | `backend/src/services/notBlank/notBlank.js` | Leaves empty chat replies out |
 | `backend/src/services/createAudioTool/createAudioTool.js` | Lets the chat make audio for one message, and only that one |
 | `backend/src/services/createAudioTool/createAudioTool.test.js` | Tests two people asking at once |

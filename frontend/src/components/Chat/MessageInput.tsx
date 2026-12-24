@@ -1,5 +1,5 @@
 
-import { useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { Banana } from 'lucide-react';
 import { z } from 'zod'
 
@@ -17,7 +17,11 @@ const MessageInput = ({ onSendMessage, disabled = false, placeholder = "Type you
     const [message, setMessage] = useState('')
     const [error, setError] = useState<{ [key: string]: string }>({})
 
+    const box = useRef<HTMLTextAreaElement>(null)
+
     const handleSend = () => {
+        if (disabled) return
+        box.current?.focus()
         try {
             messageInputSchema.parse({ message })
             onSendMessage(message)
@@ -50,13 +54,16 @@ const MessageInput = ({ onSendMessage, disabled = false, placeholder = "Type you
             <div className="flex items-center justify-center relative space-x-2">
                 <div className="flex-1">
                     <textarea
+                        ref={box}
                         value={message}
-                        onChange={(e) => setMessage(e.target.value)}
+                        onChange={(e) => {
+                            setMessage(e.target.value)
+                            setError({})
+                        }}
                         onKeyDown={handleKeyPress}
                         placeholder={placeholder}
-                        disabled={disabled}
                         rows={3}
-                        className={`w-full shadow-md border border-gray-200 px-4 py-2 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-pink-500 disabled:bg-gray-100 disabled:cursor-not-allowed ${error.message ? 'border-red-500' : ''}`}
+                        className={`w-full shadow-md border border-gray-200 px-4 py-2 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-pink-500 ${error.message ? 'border-red-500' : ''}`}
                     />
                     {error.message && (
                         <p className="text-xs text-red-500 mt-1">{error.message}</p>

@@ -12,12 +12,13 @@ const Login = () => {
         password: "",
     });
 
-    const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(false);
 
     const { login } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
+    // A Google or GitHub login that didn't work brings its reason along
+    const [error, setError] = useState<string | null>(location.state?.problem ?? null);
 
     // The whole address, because the link in our emails carries its token after the #
     const from = location.state?.from || "/dashboard";

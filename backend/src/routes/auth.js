@@ -7,6 +7,7 @@ import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
 import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmails.js"
 import { limitEmails } from "../middleware/limitEmails/limitEmails.js"
 import { limitSignUps } from "../middleware/limitSignUps/limitSignUps.js"
+import { socialLogin } from "../middleware/socialLogin/socialLogin.js"
 import { createAccount } from "../services/createAccount/createAccount.js"
 import { cancelSessions } from "../services/cancelSessions/cancelSessions.js"
 import { sendResetEmail } from "../services/sendResetEmail/sendResetEmail.js"
@@ -25,6 +26,8 @@ import { tidyName } from "../utils/tidyName/tidyName.js"
 import passport from "passport"
 
 const router = express.Router()
+
+const SITE_URL = process.env.CLIENT_URL || 'http://localhost:5173'
 
 // Signing up sends a confirm email too, so both routes share one count
 const limitConfirmEmails = limitEmails()
@@ -387,7 +390,7 @@ router.delete('/me', authenticateToken, async (req, res) => {
 router.get('/google', passport.authenticate("google", { scope: ["profile", "email"] }))
 
 router.get('/google/callback',
-    passport.authenticate('google', { session: false }),
+    socialLogin(passport, 'google', SITE_URL),
     async (req, res) => {
         try {
             // Signing in may have just confirmed their email, so an episode may be waiting
@@ -419,9 +422,6 @@ router.get('/google/callback',
             })
 
             // Redirect with temporary auth code
-            const clientUrl = process.env.NODE_ENV === 'production' 
-                ? process.env.CLIENT_URL 
-                : (process.env.CLIENT_URL || 'http://localhost:5173');
             // Create temporary auth code
             const authCode = Buffer.from(`${req.user.id}:${Date.now()}:${Math.random()}`).toString('base64');
             
@@ -437,11 +437,11 @@ router.get('/google/callback',
             });
             
             console.log('OAuth: Created auth code for exchange');
-            res.redirect(`${clientUrl}/auth/callback?success=true&code=${encodeURIComponent(authCode)}`)
+            res.redirect(`${SITE_URL}/auth/callback?success=true&code=${encodeURIComponent(authCode)}`)
 
         } catch (error) {
             console.error("Error in Google login callback:", error)
-            res.status(500).json({ message: "Internal server error in Google login process" })
+            res.redirect(`${SITE_URL}/auth/callback?error=failed`)
         }
     }
 )
@@ -449,7 +449,7 @@ router.get('/google/callback',
 router.get('/github', passport.authenticate("github", { scope: ["user:email"] }))
 
 router.get('/github/callback',
-    passport.authenticate('github', { session: false }),
+    socialLogin(passport, 'github', SITE_URL),
     async (req, res) => {
         try {
             // Signing in may have just confirmed their email, so an episode may be waiting
@@ -481,9 +481,6 @@ router.get('/github/callback',
             })
 
             // Redirect with temporary auth code
-            const clientUrl = process.env.NODE_ENV === 'production' 
-                ? process.env.CLIENT_URL 
-                : (process.env.CLIENT_URL || 'http://localhost:5173');
             // Create temporary auth code
             const authCode = Buffer.from(`${req.user.id}:${Date.now()}:${Math.random()}`).toString('base64');
             
@@ -499,11 +496,11 @@ router.get('/github/callback',
             });
             
             console.log('OAuth: Created auth code for exchange');
-            res.redirect(`${clientUrl}/auth/callback?success=true&code=${encodeURIComponent(authCode)}`)
+            res.redirect(`${SITE_URL}/auth/callback?success=true&code=${encodeURIComponent(authCode)}`)
 
         } catch (error) {
             console.error("Error in Github login callback:", error)
-            res.status(500).json({ message: "Internal server error in Github login process" })
+            res.redirect(`${SITE_URL}/auth/callback?error=failed`)
         }
     }
 )

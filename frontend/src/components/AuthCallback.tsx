@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { tokenManager } from "../services/tokenManager";
 import api from "../services/api";
 import SoundByteLoader from "./SoundByteLoader";
+import { loginProblem } from "../utils/loginProblem/loginProblem";
 
 const AuthCallback = () => {
     const [searchParams] = useSearchParams();
@@ -17,8 +18,7 @@ const AuthCallback = () => {
             const error = searchParams.get("error");
 
             if (error) {
-                console.error('OAuth authentication failed:', error);
-                navigate('/login');
+                navigate('/login', { replace: true, state: { problem: loginProblem(error) } });
                 return;
             }
 
@@ -49,7 +49,7 @@ const AuthCallback = () => {
                                 navigate('/dashboard');
                             } catch (retryError) {
                                 console.error('Retry failed:', retryError);
-                                navigate('/login');
+                                navigate('/login', { replace: true, state: { problem: loginProblem('failed') } });
                             }
                         }, 1000);
                     }

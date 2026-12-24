@@ -50,5 +50,3 @@ uploads/
 # package-lock.json
 # yarn.lock
 
-# Clips made by scripts/tts-test.mjs
-scripts/*.wav
