@@ -27,7 +27,11 @@ async function makeDue() {
 // Call this whenever a digest is added or its next episode may have moved forward
 export const resetAlarm = episodeAlarm({ findNext, makeDue })
 
+const ONE_MINUTE = 60 * 1000
+
 export function startScheduler() {
   resetAlarm()
+  // In an update, the old server hands back its unfinished episodes after this one started
+  setTimeout(resetAlarm, ONE_MINUTE)
   console.log('📅 Scheduler started - waiting for the next episode')
 }

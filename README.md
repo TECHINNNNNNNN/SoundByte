@@ -268,6 +268,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/nextAfterPause/nextAfterPause.test.js` | Tests that missed episodes are skipped and it keeps its day and time |
 | `backend/src/services/workThrough/workThrough.js` | Works through a queue with several workers at once |
 | `backend/src/services/workThrough/workThrough.test.js` | Tests that every job is done once and never too many at a time |
+| `backend/src/services/episodeHandover/episodeHandover.js` | Hands unfinished episodes to the next server when an update stops this one |
+| `backend/src/services/episodeHandover/episodeHandover.test.js` | Tests stopping while an episode is being taken, made and emailed |
 | `backend/src/services/takeDueDigest/takeDueDigest.js` | Gives a worker the digest that has waited longest |
 | `backend/src/services/takeDueDigest/takeDueDigest.test.js` | Tests that order, and that nobody gets two at once |
 | `backend/src/services/newsAmount/newsAmount.js` | Decides how much news to ask for, by episode length |

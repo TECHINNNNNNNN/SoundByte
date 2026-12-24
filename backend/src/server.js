@@ -112,6 +112,7 @@ app.use((_req, res) => {
 })
 
 import { startScheduler } from './services/scheduler.service.js'
+import { handBackEpisodes } from './services/digest.service.js'
 
 // Start the server (and keep a reference to prevent accidental GC)
 const server = app.listen(PORT, '0.0.0.0', () => {
@@ -121,6 +122,13 @@ const server = app.listen(PORT, '0.0.0.0', () => {
     
     // Start the digest scheduler
     startScheduler()
+})
+
+// Sent when an update replaces this server. A crash never gets here.
+process.once('SIGTERM', async () => {
+    const count = await handBackEpisodes()
+    console.log(`Told to stop, handed back ${count} unfinished episodes`)
+    process.exit(0)
 })
 
 // Keep process alive

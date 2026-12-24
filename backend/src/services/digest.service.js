@@ -14,10 +14,14 @@ import { nextEpisodeAt } from './nextEpisodeAt/nextEpisodeAt.js'
 import { isLate } from './isLate/isLate.js'
 import { takeDueDigest } from './takeDueDigest/takeDueDigest.js'
 import { workThrough } from './workThrough/workThrough.js'
+import { episodeHandover } from './episodeHandover/episodeHandover.js'
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
 import { lastRunAt } from '../utils/lastRunAt/lastRunAt.js'
 
 export const inProgress = episodesInProgress()
+
+const handover = episodeHandover(prisma)
+export const handBackEpisodes = handover.stop
 
 // Makes an episode and emails it
 export async function generateDigest(digestId, options) {
@@ -38,7 +42,7 @@ export async function generateDigest(digestId, options) {
 }
 
 // basically: research -> format -> audio -> store
-async function makeAndSave(digestId, { onSchedule = false } = {}) {
+async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) {
   const digest = await prisma.digest.findUnique({
     where: { id: digestId },
     include: { user: true }
@@ -82,36 +86,40 @@ async function makeAndSave(digestId, { onSchedule = false } = {}) {
     { name: 'GUEST', voice: 'Puck' }
   ])
   
+  await beforeSaving?.()
   const filename = `digest-${digestId}-${Date.now()}`
   const audioBuffer = Buffer.from(audio.audioContent, 'base64')
   const uploadResult = await uploadAudio(audioBuffer, filename, audio.format)
   const audioUrl = uploadResult.url || uploadResult // Handle both object and string returns
   const [researchMs, scriptMs, voiceMs] = inProgress.stepDone(digestId)
 
-  const delivery = await prisma.digestDelivery.create({
-    data: {
-      digestId,
-      audioUrl: typeof audioUrl === 'string' ? audioUrl : audioUrl.url,
-      transcript: dialogue,
-      searchResults: research,
-      researchMs,
-      scriptMs,
-      voiceMs
-    }
-  }).catch(async error => {
+  // Both or neither, or a restart in between would make the same episode twice
+  const [delivery] = await prisma.$transaction([
+    prisma.digestDelivery.create({
+      data: {
+        digestId,
+        audioUrl: typeof audioUrl === 'string' ? audioUrl : audioUrl.url,
+        transcript: dialogue,
+        searchResults: research,
+        researchMs,
+        scriptMs,
+        voiceMs
+      }
+    }),
+    prisma.digest.update({
+      where: { id: digestId },
+      data: {
+        lastGeneratedAt: new Date(),
+        ...(isScheduledOne && { nextGenerationAt: nextEpisodeAt(digest, new Date()) })
+      }
+    })
+  ]).catch(async error => {
     // The digest was deleted meanwhile, and nothing else knows about this file
     await removeAudio([audioUrl])
     throw error
   })
 
-  await prisma.digest.update({
-    where: { id: digestId },
-    data: { 
-      lastGeneratedAt: new Date(),
-      ...(isScheduledOne && { nextGenerationAt: nextEpisodeAt(digest, new Date()) })
-    }
-  })
-  
+
   // Track token usage for this generation
   await stripeService.trackUsage(digest.userId, tokenCost);
   
@@ -129,9 +137,13 @@ export async function processPendingDigests() {
   const results = []
   const busyUsers = new Set()
 
-  async function makeEpisode({ digest, startedAt, retryAt }) {
+  async function makeEpisode(job) {
+    const { digest, startedAt, retryAt } = job
     try {
-      const { delivery, emailError } = await generateDigest(digest.id, { onSchedule: true })
+      const { delivery, emailError } = await generateDigest(digest.id, {
+        onSchedule: true,
+        beforeSaving: () => handover.startLastStep(job)
+      })
       results.push({ success: true, digestId: digest.id, deliveryId: delivery.id, emailError })
     } catch (error) {
       console.error(`Failed: ${digest.id}:`, error.message)
@@ -153,8 +165,8 @@ export async function processPendingDigests() {
   }
 
   await workThrough({
-    takeNext: () => takeDueDigest(prisma, busyUsers, inProgress.digestIds()),
-    work: makeEpisode,
+    takeNext: () => handover.take(() => takeDueDigest(prisma, busyUsers, inProgress.digestIds())),
+    work: job => handover.make(job, makeEpisode),
     limit: EPISODES_AT_ONCE
   })
   return results
