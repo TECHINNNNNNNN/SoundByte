@@ -57,14 +57,20 @@ const Digest = () => {
         );
     }
 
+    // The newest is on top, so count from the bottom. The first episode is Episode 1.
+    const episodeNumber = (id: string) => deliveries.length - deliveries.findIndex(delivery => delivery.id === id);
+
     const handleDelete = async (id: string) => {
+        if (!confirm(`Delete Episode ${episodeNumber(id)}? This can't be undone.`)) return;
+
         try {
             await digestService.deleteAudio(id);
             setDeliveries(prev => prev.filter(delivery => delivery.id !== id));
-            toast.success('Audio deleted successfully');
+            setSelectedTrack(playing => playing === id ? null : playing);
+            toast.success('Episode deleted');
         } catch (error) {
-            console.error('Failed to delete audio:', error);
-            toast.error('Failed to delete audio. Please try again.');
+            console.error('Failed to delete episode:', error);
+            toast.error('Failed to delete this episode. Please try again.');
         }
     }
 
@@ -143,14 +149,14 @@ const Digest = () => {
                         </div>
                     ) : (
                         <div className="space-y-3">
-                            {deliveries.map((delivery, index) => (
+                            {deliveries.map((delivery) => (
                                 <div
                                     key={delivery.id}
                                     className="group flex items-center gap-4 p-4 rounded-xl hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 transition-all duration-200"
                                 >
                                     {/* Track Number */}
                                     <div className="w-10 h-10 flex items-center justify-center text-gray-400 font-bold">
-                                        {String(index + 1).padStart(2, '0')}
+                                        {String(episodeNumber(delivery.id)).padStart(2, '0')}
                                     </div>
 
                                     {/* Play Button */}
@@ -175,7 +181,7 @@ const Digest = () => {
                                     {/* Track Info */}
                                     <div className="flex-1">
                                         <p className="font-semibold text-gray-900 group-hover:text-purple-600 transition-colors duration-200">
-                                            Episode {index + 1}
+                                            Episode {episodeNumber(delivery.id)}
                                         </p>
                                         <p className="text-sm text-gray-500">
                                             {new Date(delivery.createdAt).toLocaleDateString('en-US', {
@@ -212,7 +218,7 @@ const Digest = () => {
                                 <div>
                                     <p className="text-sm text-gray-600">Now Playing</p>
                                     <p className="font-semibold text-gray-900">
-                                        Episode {deliveries.findIndex(d => d.id === selectedTrack) + 1}
+                                        Episode {episodeNumber(selectedTrack)}
                                     </p>
                                 </div>
                                 <button
@@ -226,7 +232,7 @@ const Digest = () => {
                             </div>
                             <AudioPlayer
                                 src={deliveries.find(d => d.id === selectedTrack)?.audioUrl || ''}
-                                title={`Episode ${deliveries.findIndex(d => d.id === selectedTrack) + 1}`}
+                                title={`Episode ${episodeNumber(selectedTrack)}`}
                                 subtitle={new Date(deliveries.find(d => d.id === selectedTrack)?.createdAt || '').toLocaleDateString()}
                                 variant="full"
                                 autoPlay
