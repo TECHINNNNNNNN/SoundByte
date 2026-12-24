@@ -252,14 +252,8 @@ router.post('/confirm-email', authenticateToken, async (req, res) => {
 
 router.post('/refresh', async (req, res) => {
     try {
-        // Check for refresh token in cookie or Authorization header
-        let refreshToken = req.cookies.refreshToken
-        
-        // If no cookie, check Authorization header
-        if (!refreshToken) {
-            const authHeader = req.headers['authorization']
-            refreshToken = authHeader && authHeader.split(' ')[1]
-        }
+        // The one the site sends comes first. A cookie can be older, which would log people out.
+        const refreshToken = req.headers.authorization?.split(' ')[1] || req.cookies.refreshToken
 
         if (!refreshToken) {
             return res.status(401).json({ message: "Refresh token is required" })
