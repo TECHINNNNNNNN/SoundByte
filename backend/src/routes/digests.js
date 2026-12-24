@@ -18,10 +18,17 @@ import { nextRunAt } from '../utils/schedule.js';
 
 const router = express.Router();
 
-// The Stop button behind an email's unsubscribe link. No login, the link itself is the proof.
-router.post('/unsubscribe', async (req, res) => {
+// Some email apps open the address behind their Unsubscribe button instead of posting to it.
+// Only show our page then, because virus scanners open every link in an email too.
+router.get('/unsubscribe/:token', (req, res) => {
+  res.redirect(`${process.env.CLIENT_URL}/unsubscribe#${req.params.token}`);
+});
+
+// Our Stop button, and the Unsubscribe button of Gmail and others, which has the token in
+// the address. No login, the token itself is the proof.
+router.post(['/unsubscribe', '/unsubscribe/:token'], async (req, res) => {
   try {
-    const token = req.body?.token;
+    const token = req.params.token ?? req.body?.token;
     if (typeof token !== 'string' || !(await stopDigest(prisma, token))) {
       return res.status(400).json({ error: "This unsubscribe link doesn't work" });
     }

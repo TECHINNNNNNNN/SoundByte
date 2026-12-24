@@ -1,6 +1,7 @@
 import { Resend } from 'resend'
 import dotenv from 'dotenv'
 import { unsubscribeLink } from '../utils/unsubscribeLink/unsubscribeLink.js'
+import { unsubscribeHeaders } from '../utils/unsubscribeHeaders/unsubscribeHeaders.js'
 import { escapeHtml } from '../utils/escapeHtml/escapeHtml.js'
 
 dotenv.config()
@@ -19,7 +20,8 @@ export async function sendDigestEmail(email, digest, audioUrl, idempotencyKey) {
     from: process.env.RESEND_FROM,
     to: [email],
     subject: `🎙️ ${digest.title} - Your Audio Digest is Ready!`,
-    html
+    html,
+    headers: unsubscribeHeaders(digest.id)
   }, { idempotencyKey })
 
   if (error) {

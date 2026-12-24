@@ -58,7 +58,7 @@ The server asks the database once when the next episode is due and sets a timer 
 
 While an episode is being made, the dashboard shows which of the three steps it's on and about how long is left. The models don't report progress, so the time is an estimate: every episode saves how long its research, script and voices took, and the average of the last ten of the same length sets the clock. Until there is one, only the step is shown. A step that runs late holds the clock at its end, and the bar stops at 95% until the episode is really there. The page asks the server every five seconds, and only while something is being made. It knows when each digest is due, so an open page also asks at that moment, and the bar shows up without a reload. Generate Now is off meanwhile, and the server refuses a second episode of the same digest too. The list of episodes in progress lives in the server's memory, so running more than one server would mean moving it to the database.
 
-Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails.
+Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails. The emails also carry the headers for one-click unsubscribe (RFC 8058), so Gmail and others can show their own Unsubscribe button.
 
 ## Decisions worth explaining
 
@@ -205,6 +205,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/stopDigest/stopDigest.test.js` | Tests that it stops only that digest, and refuses fake links |
 | `backend/src/utils/unsubscribeLink/unsubscribeLink.js` | Makes that link |
 | `backend/src/utils/unsubscribeLink/unsubscribeLink.test.js` | Tests that it points at one digest and never expires |
+| `backend/src/utils/unsubscribeHeaders/unsubscribeHeaders.js` | Lets Gmail and others show their own Unsubscribe button |
+| `backend/src/utils/unsubscribeHeaders/unsubscribeHeaders.test.js` | Tests that the button points at one digest |
 | `backend/src/utils/unsubscribeSecret/unsubscribeSecret.js` | Makes the key that signs it |
 | `backend/src/utils/unsubscribeSecret/unsubscribeSecret.test.js` | Tests that it isn't the login key |
 | `frontend/src/components/Unsubscribe.tsx` | Page with the Stop button |
