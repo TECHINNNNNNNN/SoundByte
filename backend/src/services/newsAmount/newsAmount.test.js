@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { newsAmount } from './newsAmount.js'
 
 test('a short episode gets a short answer', () => {
-  assert.match(newsAmount(2), /under 500 words/)
+  assert.match(newsAmount(2), /200 to 400 words/)
 })
 
 test('longer episodes ask for more news', () => {

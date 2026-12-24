@@ -48,7 +48,7 @@ flowchart LR
     E --> F[Email<br/>Resend]
 ```
 
-1. **Research.** Gemini, grounded with Google Search, is asked for the news on your topic from the past day, week or month, matching how often the digest runs. Longer episodes ask for more news. The sources it used are saved with the episode.
+1. **Research.** Gemini, grounded with Google Search, is asked for the news on your topic from the past day, week or month, matching how often the digest runs. Longer episodes ask for more news. It first puts every event on a timeline as old, done or planned, so that planned events aren't reported as if they had happened. An answer without sources is never used. The sources are saved with the episode.
 2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to about 175 words per minute of audio. It goes story by story and may only say what the research says, so when there isn't much news the episode ends early.
 3. **Audio.** The script is split into speaker turns and sent to Gemini's text-to-speech model in one call, with a different voice for each speaker. It comes back as an MP3, about 1 MB per minute.
 4. **Storage.** The MP3 goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
@@ -165,6 +165,10 @@ Started December 2026. New files are added here.
 | `backend/src/services/createNewsTool/createNewsTool.test.js` | Tests each period |
 | `backend/src/utils/todayLine/todayLine.js` | Tells the chat what day it is |
 | `backend/src/utils/todayLine/todayLine.test.js` | Tests that, around midnight and New Year |
+| `backend/src/utils/nowLine/nowLine.js` | Tells the news step what day and time it is |
+| `backend/src/utils/nowLine/nowLine.test.js` | Tests that |
+| `backend/src/utils/newsAfterTimeline/newsAfterTimeline.js` | Cuts off the timeline that the news step writes first |
+| `backend/src/utils/newsAfterTimeline/newsAfterTimeline.test.js` | Tests that, also when there is no timeline |
 | `backend/src/middleware/socialLogin/socialLogin.js` | Finishes a Google or GitHub login, or brings people back to the login page with a reason |
 | `backend/src/middleware/socialLogin/socialLogin.test.js` | Tests logging in, canceling and failing |
 | `frontend/src/utils/loginProblem/loginProblem.ts` | Words for a Google or GitHub login that didn't work |
@@ -278,6 +282,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/takeDueDigest/takeDueDigest.test.js` | Tests that order, and that nobody gets two at once |
 | `backend/src/services/newsAmount/newsAmount.js` | Decides how much news to ask for, by episode length |
 | `backend/src/services/newsAmount/newsAmount.test.js` | Tests that |
+| `backend/src/services/newsWithSources/newsWithSources.js` | Asks for the news again when it comes without sources |
+| `backend/src/services/newsWithSources/newsWithSources.test.js` | Tests that, and that it gives up after three tries |
 | `backend/src/services/format.service.js` | Turns the research into a script for two hosts |
 | `backend/src/services/format.service.test.js` | Tests that the script is long enough, and that it fails when the model does, instead of making something up |
 | `backend/src/utils/audioFormat/audioFormat.js` | Tells whether an audio file is really an MP3 or a WAV |
