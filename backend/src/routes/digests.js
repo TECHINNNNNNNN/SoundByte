@@ -215,7 +215,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
     }
 
     // Recalculate next generation if frequency changed
-    if (updates.frequency) {
+    if (edited.frequency !== digest.frequency) {
       updates.nextGenerationAt = nextRunAt(edited);
     } else if (edited.isActive && !digest.isActive) {
       updates.nextGenerationAt = nextAfterPause(digest, new Date());
