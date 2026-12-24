@@ -84,8 +84,6 @@ if (process.env.NODE_ENV !== 'production') {
 // webhooks need raw body
 app.use("/api/webhooks", webhookRoutes)
 
-// Note: additional dynamic CORS rules removed for development simplicity
-
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 
