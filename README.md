@@ -161,6 +161,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/digestTextProblem/digestTextProblem.test.js` | Tests blank, too long and odd ones |
 | `backend/src/services/createNewsTool/createNewsTool.js` | Lets the chat look up news from today, this week or this month |
 | `backend/src/services/createNewsTool/createNewsTool.test.js` | Tests each period |
+| `backend/src/utils/todayLine/todayLine.js` | Tells the chat what day it is |
+| `backend/src/utils/todayLine/todayLine.test.js` | Tests that, around midnight and New Year |
 | `backend/src/services/notBlank/notBlank.js` | Leaves empty chat replies out |
 | `backend/src/services/createAudioTool/createAudioTool.js` | Lets the chat make audio for one message, and only that one |
 | `backend/src/services/createAudioTool/createAudioTool.test.js` | Tests two people asking at once |

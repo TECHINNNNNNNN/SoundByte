@@ -8,6 +8,7 @@ import * as multiSpeakerTTS from './multiSpeakerTTS.service.js'
 import * as s3Service from './s3.service.js'
 import { createAudioTool } from './createAudioTool/createAudioTool.js'
 import { createNewsTool } from './createNewsTool/createNewsTool.js'
+import { todayLine } from '../utils/todayLine/todayLine.js'
 import {
   ENHANCED_SYSTEM_PROMPT,
   CONVERSATION_STATE_PROMPT
@@ -88,7 +89,7 @@ export const processMessage = async (conversationId, userMessage, userId) => {
   // not streaming cuz tools
   const result = await generateText({
     model: openai(CHAT_MODEL),
-    system: ENHANCED_SYSTEM_PROMPT + CONVERSATION_STATE_PROMPT,
+    system: `${ENHANCED_SYSTEM_PROMPT}${CONVERSATION_STATE_PROMPT}\n\n${todayLine(new Date())}`,
     messages: [
       ...history.map(m => ({
         role: m.role,
