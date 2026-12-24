@@ -315,7 +315,7 @@ Started December 2026. New files are added here.
 
 ## Known gaps
 
-- Automated tests cover only the origin check, parts of the login, the digest limits, the unsubscribe link, the episode cost, failed episodes, the chat's audio tool and parts of the Stripe subscription code so far.
+- The automated tests check one small function each. The pages have none, and neither does the whole path from signing up to getting an episode by email.
 
 ## About
 
