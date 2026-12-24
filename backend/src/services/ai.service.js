@@ -35,13 +35,13 @@ const searchNewsTool = tool({
 const saveAudio = async (messageId, content) => {
   console.log(`🎵 Generating audio for message ${messageId}`)
 
-  const { audioContent } = await multiSpeakerTTS.generateMultiSpeakerAudio(content, [
+  const { audioContent, format } = await multiSpeakerTTS.generateMultiSpeakerAudio(content, [
     { name: 'Host', voice: 'Kore' },
     { name: 'Guest', voice: 'Puck' }
   ])
 
   const audioBuffer = Buffer.from(audioContent, 'base64')
-  const { url } = await s3Service.uploadAudio(audioBuffer, messageId, 'wav')
+  const { url } = await s3Service.uploadAudio(audioBuffer, messageId, format)
 
   await prisma.message.update({
     where: { id: messageId },

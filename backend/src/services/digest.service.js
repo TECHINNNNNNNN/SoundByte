@@ -85,7 +85,7 @@ async function makeAndSave(digestId, { onSchedule = false } = {}) {
   
   const filename = `digest-${digestId}-${Date.now()}`
   const audioBuffer = Buffer.from(audio.audioContent, 'base64')
-  const uploadResult = await uploadAudio(audioBuffer, filename, 'wav')
+  const uploadResult = await uploadAudio(audioBuffer, filename, audio.format)
   const audioUrl = uploadResult.url || uploadResult // Handle both object and string returns
   const [researchMs, scriptMs, voiceMs] = inProgress.stepDone(digestId)
 

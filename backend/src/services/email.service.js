@@ -70,7 +70,7 @@ function generateEmailHTML(rawTitle, transcript, audioUrl, stopLink) {
         <div style="background:#0b0d12; border:1px solid #1b1e27; border-radius:12px; padding:14px;">
           <p style="margin:0 0 8px 0; color:#9ca3af; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px;">Inline playback (supported in Apple Mail/iOS). Others will download or open the audio.</p>
           <audio controls style="width:100%; outline:none; height:36px;">
-            <source src="${audioUrl}" type="audio/wav">
+            <source src="${audioUrl}">
             <a href="${audioUrl}" style="color:#a78bfa;">Listen</a>
           </audio>
         </div>

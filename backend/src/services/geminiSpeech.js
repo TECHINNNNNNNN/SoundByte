@@ -48,7 +48,7 @@ function findAudio(node) {
 /**
  * @param text     dialogue with speaker labels
  * @param speakers [{ name: 'HOST', voice: 'Kore' }, { name: 'GUEST', voice: 'Puck' }]
- * @returns WAV file as a Buffer (24 kHz, mono, 16-bit)
+ * @returns MP3 file as a Buffer. Google always makes it mono at 128 kbit/s, about 1 MB a minute.
  */
 export async function synthesizeDialogue(text, speakers, options = {}) {
   const apiKey = options.apiKey || process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY
@@ -73,7 +73,7 @@ export async function synthesizeDialogue(text, speakers, options = {}) {
           annotations: [{ type: 'speech_metadata', speaker: turn.speaker }]
         }))
       }],
-      response_format: { type: 'audio' },
+      response_format: { type: 'audio', mime_type: 'audio/mp3' },
       generation_config: {
         speech_config: {
           speakers: speakers.map(s => ({ speaker: s.name, voice: s.voice }))
