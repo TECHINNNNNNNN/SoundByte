@@ -1,6 +1,5 @@
 import { useAuth } from '../context/AuthContext'
-import { Link, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import SoundByteIcon from '../components/SoundByteIcon'
 import GradientMesh from '../components/GradientMesh'
 import EditName from '../components/EditName'
@@ -13,7 +12,6 @@ import SoundByteLoader from '../components/SoundByteLoader'
 
 const Profile = () => {
   const { user } = useAuth()
-  const location = useLocation()
   const {
     isLoading,
     hasSubscription,
@@ -27,16 +25,6 @@ const Profile = () => {
     periodEnd,
     refetch
   } = useSubscription()
-
-  // Refresh subscription data when returning from payment
-  useEffect(() => {
-    // Check if we're coming back from a successful payment
-    const params = new URLSearchParams(location.search)
-    if (params.get('payment') === 'success' || params.get('session_id')) {
-      // Wait a moment for webhooks to process, then refresh
-      refetch()
-    }
-  }, [location])
 
   const handleUpgrade = async () => {
     try {

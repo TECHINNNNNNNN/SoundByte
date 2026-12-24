@@ -268,6 +268,7 @@ Started December 2026. New files are added here.
 | `backend/prisma/migrations/20261223070000_add_preferred_day/migration.sql` | Adds the day of the month for monthly digests |
 | `backend/prisma/migrations/20261223080000_add_step_times/migration.sql` | Adds how long each step of an episode took |
 | `backend/prisma/migrations/20261223090000_add_role/migration.sql` | Adds a role to each account, which is `user` unless changed by hand |
+| `backend/prisma/migrations/20261224050000_add_period_start/migration.sql` | Adds the date a Pro billing period starts |
 | `backend/src/services/episodesInProgress/episodesInProgress.js` | Remembers which episodes are being made and how far they are |
 | `backend/src/services/episodesInProgress/episodesInProgress.test.js` | Tests the steps, and that a second one is refused |
 | `backend/src/services/usualStepTimes/usualStepTimes.js` | Averages how long each step took lately |
@@ -279,6 +280,8 @@ Started December 2026. New files are added here.
 | `frontend/src/components/EpisodeProgress.tsx` | The step, bar and time left on a digest's card |
 | `frontend/src/utils/timeToLook/timeToLook.ts` | Decides when an open dashboard asks the server for news |
 | `frontend/src/utils/timeToLook/timeToLook.test.js` | Tests that it asks when an episode is due and is quiet otherwise |
+| `frontend/src/utils/waitForPro/waitForPro.ts` | Waits after a payment until Pro is on, for up to 30 seconds |
+| `frontend/src/utils/waitForPro/waitForPro.test.js` | Tests that wait, also when a request fails or they leave the page |
 
 ## Known gaps
 
