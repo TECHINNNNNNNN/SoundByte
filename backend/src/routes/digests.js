@@ -3,6 +3,7 @@ import { authenticateToken } from '../middleware/auth.js';
 import { prisma } from '../lib/db.js';
 import * as stripeService from '../services/stripe.js';
 import { digestProblem } from '../services/digestProblem/digestProblem.js';
+import { paymentFailed } from '../services/paymentFailed/paymentFailed.js';
 import { firstEpisode } from '../services/firstEpisode/firstEpisode.js';
 import { nextAfterPause } from '../services/nextAfterPause/nextAfterPause.js';
 import { stopDigest } from '../services/stopDigest/stopDigest.js';
@@ -127,7 +128,7 @@ router.post('/', authenticateToken, async (req, res) => {
 
     const problem = digestProblem(
       { frequency, audioLength, isActive: true },
-      { isPro, otherActive }
+      { isPro, otherActive, paymentFailed: await paymentFailed(prisma, req.user.id) }
     );
     if (problem) {
       const { status, ...body } = problem;
@@ -197,7 +198,9 @@ router.put('/:id', authenticateToken, async (req, res) => {
         where: { userId: req.user.id, isActive: true, id: { not: digest.id } }
       });
 
-      const problem = digestProblem(edited, { isPro, otherActive });
+      const problem = digestProblem(edited, {
+        isPro, otherActive, paymentFailed: await paymentFailed(prisma, req.user.id)
+      });
       if (problem) {
         const { status, ...body } = problem;
         return res.status(status).json(body);
@@ -255,7 +258,7 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
     
     if (remainingTokens < estimatedCost) {
       return res.status(403).json({ 
-        error: `Not enough tokens. Need ${estimatedCost}, have ${remainingTokens}. Upgrade to Pro for more tokens!`,
+        error: `This episode needs ${estimatedCost} tokens and you have ${remainingTokens} left. ${await stripeService.tokenHint(req.user.id)}`,
         tokensNeeded: estimatedCost,
         tokensAvailable: remainingTokens,
         upgradeRequired: !(await stripeService.hasPro(req.user.id))

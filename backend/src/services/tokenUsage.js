@@ -7,40 +7,26 @@ export function estimateTokens(text) {
 
 /**
  * Check if user has tokens available before making AI call
- * 
- * Supports both free and pro tiers:
- * - Free tier: 10K tokens per 30-day period
- * - Pro tier: 500K tokens per 30-day period
- * 
+ *
  * @param userId - The user's database ID
  * @param estimatedTokens - Estimated tokens needed for the operation
- * @returns Object with allowed status, remaining tokens, and optional message
+ * @returns Object with allowed status, remaining tokens, and a message if it's not allowed
  */
 export async function checkTokensAvailable(userId, estimatedTokens = 0) {
-  // Get remaining tokens (works for both free and pro users)
   const remainingTokens = await stripeService.getRemainingTokens(userId);
 
-  // Check if user has any tokens left
-  if (remainingTokens <= 0) {
-    return {
-      allowed: false,
-      remainingTokens: 0,
-      message: 'Token limit reached. Your limit will reset in your next billing cycle. Upgrade to Pro for more tokens!'
-    };
+  if (remainingTokens > 0 && estimatedTokens <= remainingTokens) {
+    return { allowed: true, remainingTokens };
   }
 
-  // Check if estimated usage exceeds available tokens
-  if (estimatedTokens > remainingTokens) {
-    return {
-      allowed: false,
-      remainingTokens,
-      message: `Not enough tokens. You have ${remainingTokens} tokens remaining. Need ${estimatedTokens} tokens.`
-    };
-  }
+  const problem = remainingTokens > 0
+    ? `This message needs ${estimatedTokens} tokens and you have ${remainingTokens} left.`
+    : "You're out of tokens.";
 
   return {
-    allowed: true,
-    remainingTokens
+    allowed: false,
+    remainingTokens,
+    message: `${problem} ${await stripeService.tokenHint(userId)}`
   };
 }
 

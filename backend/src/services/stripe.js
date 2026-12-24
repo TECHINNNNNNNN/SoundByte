@@ -13,6 +13,8 @@ import { lowerLimit } from './lowerLimit/lowerLimit.js';
 import { planJustEnded } from './planJustEnded/planJustEnded.js';
 import { currentPlan } from './currentPlan/currentPlan.js';
 import { findPlanOwner } from './findPlanOwner/findPlanOwner.js';
+import { moreTokens } from './moreTokens/moreTokens.js';
+import { paymentFailed } from './paymentFailed/paymentFailed.js';
 import { emailPaymentFailed } from './emailPaymentFailed/emailPaymentFailed.js';
 import { resend } from './email.service.js';
 
@@ -473,6 +475,16 @@ export async function getRemainingTokens(userId) {
   const used = usage.tokens + usage.allocatedTokens;
   
   return Math.max(0, available - used);
+}
+
+// For the messages that say there aren't enough tokens
+export async function tokenHint(userId) {
+  const { periodEnd } = await getCurrentBillingPeriod(userId);
+  return moreTokens({
+    hasPro: await hasPro(userId),
+    paymentFailed: await paymentFailed(prisma, userId),
+    periodEnd
+  }, new Date());
 }
 
 /**
