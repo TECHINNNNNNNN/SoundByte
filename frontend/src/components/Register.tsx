@@ -96,6 +96,7 @@ const Register = () => {
                                     name="name"
                                     type="text"
                                     required
+                                    maxLength={50}
                                     className="block w-full pl-10 pr-3 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all duration-200 bg-white/50 backdrop-blur-sm"
                                     placeholder="John Doe"
                                     value={formData.name}

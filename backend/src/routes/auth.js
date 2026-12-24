@@ -21,6 +21,7 @@ import { stripe } from "../services/stripe.js"
 import { resend } from "../services/email.service.js"
 import { resetAlarm } from "../services/scheduler.service.js"
 import { verifyToken } from "../utils/jwt.js"
+import { tidyName } from "../utils/tidyName/tidyName.js"
 import passport from "passport"
 
 const router = express.Router()
@@ -30,10 +31,15 @@ const limitConfirmEmails = limitEmails()
 
 router.post('/register', limitSignUps(), limitConfirmEmails, async (req, res) => {
     try {
-        const { name, email, password } = req.body
+        const { email, password } = req.body
 
-        if (!name || !email || !password) {
+        if (!req.body.name || [email, password].some(field => !field || typeof field !== 'string')) {
             return res.status(400).json({ message: "All fields are required" })
+        }
+
+        const name = tidyName(req.body.name)
+        if (!name) {
+            return res.status(400).json({ message: "Your name needs 1 to 50 characters." })
         }
 
         if (password.length < 8) {
@@ -48,7 +54,7 @@ router.post('/register', limitSignUps(), limitConfirmEmails, async (req, res) =>
             return res.status(400).json({ message: "User already exists" })
         }
 
-        const user = await createAccount(prisma, req.body)
+        const user = await createAccount(prisma, { name, email, password })
 
         const { accessToken, refreshToken } = generateToken(user.id)
 

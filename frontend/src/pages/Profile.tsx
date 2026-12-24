@@ -9,6 +9,7 @@ import type { AxiosError } from '../services/api'
 import { createCheckoutSession, createPortalSession } from '../services/stripe'
 import toast from 'react-hot-toast'
 import SoundByteLoader from '../components/SoundByteLoader'
+import { initial } from '../utils/initial/initial'
 
 const Profile = () => {
   const { user } = useAuth()
@@ -83,7 +84,7 @@ const Profile = () => {
 
             <div className="flex items-center mb-6">
               <div className="w-20 h-20 shrink-0 bg-blue-500 rounded-full flex items-center justify-center text-white text-2xl font-bold">
-                {user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase()}
+                {initial(user?.name || user?.email || '')}
               </div>
               <div className="ml-4 min-w-0 break-words">
                 <h3 className="text-xl font-semibold">{user?.name || 'User'}</h3>
