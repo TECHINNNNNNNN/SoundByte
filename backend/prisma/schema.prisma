@@ -1,11 +1,3 @@
-// This is your updated Prisma schema file
-// Location: backend/prisma/schema.prisma
-// 
-// INSTRUCTIONS:
-// 1. Replace the entire content of backend/prisma/schema.prisma with this
-// 2. Run: cd backend && npx prisma migrate dev --name add-conversations
-// 3. Run: npx prisma generate
-
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"

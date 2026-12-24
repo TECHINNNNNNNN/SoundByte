@@ -92,38 +92,3 @@ export async function generateMultiSpeakerAudio(text, speakers = null) {
         format: 'wav'
     }
 }
-
-export async function generateSingleSpeakerAudio(text, voice = 'Kore') {
-    console.log('🎤 Single speaker TTS:', voice)
-    console.log('📝 Text length:', text.length, 'chars')
-    
-    const response = await getAI().models.generateContent({
-        model: 'gemini-2.5-flash-preview-tts',
-        contents: [{ parts: [{ text }] }],
-        config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-                voiceConfig: {
-                    prebuiltVoiceConfig: { voiceName: voice }
-                }
-            }
-        }
-    })
-
-    const data = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data
-    if (!data) throw new Error('No audio generated')
-    
-    // Convert base64 to PCM buffer
-    const pcmBuffer = Buffer.from(data, 'base64')
-    console.log('🔊 PCM data size:', (pcmBuffer.length / 1024).toFixed(2), 'KB')
-    
-    // Convert PCM to proper WAV format
-    const wavBuffer = await pcmToWav(pcmBuffer)
-    console.log('✅ WAV file generated:', (wavBuffer.length / 1024).toFixed(2), 'KB')
-    
-    return {
-        audioContent: wavBuffer.toString('base64'),
-        buffer: wavBuffer,
-        format: 'wav'
-    }
-}

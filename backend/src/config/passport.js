@@ -157,24 +157,3 @@ passport.use(new GithubStrategy({
     }
 }
 ))
-
-
-passport.serializeUser((user, done) => {
-    done(null, user.id);
-})
-
-passport.deserializeUser(async (id, done) => {
-    try {
-        const user = await prisma.user.findUnique({
-            where: {
-                id: id
-            }
-        })
-
-        done(null, user);
-    } catch (error) {
-        console.error("Error in deserializing user:", error)
-        done(error, null)
-    }
-})
-

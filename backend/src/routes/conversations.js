@@ -92,44 +92,6 @@ router.get('/:id', authenticateToken, async (req, res) => {
 })
 
 
-// Update a conversation title
-router.patch('/:id', authenticateToken, async (req, res) => {
-    try {
-        const { id } = req.params
-        const { title } = req.body
-
-        if (!title || title.trim() === '') {
-            return res.status(400).json({ error: 'To update title is required' })
-        }
-
-        // check if conversation belongs to user
-        const existing = await prisma.conversation.findFirst({
-            where: {
-                id,
-                userId: req.user.id
-            }
-        })
-
-        if (!existing) {
-            return res.status(404).json({ error: 'Conversation not found for this user and id' })
-        }
-
-        const updatedConversation = await prisma.conversation.update({
-            where: {
-                id,
-            },
-            data: {
-                title: title.trim()
-            }
-        })
-
-        res.json(updatedConversation)
-    } catch (error) {
-        console.error('Error updating conversation title:', error)
-        res.status(500).json({ error: 'Failed to update conversation title' })
-    }
-})
-
 // Delete a conversation
 router.delete('/:id', authenticateToken, async (req, res) => {
     try {

@@ -1,7 +1,6 @@
 import express from 'express'
 import { prisma } from "../lib/db.js"
 import { authenticateToken } from "../middleware/auth.js"
-import { removeAudio } from "../services/s3.service.js"
 
 const router = express.Router()
 
@@ -47,95 +46,6 @@ router.post('/:conversationId/messages', authenticateToken, async (req, res) => 
     } catch (error) {
         console.error('Error creating message:', error)
         res.status(500).json({ error: 'Failed to create message' })
-    }
-})
-
-// Get messages for a conversation (with pagination)
-router.get('/:conversationId/messages', authenticateToken, async (req, res) => {
-    try {
-        const { conversationId } = req.params
-        const { limit = 50, cursor } = req.query
-
-
-        // verify conversation belongs to user
-        const conversation = await prisma.conversation.findFirst({
-            where: {
-                id: conversationId,
-                userId: req.user.id
-            }
-        })
-
-        if (!conversation) {
-            return res.status(404).json({ error: 'Conversation not found of this user and id' })
-        }
-
-        // Build the query
-        const queryOptions = {
-            where: { conversationId },
-            orderBy: { createdAt: 'desc' },
-            take: parseInt(limit)
-        }
-
-        // Add cursor for pagination if provided
-        if (cursor) {
-            queryOptions.cursor = { id: cursor },
-                queryOptions.skip = 1
-        }
-
-        const messages = await prisma.message.findMany(queryOptions)
-
-        // Reverse to get chronological order
-        messages.reverse()
-
-        res.json({
-            messages,
-            hasMore: messages.length === parseInt(limit),
-            nextCursor: messages.length > 0 ? messages[0].id : null
-        })
-    } catch (error) {
-        console.error('Error fetching messages:', error)
-        res.status(500).json({ error: 'Failed to fetch messages' })
-    }
-})
-
-// Delete a message
-router.delete('/:conversationId/messages/:messageId', authenticateToken, async (req, res) => {
-    try {
-        const { conversationId, messageId } = req.params
-
-        // Verify conversation belongs to user
-        const conversation = await prisma.conversation.findFirst({
-            where: {
-                id: conversationId,
-                userId: req.user.id
-            }
-        })
-
-        if (!conversation) {
-            return res.status(404).json({ error: 'Conversation not found' })
-        }
-
-        // Verify message exists in this conversation
-        const existingMessage = await prisma.message.findFirst({
-            where: {
-                id: messageId,
-                conversationId
-            }
-        })
-
-        if (!existingMessage) {
-            return res.status(404).json({ error: 'Message not found' })
-        }
-
-        if (existingMessage.audioUrl) await removeAudio([existingMessage.audioUrl])
-        await prisma.message.delete({
-            where: { id: messageId }
-        })
-
-        res.status(204).send()
-    } catch (error) {
-        console.error('Error deleting message:', error)
-        res.status(500).json({ error: 'Failed to delete message' })
     }
 })
 

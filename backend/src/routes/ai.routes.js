@@ -53,14 +53,4 @@ router.post('/message', authenticateToken, async (req, res) => {
   }
 })
 
-router.get('/usage', authenticateToken, async (req, res) => {
-  try {
-    const stats = await tokenUsage.getUsageStats(req.user.id)
-    res.json(stats)
-  } catch (error) {
-    console.error('Usage stats error:', error)
-    res.status(500).json({ error: 'Failed to fetch usage' })
-  }
-})
-
 export default router

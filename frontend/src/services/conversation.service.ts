@@ -54,17 +54,6 @@ class ConversationService {
     }
   }
 
-  // Update conversation title
-  async updateConversation(id: string, title: string): Promise<Conversation> {
-    try {
-      const response = await api.patch<Conversation>(`/conversations/${id}`, { title })
-      return response.data
-    } catch (error) {
-      console.error('Error updating conversation:', error)
-      throw error
-    }
-  }
-
   // Delete a conversation
   async deleteConversation(id: string): Promise<void> {
     try {
@@ -89,27 +78,6 @@ class ConversationService {
       return response.data
     } catch (error) {
       console.error('Error adding message:', error)
-      throw error
-    }
-  }
-
-  // Get messages for a conversation (with pagination)
-  async getMessages(
-    conversationId: string,
-    limit = 50,
-    cursor?: string
-  ): Promise<{ messages: Message[]; hasMore: boolean; nextCursor: string | null }> {
-    try {
-      const params: any = { limit }
-      if (cursor) params.cursor = cursor
-
-      const response = await api.get<{ messages: Message[]; hasMore: boolean; nextCursor: string | null }>(
-        `/conversations/${conversationId}/messages`,
-        { params }
-      )
-      return response.data
-    } catch (error) {
-      console.error('Error fetching messages:', error)
       throw error
     }
   }

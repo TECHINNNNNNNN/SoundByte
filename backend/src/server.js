@@ -1,7 +1,6 @@
 import express from "express"
 import cors from "cors"
 import dotenv from "dotenv"
-import session from "express-session"
 import passport from "passport"
 import rateLimit from "express-rate-limit"
 import authRoutes from "./routes/auth.js"
@@ -92,21 +91,6 @@ app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 
 app.use(cookieParser())
-
-// Session middleware
-if (process.env.SESSION_SECRET) {
-    app.use(session({
-        secret: process.env.SESSION_SECRET,
-        resave: false,
-        saveUninitialized: false,
-        cookie: {
-            secure: process.env.NODE_ENV === "production",
-            maxAge: 7 * 24 * 60 * 60 * 1000,
-        }
-    }))
-} else {
-    console.warn('⚠️  SESSION_SECRET not set - session middleware disabled')
-}
 
 app.use(passport.initialize())
 

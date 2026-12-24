@@ -31,12 +31,3 @@ export function startScheduler() {
   resetAlarm()
   console.log('📅 Scheduler started - waiting for the next episode')
 }
-
-/**
- * Manually trigger digest processing (for testing)
- */
-export async function triggerDigests() {
-  console.log('🚀 Manually triggering digest processing...')
-  const results = await processPendingDigests()
-  return results
-}
