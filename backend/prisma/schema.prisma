@@ -185,6 +185,7 @@ model Subscription {
   stripeSubscriptionId String   @unique
   stripePriceId        String
   status               String // active, canceled, past_due, trialing
+  currentPeriodStart   DateTime? // Empty for plans saved before December 2026
   currentPeriodEnd     DateTime
   cancelAtPeriodEnd    Boolean  @default(false)
   createdAt            DateTime @default(now())

@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { prisma } from '../lib/db.js';
+import { getPeriodStart } from './getPeriodStart/getPeriodStart.js';
 import { getPeriodEnd } from './getPeriodEnd/getPeriodEnd.js';
 import { isLateMessage } from './isLateMessage/isLateMessage.js';
 import { digestsThatFit } from './digestsThatFit/digestsThatFit.js';
@@ -97,16 +98,12 @@ export async function getCurrentBillingPeriod(userId) {
   // Check if user has active Stripe subscription
   const subscription = await prisma.subscription.findUnique({
     where: { userId },
-    select: { status: true, currentPeriodEnd: true }
+    select: { status: true, currentPeriodStart: true, currentPeriodEnd: true }
   });
 
   // Pro user: Use Stripe's exact billing cycle
-  if (subscription?.status === 'active' && subscription.currentPeriodEnd) {
-    const periodEnd = new Date(subscription.currentPeriodEnd);
-    const periodStart = new Date(periodEnd);
-    periodStart.setDate(periodStart.getDate() - 30); // Exactly 30 days back
-    
-    return { periodStart, periodEnd };
+  if (subscription?.status === 'active' && subscription.currentPeriodStart) {
+    return { periodStart: subscription.currentPeriodStart, periodEnd: subscription.currentPeriodEnd };
   }
 
   // Free user: Check for existing usage period
@@ -328,6 +325,7 @@ export async function handleSubscriptionUpdate(message) {
     stripeSubscriptionId: subscription.id,
     stripePriceId: subscription.items.data[0].price.id,
     status: subscription.status,
+    currentPeriodStart: getPeriodStart(subscription),
     currentPeriodEnd: getPeriodEnd(subscription),
     cancelAtPeriodEnd: subscription.cancel_at_period_end || false,
   };

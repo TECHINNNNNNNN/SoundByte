@@ -68,7 +68,7 @@ I first deployed the API on Vercel and it couldn't handle the long-running audio
 
 ### A token budget per user
 
-Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest is only accepted if a full month of it fits the plan (a daily 2-minute digest needs 150,000 tokens). Tokens are then set aside for every episode it still has to make before the budget refills, so chatting can't use them up. That amount isn't stored. It's counted from the digest's own schedule each time it's needed, so it stays right when someone pauses, edits or deletes a digest halfway through the month. Extra episodes made with Generate Now come out of what's left. Usage is stored per 30-day billing period, and Pro is a Stripe subscription. An account with the `admin` role gets what Pro gets without paying. Nothing on the site or in the API can set that role. It's only changed by hand in the database, and the bigger budget starts with the next refill.
+Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest is only accepted if a full month of it fits the plan (a daily 2-minute digest needs 150,000 tokens). Tokens are then set aside for every episode it still has to make before the budget refills, so chatting can't use them up. That amount isn't stored. It's counted from the digest's own schedule each time it's needed, so it stays right when someone pauses, edits or deletes a digest halfway through the month. Extra episodes made with Generate Now come out of what's left. Usage is stored per billing period: 30 days on the free plan, and the month Stripe bills for on Pro. An account with the `admin` role gets what Pro gets without paying. Nothing on the site or in the API can set that role. It's only changed by hand in the database, and the bigger budget starts with the next refill.
 
 ### Stripe webhooks, processed once
 
@@ -133,6 +133,8 @@ Started December 2026. New files are added here.
 |---|---|
 | `backend/src/utils/isAllowedOrigin/isAllowedOrigin.js` | Decides whether a request came from our own site |
 | `backend/src/utils/isAllowedOrigin/isAllowedOrigin.test.js` | Tests that decision |
+| `backend/src/services/getPeriodStart/getPeriodStart.js` | Reads when a Stripe subscription's paid period starts |
+| `backend/src/services/getPeriodStart/getPeriodStart.test.js` | Tests that date |
 | `backend/src/services/getPeriodEnd/getPeriodEnd.js` | Reads when a Stripe subscription's paid period ends |
 | `backend/src/services/getPeriodEnd/getPeriodEnd.test.js` | Tests that date |
 | `backend/src/services/isLateMessage/isLateMessage.js` | Spots Stripe messages that arrive out of order |
