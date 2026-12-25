@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { prisma } from '../lib/db.js';
 import { getPeriodStart } from './getPeriodStart/getPeriodStart.js';
 import { getPeriodEnd } from './getPeriodEnd/getPeriodEnd.js';
+import { billingPeriod } from './billingPeriod/billingPeriod.js';
 import { isLateMessage } from './isLateMessage/isLateMessage.js';
 import { digestsThatFit } from './digestsThatFit/digestsThatFit.js';
 import { episodesLeft } from './episodesLeft/episodesLeft.js';
@@ -86,55 +87,10 @@ export async function noRoomFor(userId, digest, before) {
   };
 }
 
-/**
- * Get current billing period for a user (30-day cycles)
- * 
- * Pro users: Based on Stripe subscription billing cycle
- * Free users: Based on first usage date (30-day rolling periods)
- * 
- * @param userId - The user's database ID
- * @returns Object with periodStart and periodEnd dates
- */
-export async function getCurrentBillingPeriod(userId) {
-  // Check if user has active Stripe subscription
-  const subscription = await prisma.subscription.findUnique({
-    where: { userId },
-    select: { status: true, currentPeriodStart: true, currentPeriodEnd: true }
-  });
-
-  // Pro user: Use Stripe's exact billing cycle
-  if (subscription?.status === 'active' && subscription.currentPeriodStart) {
-    return { periodStart: subscription.currentPeriodStart, periodEnd: subscription.currentPeriodEnd };
-  }
-
-  // Free user: Check for existing usage period
-  const existingUsage = await prisma.usage.findFirst({
-    where: { 
-      userId,
-      periodEnd: { gt: new Date() } // Find current active period
-    },
-    orderBy: { periodEnd: 'desc' }
-  });
-
-  if (existingUsage) {
-    return {
-      periodStart: existingUsage.periodStart,
-      periodEnd: existingUsage.periodEnd
-    };
-  }
-
-  // No existing period: Create new 30-day period starting now
-  const periodStart = new Date();
-  const periodEnd = new Date(periodStart);
-  periodEnd.setDate(periodEnd.getDate() + 30); // Exactly 30 days forward
-
-  return { periodStart, periodEnd };
-}
-
 // This month's row. A new month isn't saved until something is spent, so until then this
 // returns what it starts with.
 async function getMonth(userId) {
-  const { periodStart, periodEnd } = await getCurrentBillingPeriod(userId);
+  const { periodStart, periodEnd } = await billingPeriod(prisma, userId, new Date());
 
   const saved = await prisma.usage.findUnique({
     where: { userId_periodStart: { userId, periodStart } }
@@ -420,13 +376,6 @@ export async function hasActiveSubscription(userId) {
     select: { status: true, currentPeriodEnd: true }
   });
 
-  console.log('Database subscription check:', {
-    userId,
-    subscription,
-    isActive: subscription?.status === 'active',
-    isCurrent: subscription?.currentPeriodEnd ? subscription.currentPeriodEnd > new Date() : false
-  });
-
   return subscription?.status === 'active' && subscription.currentPeriodEnd > new Date();
 }
 
@@ -478,7 +427,7 @@ export async function getRemainingTokens(userId) {
 
 // For the messages that say there aren't enough tokens
 export async function tokenHint(userId) {
-  const { periodEnd } = await getCurrentBillingPeriod(userId);
+  const { periodEnd } = await billingPeriod(prisma, userId, new Date());
   return moreTokens({
     hasPro: await hasPro(userId),
     paymentFailed: await paymentFailed(prisma, userId),
