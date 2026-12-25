@@ -11,7 +11,7 @@ import { usualStepTimes } from './usualStepTimes/usualStepTimes.js'
 import * as stripeService from './stripe.js';
 import { getUsageStats } from './tokenUsage.js'
 import { canAffordEpisode } from './canAffordEpisode/canAffordEpisode.js'
-import { nextEpisodeAt } from './nextEpisodeAt/nextEpisodeAt.js'
+import { planNextEpisode } from './planNextEpisode/planNextEpisode.js'
 import { isLate } from './isLate/isLate.js'
 import { takeDueDigest } from './takeDueDigest/takeDueDigest.js'
 import { workThrough } from './workThrough/workThrough.js'
@@ -106,11 +106,9 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
     }),
     prisma.digest.update({
       where: { id: digestId },
-      data: {
-        lastGeneratedAt: new Date(),
-        ...(isScheduledOne && { nextGenerationAt: nextEpisodeAt(digest, new Date()) })
-      }
-    })
+      data: { lastGeneratedAt: new Date() }
+    }),
+    ...(isScheduledOne ? [planNextEpisode(prisma, digest, new Date())] : [])
   ]).catch(async error => {
     // The digest was deleted meanwhile, and nothing else knows about this file
     await removeAudio([audioUrl])
