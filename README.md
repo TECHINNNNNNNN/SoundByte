@@ -186,6 +186,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/createAudioTool/createAudioTool.test.js` | Tests two people asking at once |
 | `backend/src/services/skipFailedEpisode/skipFailedEpisode.js` | Decides when to stop retrying a failed episode |
 | `backend/src/services/skipFailedEpisode/skipFailedEpisode.test.js` | Tests the three tries |
+| `backend/src/services/checkLogin/checkLogin.js` | Checks an email and password without giving away who has an account |
+| `backend/src/services/checkLogin/checkLogin.test.js` | Tests who gets in, and that every answer takes the same work |
 | `backend/src/middleware/limitLogins/limitLogins.js` | Limits wrong passwords to 10 per 15 minutes from one connection |
 | `backend/src/middleware/limitLogins/limitLogins.test.js` | Tests that limit |
 | `backend/src/utils/confirmedEmail/confirmedEmail.js` | Reads the email that Google or GitHub has confirmed |

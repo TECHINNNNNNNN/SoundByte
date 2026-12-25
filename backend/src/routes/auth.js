@@ -1,6 +1,5 @@
 import express from "express"
 import { prisma } from "../lib/db.js"
-import { comparePassword } from "../utils/password.js"
 import { generateToken } from "../utils/jwt.js"
 import { authenticateToken } from "../middleware/auth.js"
 import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
@@ -9,6 +8,7 @@ import { limitEmails } from "../middleware/limitEmails/limitEmails.js"
 import { limitSignUps } from "../middleware/limitSignUps/limitSignUps.js"
 import { socialLogin } from "../middleware/socialLogin/socialLogin.js"
 import { createAccount } from "../services/createAccount/createAccount.js"
+import { checkLogin } from "../services/checkLogin/checkLogin.js"
 import { cancelSessions } from "../services/cancelSessions/cancelSessions.js"
 import { sendResetEmail } from "../services/sendResetEmail/sendResetEmail.js"
 import { resetPassword } from "../services/resetPassword/resetPassword.js"
@@ -112,22 +112,14 @@ router.post('/login', limitLogins(), async (req, res) => {
     try {
         const { email, password } = req.body
 
-        if (!email || !password) {
-            return res.status(400).json({ message: "All fields are required to login both email and password" })
+        if ([email, password].some(field => !field || typeof field !== 'string')) {
+            return res.status(400).json({ message: "Enter your email and password" })
         }
 
-        const user = await prisma.user.findUnique({
-            where: { email }
-        })
-
-        if (!user || !user.password) {
-            return res.status(401).json({ message: "Invalid credentials in login process" })
-        }
-
-        const isPasswordValid = await comparePassword(password, user.password)
-
-        if (!isPasswordValid) {
-            return res.status(401).json({ message: "Invalid password while logging in" })
+        // One answer for both, so it doesn't tell whether that email has an account
+        const user = await checkLogin(prisma, email, password)
+        if (!user) {
+            return res.status(401).json({ message: "Wrong email or password" })
         }
 
         const { accessToken, refreshToken } = generateToken(user.id)
@@ -169,7 +161,7 @@ router.post('/login', limitLogins(), async (req, res) => {
         })
     } catch (error) {
         console.error("Error logging in:", error)
-        res.status(500).json({ message: "Internal server error in login process" })
+        res.status(500).json({ message: "Something went wrong. Please try again." })
     }
 })
 
