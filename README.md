@@ -50,8 +50,8 @@ flowchart LR
     E --> F[Email<br/>Resend]
 ```
 
-1. **Research.** Gemini, grounded with Google Search, is asked for the news on your topic from the past day, week or month, matching how often the digest runs. Longer episodes ask for more news. It first puts every event on a timeline as old, done or planned, so that planned events aren't reported as if they had happened. An answer without sources is never used. The sources are saved with the episode.
-2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to the length you picked: about 175 words per minute in English, 760 letters in Thai, which has no spaces between words. News goes story by story. Friends and Spicy pick one story, or two for ten minutes, and use a stronger model, because telling a story is harder than retelling the news. The script may only say what the research says, so when there isn't much news the episode ends early. A story leaves more room for making things up, so a third call compares every claim in it with the research and rewrites only the lines that go further.
+1. **Research.** Gemini, grounded with Google Search, is asked for the news on your topic from the past day, week or month, matching how often the digest runs. Longer episodes ask for more news. It first puts every event on a timeline as old, done or planned, so that planned events aren't reported as if they had happened. Friends and Spicy ask for something else: everything about the one story that's best to tell out loud, or two for ten minutes. The titles from the digest's last ten episodes go along with the question, so the same story isn't picked again. An answer without sources is never used. The sources are saved with the episode.
+2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to the length you picked: about 175 words per minute in English, 760 letters in Thai, which has no spaces between words. News goes story by story. Friends and Spicy use a stronger model, because telling a story is harder than retelling the news. The script may only say what the research says, so when there isn't much news the episode ends early. A story leaves more room for making things up, so a third call compares it with the research line by line and rewrites only the lines that go further. It doesn't catch everything: in a small test on two scripts, one of them also used to improve the check, it caught 7 of the 12 lines that went further than the research.
 3. **Audio.** The script is split into speaker turns and sent to Gemini's text-to-speech model in one call, with a different voice for each speaker. It comes back as an MP3, about 1 MB per minute. The Street hosts work differently, see below.
 4. **Storage.** The MP3 goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and a short preview. If that fails, it's tried again after 10 seconds and once more after a minute. Every try carries the same key, so Resend never sends the same episode twice.
@@ -290,6 +290,10 @@ Started December 2026. New files are added here.
 | `backend/src/services/newsAmount/newsAmount.test.js` | Tests that |
 | `backend/src/services/newsWithSources/newsWithSources.js` | Asks for the news again when it comes without sources |
 | `backend/src/services/newsWithSources/newsWithSources.test.js` | Tests that, and that it gives up after three tries |
+| `backend/src/services/storySearch/storySearch.js` | What to search for when a show tells a story |
+| `backend/src/services/storySearch/storySearch.test.js` | Tests the length, the period, and that old stories are left out |
+| `backend/src/services/storiesTold/storiesTold.js` | Finds the titles of the stories a digest already told |
+| `backend/src/services/storiesTold/storiesTold.test.js` | Tests that |
 | `backend/src/services/format.service.js` | Turns the research into a script for two hosts |
 | `backend/src/services/format.service.test.js` | Tests that the script is long enough, that stories are checked, and that it fails when the model does, instead of making something up |
 | `backend/src/services/showStyles/showStyles.js` | The languages, moods and hosts a show can have |

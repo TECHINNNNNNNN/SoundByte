@@ -16,6 +16,6 @@ test('asks for the right language, length and day', () => {
 })
 
 test('tells a second story only in a 10-minute episode', () => {
-  assert.match(friendsScript({ language: 'thai', minutes: 5, now }), /Pick the one story/)
-  assert.match(friendsScript({ language: 'thai', minutes: 10, now }), /Pick two of the stories/)
+  assert.match(friendsScript({ language: 'thai', minutes: 5, now }), /the facts of one true story/)
+  assert.match(friendsScript({ language: 'thai', minutes: 10, now }), /the facts of two true stories/)
 })

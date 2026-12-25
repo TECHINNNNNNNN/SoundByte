@@ -37,7 +37,7 @@ function googleAnswers(t, ...texts) {
 
 test('gives a story to the better writer, then checks its facts', async t => {
   for (const [mood, words] of [['friends', /sharper tongue/], ['spicy', /it's her show/]]) {
-    const fix = [{ n: 2, claims: [{ claim: 'all', proof: '', verdict: 'stronger' }], instead: 'Some of them' }]
+    const fix = [{ n: 2, news: 'some of them', extra: ['All'], instead: 'Some of them' }]
     const asked = googleAnswers(t, 'HOST: Who?\nGUEST: All of them', JSON.stringify(fix))
 
     assert.equal(await formatAsDialogue('some research', 'space', 5, { language: 'thai', mood }), 'HOST: Who?\nGUEST: Some of them')

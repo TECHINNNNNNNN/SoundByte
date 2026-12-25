@@ -4,6 +4,7 @@ import { GoogleGenAI } from '@google/genai'
 import dotenv from 'dotenv'
 import { newsAmount } from './newsAmount/newsAmount.js'
 import { newsWithSources } from './newsWithSources/newsWithSources.js'
+import { storySearch } from './storySearch/storySearch.js'
 import { nowLine } from '../utils/nowLine/nowLine.js'
 import { newsAfterTimeline } from '../utils/newsAfterTimeline/newsAfterTimeline.js'
 
@@ -28,10 +29,10 @@ const getClient = () => {
   return ai
 }
 
-const askForNews = async (query, minutes) => {
+const search = async contents => {
   const response = await getClient().models.generateContent({
     model: RESEARCH_MODEL,
-    contents: `${query}\n\n${nowLine(new Date())}\n${twoParts(minutes)}\n${newsAmount(minutes)}`,
+    contents,
     config: {
       systemInstruction: SYSTEM_PROMPT,
       temperature: 0.2,
@@ -58,9 +59,16 @@ const askForNews = async (query, minutes) => {
  * Research news with a Google Search grounded Gemini call.
  * Returns { content, sources, timestamp }, plus error when the call fails.
  */
-export const researchNews = async (query, minutes = 2) => {
+export const researchNews = (query, minutes = 2) =>
+  research(`${query}\n\n${nowLine(new Date())}\n${twoParts(minutes)}\n${newsAmount(minutes)}`)
+
+// The same for a show that tells one story, or two in a long episode
+export const researchStory = (topic, period, minutes, told) =>
+  research(storySearch({ topic, period, minutes, told, now: new Date() }))
+
+async function research(question) {
   try {
-    return await newsWithSources(() => askForNews(query, minutes))
+    return await newsWithSources(() => search(question))
   } catch (error) {
     console.error('Research error:', error)
     return {

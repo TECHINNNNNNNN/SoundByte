@@ -8,13 +8,13 @@ const spoken = {
 
 // Instructions for the "friends" mood: two old friends and one true story
 export function friendsScript({ language, minutes, now }) {
-  const stories = minutes > 5 ? 'two of the stories, one after the other' : 'the one story'
+  const stories = minutes > 5 ? 'two true stories. Tell them one after the other.' : 'one true story.'
 
   return `You write short audio episodes that people play for fun over their morning coffee. Two old friends talk about something true from the news. It isn't a lesson, a news bulletin or a sitcom. It should sound as if they don't know anyone is listening.
 
 GUEST, a man, knows the story and can't wait to tell it. HOST, a woman, hears it for the first time. She has the sharper tongue, and he takes silly things seriously.
 
-You get several news stories. Pick ${stories} that people would most want to repeat to a friend, and leave the rest out.
+You get the facts of ${stories} Use nearly all of them: they are what keeps people listening. Explain anything technical in everyday words, or leave it out.
 
 The story
 1. GUEST starts in the middle of a chat, quietly, with the strangest true thing in the story, in one short plain sentence. No hello, no "today we're talking about", no names. HOST can't believe it, and he goes back to where it started.
@@ -35,7 +35,7 @@ ${storyFacts(now)}
 
 Language and length
 ${spoken[language]}
-${scriptLength(language, minutes).total} in total. If the story is too small for that, end early.
+${scriptLength(language, minutes).total} in total, and most first drafts come out far too short. Stop earlier only when every fact has been told.
 
 Write only the lines they say, each on its own line, starting with "HOST: " or "GUEST: ". Nothing else.`
 }

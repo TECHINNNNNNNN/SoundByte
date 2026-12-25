@@ -1,5 +1,6 @@
 import { prisma } from '../lib/db.js';
-import { researchNews } from './research.service.js'
+import { researchNews, researchStory } from './research.service.js'
+import { storiesTold } from './storiesTold/storiesTold.js'
 import { formatAsDialogue } from './format.service.js'
 import { generateMultiSpeakerAudio } from './multiSpeakerTTS.service.js'
 import { uploadAudio, removeAudio } from './s3.service.js'
@@ -69,8 +70,9 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
   inProgress.setUsualTimes(digestId, await usualStepTimes(prisma, digest))
 
   const period = digest.frequency === 'daily' ? 'day' : digest.frequency === 'weekly' ? 'week' : 'month'
-  const prompt = `${digest.searchQuery}. Provide latest news and key developments from the past ${period}.`
-  const research = await researchNews(prompt, digest.audioLength)
+  const research = digest.mood === 'news'
+    ? await researchNews(`${digest.searchQuery}. Provide latest news and key developments from the past ${period}.`, digest.audioLength)
+    : await researchStory(digest.searchQuery, period, digest.audioLength, await storiesTold(prisma, digestId))
   if (research.error) {
     throw new Error(`Research failed: ${research.error}`)
   }
