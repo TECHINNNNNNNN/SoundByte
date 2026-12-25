@@ -23,6 +23,7 @@ import { resend } from "../services/email.service.js"
 import { resetAlarm } from "../services/scheduler.service.js"
 import { verifyToken } from "../utils/jwt.js"
 import { tidyName } from "../utils/tidyName/tidyName.js"
+import { loginCode } from "../utils/loginCode/loginCode.js"
 import passport from "passport"
 
 const router = express.Router()
@@ -417,7 +418,7 @@ router.get('/google/callback',
 
             // Redirect with temporary auth code
             // Create temporary auth code
-            const authCode = Buffer.from(`${req.user.id}:${Date.now()}:${Math.random()}`).toString('base64');
+            const authCode = loginCode();
             
             // Store in database instead of memory
             await prisma.authCode.create({
@@ -476,7 +477,7 @@ router.get('/github/callback',
 
             // Redirect with temporary auth code
             // Create temporary auth code
-            const authCode = Buffer.from(`${req.user.id}:${Date.now()}:${Math.random()}`).toString('base64');
+            const authCode = loginCode();
             
             // Store in database instead of memory
             await prisma.authCode.create({
@@ -506,7 +507,7 @@ router.post('/exchange', async (req, res) => {
         
         console.log('Exchange: Attempting to exchange auth code');
         
-        if (!code) {
+        if (!code || typeof code !== 'string') {
             console.log('Exchange: No auth code provided');
             return res.status(400).json({ message: "Auth code is required" });
         }
@@ -529,9 +530,7 @@ router.post('/exchange', async (req, res) => {
         });
         
         if (!authCodeRecord) {
-            console.log('Exchange: Auth code not found or expired', {
-                providedCode: code.substring(0, 20) + '...'
-            });
+            console.log('Exchange: Auth code not found or expired');
             return res.status(401).json({ message: "Invalid or expired auth code" });
         }
         
@@ -545,11 +544,14 @@ router.post('/exchange', async (req, res) => {
             return res.status(401).json({ message: "Auth code expired" });
         }
         
-        // Delete the auth code after successful retrieval (one-time use)
-        await prisma.authCode.delete({
+        // One-time use: if the same code comes in twice at once, only one of them gets to delete it
+        const { count } = await prisma.authCode.deleteMany({
             where: { id: authCodeRecord.id }
         });
-        
+        if (count === 0) {
+            return res.status(401).json({ message: "Invalid or expired auth code" });
+        }
+
         console.log('Exchange: Successfully exchanged auth code for tokens');
         
         // Return tokens
