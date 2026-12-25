@@ -451,6 +451,7 @@ export default function DigestDashboard() {
                 {latestDelivery && latestDelivery.audioUrl && (
                   <div className="mt-4" onClick={(e) => e.stopPropagation()}>
                     <AudioPlayer
+                      key={latestDelivery.id}
                       src={latestDelivery.audioUrl}
                       title="Latest Episode"
                       subtitle={`Generated: ${new Date(latestDelivery.createdAt).toLocaleDateString()}`}
