@@ -22,6 +22,17 @@ test('keeps the pause in the middle', () => {
   assert.ok(tidySound(sound, -16).length / RATE > 2.9)
 })
 
+test('cuts off a breath before or after the words, but keeps a quieter word', () => {
+  const pair = (first, second) => {
+    const sound = new Float32Array(3 * RATE)
+    sound.set(tone(0, 1, 0, first)), sound.set(tone(0, 1, 0, second), 2 * RATE)
+    return tidySound(sound, -16).length / RATE
+  }
+  assert.ok(pair(0.3, 0.02) < 1.1)
+  assert.ok(pair(0.02, 0.3) < 1.1)
+  assert.ok(pair(0.3, 0.08) > 2.9)
+})
+
 test('makes a quiet and a loud line the same loudness', () => {
   for (const volume of [0.01, 0.1, 0.9]) {
     assert.ok(Math.abs(middle(tidySound(tone(0.5, 2, 0.5, volume), -16)) + 16) < 0.5)

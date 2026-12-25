@@ -323,7 +323,7 @@ Started December 2026. New files are added here.
 | `backend/src/utils/soundLevels/soundLevels.test.js` | Tests that |
 | `backend/src/utils/cutAtPauses/cutAtPauses.js` | Cuts one recording into its lines |
 | `backend/src/utils/cutAtPauses/cutAtPauses.test.js` | Tests that a breath isn't mistaken for the end of a line |
-| `backend/src/utils/tidySound/tidySound.js` | Cuts the silence off a line and evens out its loudness |
+| `backend/src/utils/tidySound/tidySound.js` | Cuts silence and stray breaths off a line and evens out its loudness |
 | `backend/src/utils/tidySound/tidySound.test.js` | Tests that, and that a silent line is refused |
 | `backend/src/utils/joinLines/joinLines.js` | Puts the lines of a conversation one after another |
 | `backend/src/utils/joinLines/joinLines.test.js` | Tests the pauses, and that a louder line grows instead of jumping |
