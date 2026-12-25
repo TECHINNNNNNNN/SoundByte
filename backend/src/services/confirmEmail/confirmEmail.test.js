@@ -11,17 +11,15 @@ const bob = { id: 'bob', email: 'bob@x.co', emailVerified: false }
 const linkFor = (user, expiresIn = '24h') => jwt.sign({ userId: user.id }, confirmSecret(user), { expiresIn })
 
 function fakeDb() {
-  const db = { confirmed: [], started: [] }
+  const db = { confirmed: [] }
   db.user = { update: async ({ where, data }) => { if (data.emailVerified) db.confirmed.push(where.id) } }
-  db.digest = { findMany: async ({ where }) => { db.started.push(where.userId); return [] } }
   return db
 }
 
-test('confirms the email and starts waiting digests', async () => {
+test('confirms the email', async () => {
   const db = fakeDb()
   assert.equal(await confirmEmail(db, ann, linkFor(ann)), true)
   assert.deepEqual(db.confirmed, ['ann'])
-  assert.deepEqual(db.started, ['ann'])
 })
 
 test("refuses someone else's link, expired ones, login tokens and nonsense", async () => {

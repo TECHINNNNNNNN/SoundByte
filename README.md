@@ -68,7 +68,7 @@ Every episode email has an unsubscribe link that stops that one digest without l
 
 I first deployed the API on Vercel and it couldn't handle the long-running audio generation. Serverless functions have an execution time limit, and nothing stays running between requests, while the scheduler needs a process that is always on. So the backend is a plain Express server on Railway with a `/health` endpoint. The cost is that uptime and restarts are now my problem.
 
-An update can stop the server in the middle of an episode. The old server then hands that episode to the new one, which starts it again within about a minute. This needs two Railway settings: 10 seconds of draining time (the default is 0), and `node src/server.js` as the start command, because `npm start` doesn't pass on the stop signal. After a crash there's no signal, so the episode waits for its next try, up to an hour later.
+An update can stop the server in the middle of an episode. The old server then hands that episode to the new one, which starts it again within about a minute. This needs two Railway settings: 10 seconds of draining time (the default is 0), and `node src/server.js` as the start command, because `npm start` doesn't pass on the stop signal. After a crash there's no signal, so the episode waits for its next try, up to an hour later. An episode that was finished but not emailed yet isn't lost either: a minute after it starts, the new server looks for those from the last day and sends them.
 
 ### Voices of our own
 
@@ -143,6 +143,8 @@ Started December 2026. New files are added here.
 | `backend/src/utils/isAllowedOrigin/isAllowedOrigin.test.js` | Tests that decision |
 | `backend/src/services/getPeriodStart/getPeriodStart.js` | Reads when a Stripe subscription's paid period starts |
 | `backend/src/services/getPeriodStart/getPeriodStart.test.js` | Tests that date |
+| `backend/src/services/billingPeriod/billingPeriod.js` | Works out which month someone's tokens are counted in |
+| `backend/src/services/billingPeriod/billingPeriod.test.js` | Tests that, also when a plan ended early |
 | `backend/src/services/getPeriodEnd/getPeriodEnd.js` | Reads when a Stripe subscription's paid period ends |
 | `backend/src/services/getPeriodEnd/getPeriodEnd.test.js` | Tests that date |
 | `backend/src/services/isLateMessage/isLateMessage.js` | Spots Stripe messages that arrive out of order |
@@ -280,6 +282,8 @@ Started December 2026. New files are added here.
 | `backend/src/services/firstEpisode/firstEpisode.test.js` | Tests right away and a chosen time |
 | `backend/src/services/nextEpisodeAt/nextEpisodeAt.js` | Works out when the next episode is due, once one is made |
 | `backend/src/services/nextEpisodeAt/nextEpisodeAt.test.js` | Tests that time, also around midnight |
+| `backend/src/services/planNextEpisode/planNextEpisode.js` | Saves that time, unless the schedule was changed meanwhile |
+| `backend/src/services/planNextEpisode/planNextEpisode.test.js` | Tests both |
 | `backend/src/services/nextAfterPause/nextAfterPause.js` | Works out when a paused digest carries on once it's switched back on |
 | `backend/src/services/nextAfterPause/nextAfterPause.test.js` | Tests that missed episodes are skipped and it keeps its day and time |
 | `backend/src/services/workThrough/workThrough.js` | Works through a queue with several workers at once |
@@ -346,6 +350,8 @@ Started December 2026. New files are added here.
 | `backend/src/utils/audioFormat/audioFormat.test.js` | Tests that |
 | `backend/src/services/emailEpisode/emailEpisode.js` | Emails a finished episode, with up to three tries |
 | `backend/src/services/emailEpisode/emailEpisode.test.js` | Tests those tries, and that a stopped digest gets no email |
+| `backend/src/services/emailUnsent/emailUnsent.js` | Emails finished episodes that a restart kept from going out |
+| `backend/src/services/emailUnsent/emailUnsent.test.js` | Tests which ones are sent and which are left alone |
 | `backend/src/utils/tryAgain/tryAgain.js` | Runs something again after a wait when it fails |
 | `backend/src/utils/tryAgain/tryAgain.test.js` | Tests the waits and when it gives up |
 | `backend/src/services/failureAlert/failureAlert.js` | Decides when the owner hears about failed episodes |

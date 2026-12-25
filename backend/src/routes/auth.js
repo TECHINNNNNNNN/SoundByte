@@ -207,7 +207,7 @@ router.post('/reset-password', async (req, res) => {
         }
 
         // The link also proved the email is theirs, so an episode may be waiting
-        resetAlarm()
+        await resetAlarm()
 
         res.json({ message: "Password changed" })
     } catch (error) {
@@ -242,7 +242,7 @@ router.post('/confirm-email', authenticateToken, async (req, res) => {
         }
 
         // Their first episode may be waiting for this
-        resetAlarm()
+        await resetAlarm()
 
         res.json({ message: "Email confirmed" })
     } catch (error) {
@@ -389,7 +389,7 @@ router.get('/google/callback',
     async (req, res) => {
         try {
             // Signing in may have just confirmed their email, so an episode may be waiting
-            resetAlarm()
+            await resetAlarm()
 
             const { accessToken, refreshToken } = generateToken(req.user.id)
             // store refresh token in database
@@ -448,7 +448,7 @@ router.get('/github/callback',
     async (req, res) => {
         try {
             // Signing in may have just confirmed their email, so an episode may be waiting
-            resetAlarm()
+            await resetAlarm()
 
             const { accessToken, refreshToken } = generateToken(req.user.id)
             // store refresh token in database
