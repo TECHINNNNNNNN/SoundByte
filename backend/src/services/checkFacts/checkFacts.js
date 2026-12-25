@@ -1,5 +1,7 @@
 import { splitNote } from '../../utils/splitNote/splitNote.js'
 
+const NAME = /^\**(?:HOST|GUEST)\**: ?\**\s*/ // News scripts sometimes come with **HOST:** in bold
+
 const question = (news, lines) => `NEWS
 ${news}
 
@@ -19,8 +21,8 @@ Answer with a JSON array with one item for each of those numbers: {"n": number, 
 // than the news does. `ask` sends a question to the model and returns its answer.
 export async function checkFacts(news, script, ask) {
   const lines = script.split('\n').filter(line => line.trim()).map(line => {
-    const [, label, rest] = line.trim().match(/^((?:HOST|GUEST): ?)(.*)$/) ?? [null, '', line.trim()]
-    return { label, ...splitNote(rest) }
+    const [label] = line.trim().match(NAME) ?? ['']
+    return { label, ...splitNote(line.trim().slice(label.length)) }
   })
 
   // Now and then the model puts ``` around the list, even when it's asked for plain JSON
@@ -28,7 +30,7 @@ export async function checkFacts(news, script, ask) {
   if (!Array.isArray(answer)) throw new Error("the fact check didn't return a list")
 
   for (const { n, extra, instead } of answer) {
-    const { text } = splitNote(typeof instead === 'string' ? instead.replace(/^(HOST|GUEST): ?/, '') : '')
+    const { text } = splitNote(typeof instead === 'string' ? instead.replace(NAME, '') : '')
     if (lines[n - 1] && extra?.length > 0 && text) lines[n - 1].text = text
   }
 

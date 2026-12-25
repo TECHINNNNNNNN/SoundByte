@@ -42,11 +42,12 @@ export async function formatAsDialogue(content, topic, audioLength = 5, { langua
   const news = `Convert this ${topic} news into dialogue:\n\n${content}`
 
   try {
-    if (mood === 'news') return await ask(SCRIPT_MODEL, news, { systemInstruction, temperature: 0.7 })
+    const script = mood === 'news'
+      ? await ask(SCRIPT_MODEL, news, { systemInstruction, temperature: 0.7 })
+      : await ask(STORY_MODEL, news, { systemInstruction, temperature: 1, ...storyConfig(audioLength) })
 
-    // A story leaves more room for making things up, so it's checked against the news
-    const story = await ask(STORY_MODEL, news, { systemInstruction, temperature: 1, ...storyConfig(audioLength) })
-    return await checkFacts(content, story, question =>
+    // Every script says a bit more than the news did, so the better model checks it line by line
+    return await checkFacts(content, script, question =>
       ask(STORY_MODEL, question, { temperature: 0, responseMimeType: 'application/json', ...storyConfig(audioLength) }))
   } catch (error) {
     throw new Error(`Script failed: ${error.message}`)

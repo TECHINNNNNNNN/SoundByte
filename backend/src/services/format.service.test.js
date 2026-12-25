@@ -12,17 +12,6 @@ function googleSays(t, status, body) {
   }))
 }
 
-test('returns the script the model wrote', async t => {
-  googleSays(t, 200, { candidates: [{ content: { parts: [{ text: 'HOST: Hi\nGUEST: Hello' }] } }] })
-  assert.equal(await formatAsDialogue('some research', 'space'), 'HOST: Hi\nGUEST: Hello')
-})
-
-test('asks for enough words to fill the episode', async t => {
-  googleSays(t, 200, { candidates: [{ content: { parts: [{ text: 'HOST: Hi' }] } }] })
-  await formatAsDialogue('some research', 'space', 10)
-  assert.match(fetch.mock.calls[0].arguments[1].body, /Write 1750 words in total: about 39 turns/)
-})
-
 // Answers each request in turn, and remembers what was asked
 function googleAnswers(t, ...texts) {
   const asked = []
@@ -34,6 +23,17 @@ function googleAnswers(t, ...texts) {
   })
   return asked
 }
+
+test('returns the script the model wrote when the check finds nothing', async t => {
+  googleAnswers(t, 'HOST: Hi\nGUEST: Hello', '[]')
+  assert.equal(await formatAsDialogue('some research', 'space'), 'HOST: Hi\nGUEST: Hello')
+})
+
+test('asks for enough words to fill the episode', async t => {
+  const asked = googleAnswers(t, 'HOST: Hi', '[]')
+  await formatAsDialogue('some research', 'space', 10)
+  assert.match(asked[0].body, /Write 1750 words in total: about 39 turns/)
+})
 
 test('gives a story to the better writer, then checks its facts', async t => {
   for (const [mood, words] of [['friends', /sharper tongue/], ['spicy', /it's her show/]]) {
@@ -51,11 +51,20 @@ test('gives a story to the better writer, then checks its facts', async t => {
   }
 })
 
-test('asks once for plain news, and the cheaper model', async t => {
-  const asked = googleAnswers(t, 'HOST: Hi')
-  await formatAsDialogue('some research', 'space', 5, { language: 'thai' })
-  assert.equal(asked.length, 1)
+test('lets the cheaper model write the news, and the better one check it', async t => {
+  const fix = [{ n: 1, news: 'began replacing it', extra: ['fixed'], instead: 'They began to fix it' }]
+  const asked = googleAnswers(t, 'HOST: They fixed it', JSON.stringify(fix))
+
+  assert.equal(await formatAsDialogue('some research', 'space', 5, { language: 'thai' }), 'HOST: They began to fix it')
+  assert.equal(asked.length, 2)
   assert.match(asked[0].url, /3\.1-flash-lite/)
+  assert.match(asked[1].url, /3\.8-flash/)
+  assert.match(asked[1].body, /some research/)
+})
+
+test("fails when the news couldn't be checked", async t => {
+  googleAnswers(t, 'HOST: Hi', 'Looks fine to me!')
+  await assert.rejects(formatAsDialogue('some research', 'space'), /Script failed/)
 })
 
 test("fails when the script is cut off, so half an episode doesn't go out", async t => {

@@ -51,7 +51,7 @@ flowchart LR
 ```
 
 1. **Research.** Gemini, grounded with Google Search, is asked for the news on your topic from the past day, week or month, matching how often the digest runs. Longer episodes ask for more news. It first puts every event on a timeline as old, done or planned, so that planned events aren't reported as if they had happened. Friends and Spicy ask for something else: everything about the one story that's best to tell out loud, or two for ten minutes. The titles from the digest's last ten episodes go along with the question, so the same story isn't picked again. An answer without sources is never used. The sources are saved with the episode.
-2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to the length you picked: about 175 words per minute in English, 760 letters in Thai, which has no spaces between words. News goes story by story. Friends and Spicy use a stronger model, because telling a story is harder than retelling the news. The script may only say what the research says, so when there isn't much news the episode ends early. A story leaves more room for making things up, so a third call compares it with the research line by line and rewrites only the lines that go further. It doesn't catch everything: in a small test on two scripts, one of them also used to improve the check, it caught 7 of the 12 lines that went further than the research.
+2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to the length you picked: about 175 words per minute in English, 760 letters in Thai, which has no spaces between words. News goes story by story. Friends and Spicy use a stronger model, because telling a story is harder than retelling the news. The script may only say what the research says, so when there isn't much news the episode ends early. Writers still add things, so a third call, to the stronger model, compares every script with the research line by line and rewrites only the lines that go further. It doesn't catch everything. I marked the mistakes in a few scripts by hand before checking them: it caught 7 of the 12 lines that went too far in two stories, one of them also used to improve the check, and fixed 3 of the 4 clear mistakes in four news scripts.
 3. **Audio.** The script is split into speaker turns and sent to Gemini's text-to-speech model in one call, with a different voice for each speaker. It comes back as an MP3, about 1 MB per minute. The Street hosts work differently, see below.
 4. **Storage.** The MP3 goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and a short preview. If that fails, it's tried again after 10 seconds and once more after a minute. Every try carries the same key, so Resend never sends the same episode twice.
@@ -108,7 +108,7 @@ The Playground runs OpenAI's GPT-6.2 with two tools: search the news, and genera
 |---|---|
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, React Router |
 | Backend | Node.js, Express 5, Prisma, PostgreSQL (12 tables) |
-| AI | Gemini 3.5 Flash-Lite (research with Google Search), Gemini 3.1 Flash-Lite (news scripts), Gemini 3.8 Flash (stories and their fact check), Gemini 3.8 Flash TTS (audio), GPT-6.2 through the Vercel AI SDK (chat) |
+| AI | Gemini 3.5 Flash-Lite (research with Google Search), Gemini 3.1 Flash-Lite (news scripts), Gemini 3.8 Flash (stories, and the fact check of every script), Gemini 3.8 Flash TTS (audio), GPT-6.2 through the Vercel AI SDK (chat) |
 | Services | AWS S3, Resend, Stripe, Passport (Google and GitHub) |
 | Hosting | Vercel (frontend), Railway (API) |
 
@@ -295,7 +295,7 @@ Started December 2026. New files are added here.
 | `backend/src/services/storiesTold/storiesTold.js` | Finds the titles of the stories a digest already told |
 | `backend/src/services/storiesTold/storiesTold.test.js` | Tests that |
 | `backend/src/services/format.service.js` | Turns the research into a script for two hosts |
-| `backend/src/services/format.service.test.js` | Tests that the script is long enough, that stories are checked, and that it fails when the model does, instead of making something up |
+| `backend/src/services/format.service.test.js` | Tests that the script is long enough, that every script is checked, and that it fails when the model does, instead of making something up |
 | `backend/src/services/showStyles/showStyles.js` | The languages, moods and hosts a show can have |
 | `backend/src/services/showStyleProblem/showStyleProblem.js` | Checks that a show's language, mood and hosts go together |
 | `backend/src/services/showStyleProblem/showStyleProblem.test.js` | Tests that, also with odd values |
@@ -309,7 +309,7 @@ Started December 2026. New files are added here.
 | `backend/src/services/spicyScript/spicyScript.test.js` | Tests the length and language, and that they forbid teasing real people |
 | `backend/src/services/storyFacts/storyFacts.js` | The rules about facts that Friends and Spicy share |
 | `backend/src/services/storyFacts/storyFacts.test.js` | Tests that the day and the limits are in them |
-| `backend/src/services/checkFacts/checkFacts.js` | Compares a story with the news and fixes the lines that go further |
+| `backend/src/services/checkFacts/checkFacts.js` | Compares a script with the news and fixes the lines that go further |
 | `backend/src/services/checkFacts/checkFacts.test.js` | Tests that it changes only those lines, and fails when there was no real check |
 | `backend/src/services/askForSpeech/askForSpeech.js` | Sends lines to Google's voices, and waits when it's told to |
 | `backend/src/services/askForSpeech/askForSpeech.test.js` | Tests the waiting, and that it doesn't wait for hours |

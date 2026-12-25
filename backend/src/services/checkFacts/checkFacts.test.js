@@ -47,6 +47,14 @@ test("doesn't put the speaker's name or the note in twice", async () => {
   assert.match(fixed, /\nGUEST: \(slow, quiet and flat\) บางคน\nHOST: เออ$/)
 })
 
+test('keeps the opening line and bold names of a news script', async () => {
+  const news = 'Two experts in a studio.\n\n**HOST:** What broke?\n\n**GUEST:** A pump. They fixed it.'
+  const fixed = await checkFacts('news', news, says([
+    { n: 3, extra: ['They fixed it'], instead: '**GUEST:** A pump. They started on it.' }
+  ]))
+  assert.equal(fixed, 'Two experts in a studio.\n**HOST:** What broke?\n**GUEST:** A pump. They started on it.')
+})
+
 test('fails when there was no real check', async () => {
   await assert.rejects(checkFacts('news', script, async () => 'Looks fine to me!'))
   await assert.rejects(checkFacts('news', script, says({ ok: true })), /didn't return a list/)
