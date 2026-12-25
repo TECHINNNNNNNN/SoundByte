@@ -4,6 +4,7 @@ import { prisma } from '../lib/db.js';
 import * as stripeService from '../services/stripe.js';
 import { digestProblem } from '../services/digestProblem/digestProblem.js';
 import { digestTextProblem } from '../services/digestTextProblem/digestTextProblem.js';
+import { showStyleProblem } from '../services/showStyleProblem/showStyleProblem.js';
 import { paymentFailed } from '../services/paymentFailed/paymentFailed.js';
 import { firstEpisode } from '../services/firstEpisode/firstEpisode.js';
 import { nextAfterPause } from '../services/nextAfterPause/nextAfterPause.js';
@@ -117,15 +118,18 @@ router.delete('/audio/:id', authenticateToken, async (req, res) => {
 // Create new digest
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { title, searchQuery, frequency, audioLength, timezone, rightAway, preferredHour = 8, preferredMinute = 0 } = req.body;
+    const {
+      title, searchQuery, frequency, audioLength, timezone, rightAway, preferredHour = 8, preferredMinute = 0,
+      language = 'english', mood = 'news', hosts = 'classic'
+    } = req.body;
 
     // Validate required fields
     if (!title || !searchQuery || !frequency || !audioLength) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const textProblem = digestTextProblem({ title, searchQuery });
-    if (textProblem) return res.status(400).json({ error: textProblem });
+    const wrong = digestTextProblem({ title, searchQuery }) ?? showStyleProblem({ language, mood, hosts });
+    if (wrong) return res.status(400).json({ error: wrong });
 
     const isWhole = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
     if (!isWhole(preferredHour, 23) || !isWhole(preferredMinute, 59)) {
@@ -165,6 +169,9 @@ router.post('/', authenticateToken, async (req, res) => {
         searchQuery,
         frequency,
         audioLength,
+        language,
+        mood,
+        hosts,
         timezone: tz,
         ...first
       }
@@ -191,7 +198,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
     }
 
     const updates = {};
-    const fields = ['title', 'searchQuery', 'frequency', 'audioLength', 'isActive'];
+    const fields = ['title', 'searchQuery', 'frequency', 'audioLength', 'language', 'mood', 'hosts', 'isActive'];
 
     fields.forEach(field => {
       if (req.body[field] !== undefined) {
@@ -201,8 +208,8 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
     // Changing any of these changes what the digest costs, so check the limits again
     const edited = { ...digest, ...updates };
-    const textProblem = digestTextProblem(edited);
-    if (textProblem) return res.status(400).json({ error: textProblem });
+    const wrong = digestTextProblem(edited) ?? showStyleProblem(edited);
+    if (wrong) return res.status(400).json({ error: wrong });
 
     const costMayChange = ['frequency', 'audioLength', 'isActive'].some(field => edited[field] !== digest[field]);
 

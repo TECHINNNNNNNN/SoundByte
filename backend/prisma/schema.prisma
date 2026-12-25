@@ -114,6 +114,9 @@ model Digest {
   searchQuery      String // News search query: "AI image generation latest news"
   frequency        String // "daily" | "weekly" | "monthly"
   audioLength      Int // 2, 5, or 10 (minutes)
+  language         String    @default("english") // These three are listed in showStyles.js
+  mood             String    @default("news")
+  hosts            String    @default("classic")
   deliveryEmail    String? // Not used anymore, episodes only go to the account's email
   useDefaultEmail  Boolean   @default(true) // Not used anymore either
   timezone         String    @default("UTC") // User's timezone: "Asia/Bangkok", "America/New_York"

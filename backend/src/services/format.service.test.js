@@ -23,6 +23,46 @@ test('asks for enough words to fill the episode', async t => {
   assert.match(fetch.mock.calls[0].arguments[1].body, /Write 1750 words in total: about 39 turns/)
 })
 
+// Answers each request in turn, and remembers what was asked
+function googleAnswers(t, ...texts) {
+  const asked = []
+  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    asked.push({ url: String(url), body })
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: texts[asked.length - 1] }] } }] }), {
+      headers: { 'content-type': 'application/json' }
+    })
+  })
+  return asked
+}
+
+test('gives a story to the better writer, then checks its facts', async t => {
+  for (const [mood, words] of [['friends', /sharper tongue/], ['spicy', /it's her show/]]) {
+    const fix = [{ n: 2, claims: [{ claim: 'all', proof: '', verdict: 'stronger' }], instead: 'Some of them' }]
+    const asked = googleAnswers(t, 'HOST: Who?\nGUEST: All of them', JSON.stringify(fix))
+
+    assert.equal(await formatAsDialogue('some research', 'space', 5, { language: 'thai', mood }), 'HOST: Who?\nGUEST: Some of them')
+    assert.equal(asked.length, 2)
+    assert.match(asked[0].body, words)
+    assert.match(asked[1].body, /some research/)
+    for (const { url, body } of asked) {
+      assert.match(url, /3\.8-flash/)
+      assert.equal(JSON.parse(body).generationConfig.maxOutputTokens, 16000)
+    }
+  }
+})
+
+test('asks once for plain news, and the cheaper model', async t => {
+  const asked = googleAnswers(t, 'HOST: Hi')
+  await formatAsDialogue('some research', 'space', 5, { language: 'thai' })
+  assert.equal(asked.length, 1)
+  assert.match(asked[0].url, /3\.1-flash-lite/)
+})
+
+test("fails when the script is cut off, so half an episode doesn't go out", async t => {
+  googleSays(t, 200, { candidates: [{ content: { parts: [{ text: 'HOST: Hi' }] }, finishReason: 'MAX_TOKENS' }] })
+  await assert.rejects(formatAsDialogue('some research', 'space', 5, { mood: 'spicy' }), /cut off halfway/)
+})
+
 test('fails when Google does, instead of reading out the research', async t => {
   googleSays(t, 503, { error: { code: 503, message: 'overloaded' } })
   await assert.rejects(formatAsDialogue('some research', 'space'), /Script failed: .*overloaded/)

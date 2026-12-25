@@ -16,7 +16,9 @@ Then I fell for Google's NotebookLM and the way it turns dense material into two
 
 ## What it does
 
-**Digests.** Pick a topic, how often you want it (daily, weekly or monthly), how long (2, 5 or 10 minutes) and what time. The first episode comes right away, or the next time the clock hits the time you chose. After that they repeat from there: every day, every 7 days, or on the same date each month. SoundByte generates each episode on schedule, emails you a link with the transcript, and keeps every episode in a list you can play back.
+**Digests.** Pick a topic, how often you want it (daily, weekly or monthly), how long (2, 5 or 10 minutes) and what time. The first episode comes right away, or the next time the clock hits the time you chose. After that they repeat from there: every day, every 7 days, or on the same date each month. SoundByte generates each episode on schedule, emails you a link with the first line of the script, and keeps every episode in a list you can play back.
+
+**Style.** Each digest also has a language, a mood and a pair of hosts. It can be in English or Thai. The mood is News (a host asks, a guest explains, several stories), Friends (two old friends and one true story) or Spicy (she tells one true story and holds nothing back, with some rude words). The hosts are Classic, who are clear and friendly, or Street, a rougher pair who only speak Thai.
 
 **Playground.** A chat where you ask about the news. The assistant decides for itself when it needs to search the web, then offers to turn its answer into a two-host audio clip you can play right in the chat.
 
@@ -25,7 +27,7 @@ Then I fell for Google's NotebookLM and the way it turns dense material into two
 | ![Dashboard with a digest card and its latest episode](docs/screenshots/dashboard.jpg) | ![Episode list for one digest](docs/screenshots/episodes.jpg) |
 | Your digests, each with its latest episode | Every episode is kept and playable |
 
-Setting up a digest takes six fields:
+Setting up a digest takes nine fields:
 
 <p align="center">
   <img src="docs/screenshots/create-digest.jpg" alt="Form for creating a digest" width="680">
@@ -49,14 +51,14 @@ flowchart LR
 ```
 
 1. **Research.** Gemini, grounded with Google Search, is asked for the news on your topic from the past day, week or month, matching how often the digest runs. Longer episodes ask for more news. It first puts every event on a timeline as old, done or planned, so that planned events aren't reported as if they had happened. An answer without sources is never used. The sources are saved with the episode.
-2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to about 175 words per minute of audio. It goes story by story and may only say what the research says, so when there isn't much news the episode ends early.
-3. **Audio.** The script is split into speaker turns and sent to Gemini's text-to-speech model in one call, with a different voice for each speaker. It comes back as an MP3, about 1 MB per minute.
+2. **Script.** A second Gemini call rewrites the research as a conversation between a host and a guest, sized to the length you picked: about 175 words per minute in English, 760 letters in Thai, which has no spaces between words. News goes story by story. Friends and Spicy pick one story, or two for ten minutes, and use a stronger model, because telling a story is harder than retelling the news. The script may only say what the research says, so when there isn't much news the episode ends early. A story leaves more room for making things up, so a third call compares every claim in it with the research and rewrites only the lines that go further.
+3. **Audio.** The script is split into speaker turns and sent to Gemini's text-to-speech model in one call, with a different voice for each speaker. It comes back as an MP3, about 1 MB per minute. The Street hosts work differently, see below.
 4. **Storage.** The MP3 goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and a short preview. If that fails, it's tried again after 10 seconds and once more after a minute. Every try carries the same key, so Resend never sends the same episode twice.
 
-The server asks the database once when the next episode is due and sets a timer for it. The database bills by the hour it's awake and falls asleep when nobody uses it, so checking every minute would keep it awake all month. Adding or changing a digest sets the timer again, and the server also looks every six hours in case it missed something. When the timer goes off, every digest that's due runs, longest waiting first and five at a time. Google allows ten voice clips a minute and an episode takes about 40 seconds, so five stays under that. Nobody gets two episodes made at the same moment, which keeps token counts right and stops one person with many digests from holding up the rest. Before it starts an episode it moves that digest's time an hour ahead in the database. Only one server can do that, so the same episode is never made twice, even when an old and a new server overlap during a deploy. If any step before the email fails, the run stops there, so a failed search or a missing script doesn't get turned into a bad episode, and no tokens are used. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. Episodes a digest missed while it was paused are skipped too, and it carries on at its next normal time. When a second try fails too, or an episode was made but couldn't be emailed, the owner gets an email with the reasons, at most once a day. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the dashboard shows when episodes start again.
+The server asks the database once when the next episode is due and sets a timer for it. The database bills by the hour it's awake and falls asleep when nobody uses it, so checking every minute would keep it awake all month. Adding or changing a digest sets the timer again, and the server also looks every six hours in case it missed something. When the timer goes off, every digest that's due runs, longest waiting first and five at a time. Google allows ten recordings a minute and an episode takes about 40 seconds, so five stays under that. The Street hosts need more recordings for one episode, so when Google says to wait a few seconds, the server does. Nobody gets two episodes made at the same moment, which keeps token counts right and stops one person with many digests from holding up the rest. Before it starts an episode it moves that digest's time an hour ahead in the database. Only one server can do that, so the same episode is never made twice, even when an old and a new server overlap during a deploy. If any step before the email fails, the run stops there, so a failed search or a missing script doesn't get turned into a bad episode, and no tokens are used. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. Episodes a digest missed while it was paused are skipped too, and it carries on at its next normal time. When a second try fails too, or an episode was made but couldn't be emailed, the owner gets an email with the reasons, at most once a day. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the dashboard shows when episodes start again.
 
-While an episode is being made, the dashboard shows which of the three steps it's on and about how long is left. The models don't report progress, so the time is an estimate: every episode saves how long its research, script and voices took, and the average of the last ten of the same length sets the clock. Until there is one, only the step is shown. A step that runs late holds the clock at its end, and the bar stops at 95% until the episode is really there. The page asks the server every five seconds, and only while something is being made. It knows when each digest is due, so an open page also asks at that moment, and the bar shows up without a reload. Generate Now is off meanwhile, and the server refuses a second episode of the same digest too. The list of episodes in progress lives in the server's memory, so running more than one server would mean moving it to the database.
+While an episode is being made, the dashboard shows which of the three steps it's on and about how long is left. The models don't report progress, so the time is an estimate: every episode saves how long its research, script and voices took, and the average of the last ten with the same length, mood and hosts sets the clock. Until there is one, only the step is shown. A step that runs late holds the clock at its end, and the bar stops at 95% until the episode is really there. The page asks the server every five seconds, and only while something is being made. It knows when each digest is due, so an open page also asks at that moment, and the bar shows up without a reload. Generate Now is off meanwhile, and the server refuses a second episode of the same digest too. The list of episodes in progress lives in the server's memory, so running more than one server would mean moving it to the database.
 
 Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails. The emails also carry the headers for one-click unsubscribe (RFC 8058), so Gmail and others can show their own Unsubscribe button.
 
@@ -67,6 +69,10 @@ Every episode email has an unsubscribe link that stops that one digest without l
 I first deployed the API on Vercel and it couldn't handle the long-running audio generation. Serverless functions have an execution time limit, and nothing stays running between requests, while the scheduler needs a process that is always on. So the backend is a plain Express server on Railway with a `/health` endpoint. The cost is that uptime and restarts are now my problem.
 
 An update can stop the server in the middle of an episode. The old server then hands that episode to the new one, which starts it again within about a minute. This needs two Railway settings: 10 seconds of draining time (the default is 0), and `node src/server.js` as the start command, because `npm start` doesn't pass on the stop signal. After a crash there's no signal, so the episode waits for its next try, up to an hour later.
+
+### Voices of our own
+
+The Street hosts aren't in Google's list. I described each voice in words and Google's voice design made them, without copying a real person. One recording can't have two voices like that: when I tried, some of her lines came out much lower, close to his. So each person is recorded alone, several lines at a time, with a long pause between lines. The server then finds the cuts. It knows from the text roughly how long each line should take, tries every way to cut at the pauses, and keeps the best fit. If the lines can't be told apart, it records them again in two halves. After that every line gets the same loudness, the conversation is put back in order, and it's turned into an MP3. These voices belong to my Google project, so with your own key you'd design your own pair and put their names in `showStyles.js`.
 
 ### A token budget per user
 
@@ -102,7 +108,7 @@ The Playground runs OpenAI's GPT-6.2 with two tools: search the news, and genera
 |---|---|
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, React Router |
 | Backend | Node.js, Express 5, Prisma, PostgreSQL (12 tables) |
-| AI | Gemini 3.5 Flash-Lite (research with Google Search), Gemini 3.1 Flash-Lite (the script), Gemini 3.8 Flash TTS (audio), GPT-6.2 through the Vercel AI SDK (chat) |
+| AI | Gemini 3.5 Flash-Lite (research with Google Search), Gemini 3.1 Flash-Lite (news scripts), Gemini 3.8 Flash (stories and their fact check), Gemini 3.8 Flash TTS (audio), GPT-6.2 through the Vercel AI SDK (chat) |
 | Services | AWS S3, Resend, Stripe, Passport (Google and GitHub) |
 | Hosting | Vercel (frontend), Railway (API) |
 
@@ -285,7 +291,51 @@ Started December 2026. New files are added here.
 | `backend/src/services/newsWithSources/newsWithSources.js` | Asks for the news again when it comes without sources |
 | `backend/src/services/newsWithSources/newsWithSources.test.js` | Tests that, and that it gives up after three tries |
 | `backend/src/services/format.service.js` | Turns the research into a script for two hosts |
-| `backend/src/services/format.service.test.js` | Tests that the script is long enough, and that it fails when the model does, instead of making something up |
+| `backend/src/services/format.service.test.js` | Tests that the script is long enough, that stories are checked, and that it fails when the model does, instead of making something up |
+| `backend/src/services/showStyles/showStyles.js` | The languages, moods and hosts a show can have |
+| `backend/src/services/showStyleProblem/showStyleProblem.js` | Checks that a show's language, mood and hosts go together |
+| `backend/src/services/showStyleProblem/showStyleProblem.test.js` | Tests that, also with odd values |
+| `backend/src/services/scriptLength/scriptLength.js` | Works out how much to write for an episode, in English words or Thai letters |
+| `backend/src/services/scriptLength/scriptLength.test.js` | Tests both languages |
+| `backend/src/services/newsScript/newsScript.js` | Writing instructions for the News mood |
+| `backend/src/services/newsScript/newsScript.test.js` | Tests the length and language they ask for |
+| `backend/src/services/friendsScript/friendsScript.js` | Writing instructions for the Friends mood |
+| `backend/src/services/friendsScript/friendsScript.test.js` | Tests the length, language, day and number of stories |
+| `backend/src/services/spicyScript/spicyScript.js` | Writing instructions for the Spicy mood |
+| `backend/src/services/spicyScript/spicyScript.test.js` | Tests the length and language, and that they forbid teasing real people |
+| `backend/src/services/storyFacts/storyFacts.js` | The rules about facts that Friends and Spicy share |
+| `backend/src/services/storyFacts/storyFacts.test.js` | Tests that the day and the limits are in them |
+| `backend/src/services/checkFacts/checkFacts.js` | Compares a story with the news and fixes the lines that go further |
+| `backend/src/services/checkFacts/checkFacts.test.js` | Tests that it changes only those lines, and fails when there was no real check |
+| `backend/src/services/askForSpeech/askForSpeech.js` | Sends lines to Google's voices, and waits when it's told to |
+| `backend/src/services/askForSpeech/askForSpeech.test.js` | Tests the waiting, and that it doesn't wait for hours |
+| `backend/src/services/speakLines/speakLines.js` | Records several lines in one voice |
+| `backend/src/services/speakLines/speakLines.test.js` | Tests what is sent and what comes back |
+| `backend/src/services/recordOwnVoices/recordOwnVoices.js` | Records an episode with the Street hosts, each person alone |
+| `backend/src/services/recordOwnVoices/recordOwnVoices.test.js` | Tests the grouping, the second try with fewer lines, and failures |
+| `backend/src/utils/findAudio/findAudio.js` | Finds the audio in an answer from Google |
+| `backend/src/utils/findAudio/findAudio.test.js` | Tests that |
+| `backend/src/utils/soundLevels/soundLevels.js` | Measures how loud a recording is, every 20 milliseconds |
+| `backend/src/utils/soundLevels/soundLevels.test.js` | Tests that |
+| `backend/src/utils/cutAtPauses/cutAtPauses.js` | Cuts one recording into its lines |
+| `backend/src/utils/cutAtPauses/cutAtPauses.test.js` | Tests that a breath isn't mistaken for the end of a line |
+| `backend/src/utils/tidySound/tidySound.js` | Cuts the silence off a line and evens out its loudness |
+| `backend/src/utils/tidySound/tidySound.test.js` | Tests that, and that a silent line is refused |
+| `backend/src/utils/joinLines/joinLines.js` | Puts the lines of a conversation one after another |
+| `backend/src/utils/joinLines/joinLines.test.js` | Tests the pauses, and that a louder line grows instead of jumping |
+| `backend/src/utils/encodeMp3/encodeMp3.js` | Turns a recording into an MP3 |
+| `backend/src/utils/encodeMp3/encodeMp3.test.js` | Tests that, also with two at once |
+| `backend/src/utils/splitNote/splitNote.js` | Takes the acting note off the front of a line |
+| `backend/src/utils/splitNote/splitNote.test.js` | Tests that other brackets are left alone |
+| `backend/src/utils/plainTranscript/plainTranscript.js` | Makes the script as people should read it, without acting notes |
+| `backend/src/utils/plainTranscript/plainTranscript.test.js` | Tests that nothing else changes |
+| `backend/src/utils/previewText/previewText.js` | Picks the first line of an episode for the email |
+| `backend/src/utils/previewText/previewText.test.js` | Tests that a long Thai line is cut between letters |
+| `frontend/src/utils/showStyles/showStyles.ts` | The same choices for the form, with what to expect from each |
+| `frontend/src/utils/showStyles/showStyles.test.js` | Tests that they match the server's |
+| `frontend/src/utils/startingLanguage/startingLanguage.ts` | Picks the language the form starts with |
+| `frontend/src/utils/startingLanguage/startingLanguage.test.js` | Tests that |
+| `frontend/src/components/ShowStyleFields.tsx` | The language, mood and hosts in the form |
 | `backend/src/utils/audioFormat/audioFormat.js` | Tells whether an audio file is really an MP3 or a WAV |
 | `backend/src/utils/audioFormat/audioFormat.test.js` | Tests that |
 | `backend/src/services/emailEpisode/emailEpisode.js` | Emails a finished episode, with up to three tries |
@@ -305,6 +355,7 @@ Started December 2026. New files are added here.
 | `backend/prisma/migrations/20261223080000_add_step_times/migration.sql` | Adds how long each step of an episode took |
 | `backend/prisma/migrations/20261223090000_add_role/migration.sql` | Adds a role to each account, which is `user` unless changed by hand |
 | `backend/prisma/migrations/20261224050000_add_period_start/migration.sql` | Adds the date a Pro billing period starts |
+| `backend/prisma/migrations/20261225060000_add_show_style/migration.sql` | Adds a language, mood and hosts to each digest |
 | `backend/src/services/episodesInProgress/episodesInProgress.js` | Remembers which episodes are being made and how far they are |
 | `backend/src/services/episodesInProgress/episodesInProgress.test.js` | Tests the steps, and that a second one is refused |
 | `backend/src/services/usualStepTimes/usualStepTimes.js` | Averages how long each step took lately |

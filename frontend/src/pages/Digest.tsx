@@ -7,6 +7,7 @@ import SoundByteIcon from "../components/SoundByteIcon";
 import AudioPlayer from "../components/AudioPlayer";
 import toast from 'react-hot-toast';
 import SoundByteLoader from '../components/SoundByteLoader';
+import { HOSTS, styleName } from '../utils/showStyles/showStyles';
 
 const Digest = () => {
     const { digestId } = useParams();
@@ -111,6 +112,14 @@ const Digest = () => {
                             <p className="text-lg text-gray-600 mb-6">"{digest.searchQuery}"</p>
 
                             <div className="flex flex-wrap gap-4 text-sm">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-gray-500">Style:</span>
+                                    <span className="font-semibold text-gray-700">{styleName(digest)}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-gray-500">Hosts:</span>
+                                    <span className="font-semibold text-gray-700">{HOSTS[digest.hosts]?.name}</span>
+                                </div>
                                 <div className="flex items-center gap-2">
                                     <span className="text-gray-500">Frequency:</span>
                                     <span className="font-semibold text-gray-700">{digest.frequency}</span>

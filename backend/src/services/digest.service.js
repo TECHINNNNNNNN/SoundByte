@@ -16,7 +16,9 @@ import { takeDueDigest } from './takeDueDigest/takeDueDigest.js'
 import { workThrough } from './workThrough/workThrough.js'
 import { episodeHandover } from './episodeHandover/episodeHandover.js'
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
+import { HOSTS } from './showStyles/showStyles.js'
 import { lastRunAt } from '../utils/lastRunAt/lastRunAt.js'
+import { plainTranscript } from '../utils/plainTranscript/plainTranscript.js'
 
 export const inProgress = episodesInProgress()
 
@@ -64,7 +66,7 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
     }
   }
 
-  inProgress.setUsualTimes(digestId, await usualStepTimes(prisma, digest.audioLength))
+  inProgress.setUsualTimes(digestId, await usualStepTimes(prisma, digest))
 
   const period = digest.frequency === 'daily' ? 'day' : digest.frequency === 'weekly' ? 'week' : 'month'
   const prompt = `${digest.searchQuery}. Provide latest news and key developments from the past ${period}.`
@@ -74,18 +76,12 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
   }
   inProgress.stepDone(digestId)
 
-  const dialogue = await formatAsDialogue(
-    research.content,
-    digest.title,
-    digest.audioLength
-  )
+  const dialogue = await formatAsDialogue(research.content, digest.title, digest.audioLength, digest)
   inProgress.stepDone(digestId)
 
-  const audio = await generateMultiSpeakerAudio(dialogue, [
-    { name: 'HOST', voice: 'Kore' },
-    { name: 'GUEST', voice: 'Puck' }
-  ])
-  
+  const { speakers, ownVoices } = HOSTS[digest.hosts]
+  const audio = await generateMultiSpeakerAudio(dialogue, speakers, { ownVoices })
+
   await beforeSaving?.()
   const filename = `digest-${digestId}-${Date.now()}`
   const audioBuffer = Buffer.from(audio.audioContent, 'base64')
@@ -99,7 +95,7 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
       data: {
         digestId,
         audioUrl: typeof audioUrl === 'string' ? audioUrl : audioUrl.url,
-        transcript: dialogue,
+        transcript: plainTranscript(dialogue),
         searchResults: research,
         researchMs,
         scriptMs,
@@ -128,8 +124,9 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
   return { digest, delivery }
 }
 
-// Google allows 10 voice clips a minute, and an episode takes about 40 seconds. So 5 at
-// once is 7 or 8 a minute, which leaves some room for the chat and Generate Now.
+// Google allows 10 recordings a minute, and an episode takes about 40 seconds. So 5 at once
+// is 7 or 8 a minute, which leaves some room for the chat and Generate Now. The street
+// hosts need about 5 for one episode, and askForSpeech waits when that's too many.
 const EPISODES_AT_ONCE = 5
 const ONE_HOUR = 60 * 60 * 1000
 

@@ -3,6 +3,7 @@ import dotenv from 'dotenv'
 import { unsubscribeLink } from '../utils/unsubscribeLink/unsubscribeLink.js'
 import { unsubscribeHeaders } from '../utils/unsubscribeHeaders/unsubscribeHeaders.js'
 import { escapeHtml } from '../utils/escapeHtml/escapeHtml.js'
+import { previewText } from '../utils/previewText/previewText.js'
 
 dotenv.config()
 
@@ -45,8 +46,7 @@ export async function sendDigestEmail(email, digest, audioUrl, idempotencyKey) {
  */
 function generateEmailHTML(rawTitle, transcript, audioUrl, stopLink) {
   const title = escapeHtml(rawTitle)
-  // Extract first paragraph for preview
-  const preview = escapeHtml(transcript.split('\n')[2]?.slice(0, 150) || '')
+  const preview = escapeHtml(previewText(transcript))
 
   return `
 <!DOCTYPE html>
@@ -63,7 +63,7 @@ function generateEmailHTML(rawTitle, transcript, audioUrl, stopLink) {
       <div style="padding:28px 24px 8px 24px; text-align:left;">
         <div style="color:#e5e7eb; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px; letter-spacing:0.08em; text-transform:uppercase;">SoundByte</div>
         <h1 style="margin:10px 0 4px 0; color:#f9fafb; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:22px; line-height:1.4; font-weight:700;">${title}</h1>
-        <p style="margin:0 0 18px 0; color:#9ca3af; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px; line-height:1.6;">${preview}...</p>
+        <p style="margin:0 0 18px 0; color:#9ca3af; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px; line-height:1.6;">${preview}</p>
       </div>
       <div style="padding:0 24px 12px 24px;">
         <a href="${audioUrl}" style="display:inline-block; text-decoration:none; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:#ffffff; padding:12px 18px; border-radius:12px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px; font-weight:600;">▶︎ Play in browser</a>

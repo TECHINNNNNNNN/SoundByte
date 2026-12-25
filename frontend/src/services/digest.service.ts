@@ -1,4 +1,5 @@
 import api from './api'
+import type { Language, Mood, Hosts } from '../utils/showStyles/showStyles'
 
 export interface Digest {
   id: string
@@ -6,6 +7,9 @@ export interface Digest {
   searchQuery: string
   frequency: string
   audioLength: number
+  language: Language
+  mood: Mood
+  hosts: Hosts
   timezone: string
   preferredHour: number
   preferredMinute: number
@@ -39,6 +43,9 @@ export interface CreateDigestDto {
   searchQuery: string
   frequency: string
   audioLength: number
+  language: Language
+  mood: Mood
+  hosts: Hosts
   timezone: string
   rightAway: boolean // Make the first episode now, instead of at the chosen time
   preferredHour: number

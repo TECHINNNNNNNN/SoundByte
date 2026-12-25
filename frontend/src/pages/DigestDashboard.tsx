@@ -10,7 +10,10 @@ import SoundByteLoader from '../components/SoundByteLoader'
 import ConfirmEmailBanner from '../components/ConfirmEmailBanner'
 import EpisodeProgress from '../components/EpisodeProgress'
 import { useAuth } from '../context/AuthContext'
+import ShowStyleFields from '../components/ShowStyleFields'
 import { timeToLook } from '../utils/timeToLook/timeToLook'
+import { startingLanguage } from '../utils/startingLanguage/startingLanguage'
+import { styleName } from '../utils/showStyles/showStyles'
 
 const createDigestSchema = z.object({
   title: z.string().trim().min(1, { message: 'Title is required' }).max(255, { message: 'Title must be less than 255 characters' }),
@@ -22,11 +25,31 @@ const createDigestSchema = z.object({
     .refine((v) => [2, 5, 10].includes(v), {
       message: 'Audio length must be one of 2, 5, or 10 minutes'
     }),
+  language: z.enum(['english', 'thai']),
+  mood: z.enum(['news', 'friends', 'spicy']),
+  hosts: z.enum(['classic', 'street']),
   timezone: z.string().min(1, { message: 'Timezone is required' }),
   rightAway: z.boolean(),
   preferredHour: z.number().min(0, { message: 'Preferred hour is required' }).max(23, { message: 'Preferred hour must be less than 24' }),
   preferredMinute: z.number().min(0).max(59)
 })
+
+function emptyForm(): CreateDigestDto {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
+  return {
+    title: '',
+    searchQuery: '',
+    frequency: 'weekly',
+    audioLength: 5,
+    language: startingLanguage(navigator.language, timeZone),
+    mood: 'news',
+    hosts: 'classic',
+    timezone: timeZone,
+    rightAway: true,
+    preferredHour: 9,
+    preferredMinute: 0
+  }
+}
 
 // The API puts the reason in `error`, e.g. "Not enough tokens. This digest needs..."
 function serverMessage(error: unknown): string | undefined {
@@ -54,17 +77,7 @@ export default function DigestDashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
 
-  // Form state
-  const [formData, setFormData] = useState<CreateDigestDto>({
-    title: '',
-    searchQuery: '',
-    frequency: 'weekly',
-    audioLength: 5,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    rightAway: true,
-    preferredHour: 9,
-    preferredMinute: 0
-  })
+  const [formData, setFormData] = useState<CreateDigestDto>(emptyForm)
 
   const lastSeen = useRef<Digest[]>([])
   const lastLook = useRef(0)
@@ -118,16 +131,7 @@ export default function DigestDashboard() {
           : 'Digest created successfully! 🎉')
       }
       setShowForm(false)
-      setFormData({
-        title: '',
-        searchQuery: '',
-        frequency: 'weekly',
-        audioLength: 5,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        rightAway: true,
-        preferredHour: 9,
-        preferredMinute: 0
-      })
+      setFormData(emptyForm())
       fetchDigests()
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -265,6 +269,13 @@ export default function DigestDashboard() {
                 )}
               </div>
 
+              <ShowStyleFields
+                language={formData.language}
+                mood={formData.mood}
+                hosts={formData.hosts}
+                onChange={(change) => setFormData({ ...formData, ...change })}
+              />
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Frequency</label>
@@ -398,6 +409,10 @@ export default function DigestDashboard() {
                   <p className="text-sm text-gray-600 mb-4">"{digest.searchQuery}"</p>
 
                   <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Style:</span>
+                      <span className="font-medium">{styleName(digest)}</span>
+                    </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Frequency:</span>
                       <span className="font-medium">{digest.frequency}</span>

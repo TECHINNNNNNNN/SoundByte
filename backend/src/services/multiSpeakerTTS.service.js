@@ -1,7 +1,9 @@
 import { GoogleGenAI } from '@google/genai'
 import wav from 'wav'
-import { synthesizeDialogue } from './geminiSpeech.js'
+import { synthesizeDialogue, scriptToTurns } from './geminiSpeech.js'
+import { recordOwnVoices } from './recordOwnVoices/recordOwnVoices.js'
 import { audioFormat } from '../utils/audioFormat/audioFormat.js'
+import { plainTranscript } from '../utils/plainTranscript/plainTranscript.js'
 
 let ai = null
 
@@ -36,7 +38,7 @@ async function pcmToWav(pcmData, channels = 1, sampleRate = 24000, bitDepth = 16
     })
 }
 
-export async function generateMultiSpeakerAudio(text, speakers = null) {
+export async function generateMultiSpeakerAudio(text, speakers = null, { ownVoices = false } = {}) {
     const defaultSpeakers = [
         { name: 'Joe', voice: 'Kore' },
         { name: 'Jane', voice: 'Puck' }
@@ -45,6 +47,13 @@ export async function generateMultiSpeakerAudio(text, speakers = null) {
     const speakerConfig = speakers || defaultSpeakers
     console.log('🎭 Multi-speaker TTS:', speakerConfig.map(s => `${s.name}(${s.voice})`).join(', '))
     console.log('📝 Text length:', text.length, 'chars')
+
+    // Without the old model below as a fallback, because it only knows Google's own voices.
+    // If this fails, the episode is tried again later.
+    if (ownVoices) {
+        const buffer = await recordOwnVoices(scriptToTurns(text, speakerConfig.map(s => s.name)), speakerConfig)
+        return { audioContent: buffer.toString('base64'), buffer, format: 'mp3' }
+    }
 
     // Gemini 3.8 TTS first. The 2.5 preview model below is past its announced
     // shutdown date, so it only stays as a fallback while it still answers.
@@ -59,7 +68,7 @@ export async function generateMultiSpeakerAudio(text, speakers = null) {
 
     const response = await getAI().models.generateContent({
         model: 'gemini-2.5-flash-preview-tts',
-        contents: [{ parts: [{ text }] }],
+        contents: [{ parts: [{ text: plainTranscript(text) }] }],
         config: {
             responseModalities: ['AUDIO'],
             speechConfig: {
