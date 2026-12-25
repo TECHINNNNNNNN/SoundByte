@@ -240,6 +240,8 @@ Started December 2026. New files are added here.
 | `backend/src/utils/inboxKey/inboxKey.test.js` | Tests that, with Gmail's dots and the + |
 | `backend/src/middleware/limitSignUps/limitSignUps.js` | Limits new accounts to 20 per 15 minutes from one connection |
 | `backend/src/middleware/limitSignUps/limitSignUps.test.js` | Tests that limit |
+| `backend/src/middleware/limitTakenEmails/limitTakenEmails.js` | Limits "User already exists" answers to 20 per 15 minutes from one connection |
+| `backend/src/middleware/limitTakenEmails/limitTakenEmails.test.js` | Tests that limit, and which answers don't count |
 | `frontend/src/components/ConfirmEmail.tsx` | Page that the link opens |
 | `frontend/src/components/ConfirmEmailBanner.tsx` | Reminder on the dashboard until the email is confirmed |
 | `frontend/src/components/SendConfirmEmail.tsx` | Button that sends a new link |

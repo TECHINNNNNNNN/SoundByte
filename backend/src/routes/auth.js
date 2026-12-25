@@ -6,6 +6,7 @@ import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
 import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmails.js"
 import { limitEmails } from "../middleware/limitEmails/limitEmails.js"
 import { limitSignUps } from "../middleware/limitSignUps/limitSignUps.js"
+import { limitTakenEmails } from "../middleware/limitTakenEmails/limitTakenEmails.js"
 import { socialLogin } from "../middleware/socialLogin/socialLogin.js"
 import { createAccount } from "../services/createAccount/createAccount.js"
 import { checkLogin } from "../services/checkLogin/checkLogin.js"
@@ -33,7 +34,7 @@ const SITE_URL = process.env.CLIENT_URL || 'http://localhost:5173'
 // Signing up sends a confirm email too, so both routes share one count
 const limitConfirmEmails = limitEmails()
 
-router.post('/register', limitSignUps(), limitConfirmEmails, async (req, res) => {
+router.post('/register', limitSignUps(), limitTakenEmails(), limitConfirmEmails, async (req, res) => {
     try {
         const { email, password } = req.body
 
@@ -55,7 +56,7 @@ router.post('/register', limitSignUps(), limitConfirmEmails, async (req, res) =>
         })
 
         if (existingUser) {
-            return res.status(400).json({ message: "User already exists" })
+            return res.status(409).json({ message: "User already exists" })
         }
 
         const user = await createAccount(prisma, { name, email, password })
