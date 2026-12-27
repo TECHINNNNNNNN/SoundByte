@@ -1,0 +1,50 @@
+.tag,
+.screw {
+  composes: spot from '../Wall/Wall.module.css';
+  pointer-events: none;
+}
+
+/* It hangs from the lower screw of the box, so that is the point it swings around. */
+.tag {
+  --x: 2788.6;
+  --y: 1660.5;
+  --w: 150;
+  --h: 168.5;
+  transform-origin: 49.2% 1.2%;
+  filter: drop-shadow(0.16vw 0.26vw 0.2vw rgb(70 28 12 / 0.5));
+  animation: sway 6s ease-in-out infinite;
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-1.1deg);
+  }
+
+  50% {
+    transform: rotate(1.3deg);
+  }
+}
+
+/* The same screw again, on top of the string. */
+.screw {
+  --x: 2847.5;
+  --y: 1647.5;
+  --w: 30;
+  --h: 30;
+}
+
+/* Bigger on phones, so people can read it. */
+@media (max-aspect-ratio: 5/6) {
+  .tag {
+    --x: 2773.8;
+    --w: 180;
+    --h: 202.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag {
+    animation: none;
+  }
+}

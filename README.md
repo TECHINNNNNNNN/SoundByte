@@ -408,6 +408,11 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Radio/show.mp3` | The demo, 47 seconds |
 | `frontend/src/landing/Radio/click-off.mp3` | The click when it's switched off |
 | `frontend/src/landing/Radio/speaker.jpg` | The speaker, cut out so it can move |
+| `frontend/src/landing/Tag/Tag.tsx` | The "Press play" paper tag, which swings when the knob is pressed |
+| `frontend/src/landing/Tag/Tag.module.css` | Where it hangs and how it sways |
+| `frontend/src/landing/Tag/Tag.test.js` | Tests that it swings around the middle of the screw |
+| `frontend/src/landing/Tag/tag.webp` | The tag, cut out |
+| `frontend/src/landing/Tag/screw.webp` | The screw it hangs from |
 
 ## Known gaps
 
