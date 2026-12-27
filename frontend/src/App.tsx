@@ -8,6 +8,7 @@ import Unsubscribe from './components/Unsubscribe'
 import ConfirmEmail from './components/ConfirmEmail'
 import AuthCallback from './components/AuthCallback'
 import ProtectedRoute from './components/ProtectedRoute'
+import StartAtTop from './components/StartAtTop'
 import LandingPage from './pages/LandingPage'
 import Landing from './landing/Landing/Landing'
 import Profile from './pages/Profile'
@@ -23,6 +24,7 @@ import './index.css'
 function App() {
   return (
     <Router>
+      <StartAtTop />
       <AuthProvider>
         <Toaster
           position="top-right"

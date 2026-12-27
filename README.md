@@ -385,6 +385,7 @@ Started December 2026. New files are added here.
 | `frontend/src/utils/timeToLook/timeToLook.test.js` | Tests that it asks when an episode is due and is quiet otherwise |
 | `frontend/src/utils/waitForPro/waitForPro.ts` | Waits after a payment until Pro is on, for about 30 seconds |
 | `frontend/src/utils/waitForPro/waitForPro.test.js` | Tests that wait, also when a request fails or they leave the page |
+| `frontend/src/components/StartAtTop.tsx` | Opens every new page at its top |
 | `frontend/src/landing/Landing/Landing.tsx` | The new landing page, put together from the pieces below |
 | `frontend/src/landing/Landing/Landing.module.css` | The dark scrollbar and background, only while this page is open |
 | `frontend/src/landing/Wall/Wall.tsx` | Its wall photo: wide on laptops, tall on phones |
