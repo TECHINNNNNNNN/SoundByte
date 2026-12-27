@@ -1,0 +1,99 @@
+/* The whole plan can be pressed. The bell in it has its own place: --bell-x, --bell-y, --bell-w and --bell-h. */
+.link {
+  composes: spot from '../Wall/Wall.module.css';
+  border-radius: 0.6rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.link:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+
+.bell {
+  position: absolute;
+  left: calc((var(--bell-x) - var(--x)) / var(--w) * 100%);
+  top: calc((var(--bell-y) - var(--y)) / var(--h) * 100%);
+  width: calc(var(--bell-w) / var(--w) * 100%);
+  height: calc(var(--bell-h) / var(--h) * 100%);
+}
+
+.bell img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition:
+    transform 0.09s,
+    filter 0.2s;
+}
+
+/* The dark gap you see around it when it sinks in. */
+.bell::before {
+  content: '';
+  position: absolute;
+  inset: 1%;
+  border-radius: 16%;
+  background: #190303;
+  opacity: 0;
+}
+
+/* It glows while it waits. */
+.bell::after {
+  content: '';
+  position: absolute;
+  inset: -130%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgb(255 96 48 / 0.95), rgb(255 40 20 / 0.5) 30%, rgb(200 20 10 / 0.16) 62%, #0000);
+  opacity: 0.12;
+  animation: glow 2.6s ease-in-out infinite;
+}
+
+/* The two bells take turns. */
+.link + .link .bell::after {
+  animation-delay: -1.3s;
+}
+
+@keyframes glow {
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@media (hover: hover) {
+  .link:hover .bell::after {
+    animation: none;
+    opacity: 0.9;
+  }
+
+  .link:hover img {
+    filter: brightness(1.2);
+  }
+}
+
+.link:focus-visible .bell::after {
+  animation: none;
+  opacity: 0.9;
+}
+
+.link:focus-visible img {
+  filter: brightness(1.2);
+}
+
+.link:active .bell::before,
+.link.rung .bell::before {
+  opacity: 1;
+}
+
+.link:active img,
+.link.rung img {
+  transform: scale(0.9);
+  filter: brightness(1.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell::after {
+    animation: none;
+    opacity: 0.5;
+  }
+}

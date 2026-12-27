@@ -1,0 +1,15 @@
+/* While this page is open, the scrollbar and the space behind the page are as dark as the edges of the photos. */
+:global(html):has(.page) {
+  scrollbar-color: #8a6a52 #1c120d;
+  background: #1c120d;
+}
+
+.page {
+  background: #1c120d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html):has(.page) {
+    scroll-behavior: auto;
+  }
+}

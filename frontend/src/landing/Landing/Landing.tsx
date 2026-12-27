@@ -5,13 +5,15 @@ import Menu from '../Menu/Menu'
 import Knob from '../Knob/Knob'
 import Radio from '../Radio/Radio'
 import Tag from '../Tag/Tag'
+import Prices from '../Prices/Prices'
+import styles from './Landing.module.css'
 
 export default function Landing() {
   const [on, setOn] = useState(false)
   const stop = useCallback(() => setOn(false), [])
 
   return (
-    <main>
+    <main className={styles.page}>
       <Wall>
         <Cat />
         <Menu />
@@ -19,6 +21,7 @@ export default function Landing() {
         <Radio on={on} onStop={stop} />
         <Tag on={on} />
       </Wall>
+      <Prices />
     </main>
   )
 }

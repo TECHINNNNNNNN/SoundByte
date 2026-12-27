@@ -1,0 +1,90 @@
+/* As tall as the window, but never so tall that the prices at the sides get cut off. */
+.prices {
+  --tall: min(max(100svh, 24rem), 100vw * 1152 / 1480);
+  position: relative;
+  height: var(--tall);
+  overflow: hidden;
+  background: #1c120d;
+}
+
+/* The photo melts into the dark on all sides. */
+.board {
+  --photo-w: 2688;
+  --photo-h: 1152;
+  --shift-x: 0;
+  --shift-y: 0;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: var(--tall);
+  aspect-ratio: 2688 / 1152;
+  transform: translateX(-50%);
+  mask:
+    linear-gradient(90deg, #0000, #000 8%, #000 92%, #0000),
+    linear-gradient(#0000, #000 9%, #000 90%, #0000);
+  mask-composite: intersect;
+}
+
+.board > picture > img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.free {
+  --x: 735;
+  --y: 285;
+  --w: 575;
+  --h: 470;
+  --bell-x: 764;
+  --bell-y: 603;
+  --bell-w: 80;
+  --bell-h: 83;
+}
+
+.pro {
+  --x: 1395;
+  --y: 285;
+  --w: 620;
+  --h: 470;
+  --bell-x: 1440;
+  --bell-y: 603;
+  --bell-w: 80;
+  --bell-h: 83;
+}
+
+/* Phones and upright tablets get a tall board, one plan above the other. */
+@media (max-aspect-ratio: 5/6) {
+  .prices {
+    --tall: max(100svh, 100vw * 2688 / 1520);
+  }
+
+  .board {
+    --photo-w: 1520;
+    --photo-h: 2688;
+    aspect-ratio: 1520 / 2688;
+    mask: linear-gradient(#0000, #000 5%, #000 93%, #0000);
+  }
+
+  .free {
+    --x: 290;
+    --y: 480;
+    --w: 900;
+    --h: 680;
+    --bell-x: 370;
+    --bell-y: 955;
+    --bell-w: 107;
+    --bell-h: 111;
+  }
+
+  .pro {
+    --x: 290;
+    --y: 1215;
+    --w: 930;
+    --h: 675;
+    --bell-x: 370;
+    --bell-y: 1675;
+    --bell-w: 108;
+    --bell-h: 115;
+  }
+}

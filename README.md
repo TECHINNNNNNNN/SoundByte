@@ -386,6 +386,7 @@ Started December 2026. New files are added here.
 | `frontend/src/utils/waitForPro/waitForPro.ts` | Waits after a payment until Pro is on, for about 30 seconds |
 | `frontend/src/utils/waitForPro/waitForPro.test.js` | Tests that wait, also when a request fails or they leave the page |
 | `frontend/src/landing/Landing/Landing.tsx` | The new landing page, put together from the pieces below |
+| `frontend/src/landing/Landing/Landing.module.css` | The dark scrollbar and background, only while this page is open |
 | `frontend/src/landing/Wall/Wall.tsx` | Its wall photo: wide on laptops, tall on phones |
 | `frontend/src/landing/Wall/Wall.module.css` | How big the photo gets in each window shape, and how things are placed on it |
 | `frontend/src/landing/Wall/Wall.test.js` | Tests that the photos fit those shapes and stay under 1 MB |
@@ -420,6 +421,14 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Menu/signup.webp` | "Sign up", only the paint |
 | `frontend/src/landing/Menu/login.webp` | "Log in", only the paint |
 | `frontend/src/landing/Menu/dashboard.webp` | "Dashboard", only the paint |
+| `frontend/src/landing/Prices/Prices.tsx` | The price board under the wall, with a bell for each plan |
+| `frontend/src/landing/Prices/Prices.module.css` | How big the board is and where the plans and bells are |
+| `frontend/src/landing/Prices/Prices.test.js` | Tests that the plans don't overlap and each bell is in its own plan |
+| `frontend/src/landing/Prices/board.webp`, `board-tall.webp` | The board, for wide windows and for phones |
+| `frontend/src/landing/Prices/bell-*.webp` | The two bells, cut out of both boards |
+| `frontend/src/landing/Bell/Bell.tsx` | A bus bell that rings first and then opens its page |
+| `frontend/src/landing/Bell/Bell.module.css` | How the bell glows and sinks in |
+| `frontend/src/landing/Bell/ding.mp3` | The ding, already quiet because iPhones ignore volume set by a page |
 
 ## Known gaps
 
