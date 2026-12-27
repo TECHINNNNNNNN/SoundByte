@@ -5,6 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/soundbyte-icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SoundByte</title>
+    <style>
+      /* The front page is dark from the first moment, not white until its code has loaded */
+      .front:not(:has(#root > *)) {
+        background: #1c120d;
+      }
+    </style>
+    <script>
+      if (location.pathname === '/') document.documentElement.classList.add('front')
+    </script>
   </head>
   <body>
     <div id="root"></div>

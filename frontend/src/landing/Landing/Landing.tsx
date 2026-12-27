@@ -9,6 +9,7 @@ import Awning from '../Awning/Awning'
 import Prices from '../Prices/Prices'
 import Sun from '../Sun/Sun'
 import { useWeight } from '../useWeight/useWeight'
+import { useCurtain } from '../useCurtain/useCurtain'
 import styles from './Landing.module.css'
 
 export default function Landing() {
@@ -16,18 +17,20 @@ export default function Landing() {
   const stop = useCallback(() => setOn(false), [])
   const pageRef = useRef<HTMLElement>(null)
   useWeight(pageRef)
+  const open = useCurtain(pageRef)
 
   return (
-    <main ref={pageRef} className={styles.page}>
+    <main ref={pageRef} className={`${styles.page} ${open ? styles.open : ''}`}>
       <Wall>
-        <Cat />
+        {/* the big files wait until the curtain is open, so the wall loads faster */}
+        {open && <Cat />}
         <Menu />
         <Knob on={on} onPress={() => setOn(!on)} />
-        <Radio on={on} onStop={stop} />
+        <Radio on={on} onStop={stop} early={open} />
         <Tag on={on} />
       </Wall>
       <Awning />
-      <Prices />
+      <Prices showBoard={open} />
       <Sun />
     </main>
   )

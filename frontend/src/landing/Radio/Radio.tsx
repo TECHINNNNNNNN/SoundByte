@@ -5,7 +5,13 @@ import showFile from './show.mp3'
 import clickFile from './click-off.mp3'
 import speakerPhoto from './speaker.jpg'
 
-export default function Radio({ on, onStop }: { on: boolean; onStop: () => void }) {
+interface Props {
+  on: boolean
+  onStop: () => void
+  early: boolean // load the show before they press play
+}
+
+export default function Radio({ on, onStop, early }: Props) {
   const showRef = useRef<HTMLAudioElement>(null)
   const clickRef = useRef<HTMLAudioElement>(null)
   const speakerRef = useRef<HTMLImageElement>(null)
@@ -46,7 +52,7 @@ export default function Radio({ on, onStop }: { on: boolean; onStop: () => void 
   return (
     <>
       <img ref={speakerRef} className={styles.speaker} src={speakerPhoto} alt="" />
-      <audio ref={showRef} src={showFile} preload="auto" onEnded={onStop} />
+      <audio ref={showRef} src={showFile} preload={early ? 'auto' : 'none'} onEnded={onStop} />
       <audio ref={clickRef} src={clickFile} preload="auto" />
     </>
   )

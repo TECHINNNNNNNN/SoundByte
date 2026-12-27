@@ -389,7 +389,10 @@ Started December 2026. New files are added here.
 | `frontend/src/context/AuthProvider.tsx` | Logs people in and out, and keeps track of it for `useAuth` |
 | `frontend/src/components/StartAtTop.tsx` | Opens every new page at its top |
 | `frontend/src/landing/Landing/Landing.tsx` | The landing page, put together from the pieces below |
-| `frontend/src/landing/Landing/Landing.module.css` | The dark scrollbar and background, only while this page is open |
+| `frontend/src/landing/Landing/Landing.module.css` | The dark scrollbar and background, only while this page is open, and the fade-in |
+| `frontend/src/landing/useCurtain/useCurtain.ts` | Keeps the page dark until the pictures you see first have loaded, 8 seconds at most |
+| `frontend/src/landing/useCurtain/arrived/arrived.ts` | Waits until every picture has loaded |
+| `frontend/src/landing/useCurtain/arrived/arrived.test.js` | Tests that it waits for the last one, for late ones, and not for broken ones |
 | `frontend/src/landing/useWeight/useWeight.ts` | Makes the page glide to a stop, and tells the hanging things how far to swing |
 | `frontend/src/landing/useWeight/swing/swing.ts` | How far a hanging thing swings when you scroll |
 | `frontend/src/landing/useWeight/swing/swing.test.js` | Tests that it swings both ways, stops again and never goes past 4 degrees |

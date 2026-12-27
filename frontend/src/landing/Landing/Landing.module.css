@@ -6,4 +6,13 @@
 
 .page {
   background: #1c120d;
+  transition: opacity 0.4s ease-out;
+}
+
+/* The curtain. There's nothing to read behind it, so the site's own fonts can load later. */
+.page:not(.open) {
+  --font-display: system-ui;
+  font-family: system-ui;
+  opacity: 0;
+  pointer-events: none;
 }
