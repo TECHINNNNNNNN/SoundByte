@@ -7,6 +7,7 @@ import Radio from '../Radio/Radio'
 import Tag from '../Tag/Tag'
 import Awning from '../Awning/Awning'
 import Prices from '../Prices/Prices'
+import Sun from '../Sun/Sun'
 import { useWeight } from '../useWeight/useWeight'
 import styles from './Landing.module.css'
 
@@ -27,6 +28,7 @@ export default function Landing() {
       </Wall>
       <Awning />
       <Prices />
+      <Sun />
     </main>
   )
 }

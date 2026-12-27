@@ -1,0 +1,33 @@
+/* color-dodge makes the photo itself brighter, like real light does. Dark things stay dark. */
+.sun {
+  --size: max(40vw, 420px);
+  position: fixed;
+  z-index: 2;
+  top: calc(var(--size) / -2);
+  left: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  background: rgb(132 102 50);
+  mix-blend-mode: color-dodge;
+  mask:
+    radial-gradient(closest-side, #000 30%, #0008 62%, #0000),
+    url('./leaves.webp') 0 0 / 46vw 46vw;
+  mask-composite: intersect;
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+  pointer-events: none;
+}
+
+.shining {
+  opacity: 0.74;
+}
+
+.bright {
+  opacity: 1;
+}
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .sun {
+    display: none;
+  }
+}

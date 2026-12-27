@@ -437,6 +437,11 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Bell/Bell.tsx` | A bus bell that rings first and then opens its page |
 | `frontend/src/landing/Bell/Bell.module.css` | How the bell glows and sinks in |
 | `frontend/src/landing/Bell/ding.mp3` | The ding, already quiet because iPhones ignore volume set by a page |
+| `frontend/src/landing/Sun/Sun.tsx` | Sun through leaves that follows the mouse |
+| `frontend/src/landing/Sun/Sun.module.css` | How bright the sun is; phones and people who turn motion off don't get it |
+| `frontend/src/landing/Sun/leaves.webp` | Where the sun comes through the leaves |
+| `frontend/src/landing/Sun/follow/follow.ts` | How something trails behind the mouse |
+| `frontend/src/landing/Sun/follow/follow.test.js` | Tests that it arrives in a third of a second and never goes past |
 
 ## Known gaps
 
