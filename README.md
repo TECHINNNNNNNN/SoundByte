@@ -4,7 +4,7 @@ Give it a topic and it makes a short two-host podcast about the latest news on t
 
 **Live:** [sound-byte-kappa.vercel.app](https://sound-byte-kappa.vercel.app)
 
-![SoundByte landing page](docs/screenshots/landing.jpg)
+![The landing page: a bored cat in old headphones next to a radio you can switch on](docs/screenshots/landing.jpg)
 
 I built it alone, frontend to deployment, in the second half of 2025. My own daily digest has produced 291 episodes so far (December 2026).
 
@@ -386,7 +386,7 @@ Started December 2026. New files are added here.
 | `frontend/src/utils/waitForPro/waitForPro.ts` | Waits after a payment until Pro is on, for about 30 seconds |
 | `frontend/src/utils/waitForPro/waitForPro.test.js` | Tests that wait, also when a request fails or they leave the page |
 | `frontend/src/components/StartAtTop.tsx` | Opens every new page at its top |
-| `frontend/src/landing/Landing/Landing.tsx` | The new landing page, put together from the pieces below |
+| `frontend/src/landing/Landing/Landing.tsx` | The landing page, put together from the pieces below |
 | `frontend/src/landing/Landing/Landing.module.css` | The dark scrollbar and background, only while this page is open |
 | `frontend/src/landing/useWeight/useWeight.ts` | Makes the page glide to a stop, and tells the hanging things how far to swing |
 | `frontend/src/landing/useWeight/swing/swing.ts` | How far a hanging thing swings when you scroll |

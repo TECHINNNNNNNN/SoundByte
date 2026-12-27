@@ -1,13 +1,6 @@
 @import "tailwindcss";
 
-/*
-  Local font setup
-  PURPOSE: Register variable fonts bundled in src/assets/fonts and expose
-  semantic tokens for UI and display typography across the app.
-  USAGE: Apply `.font-display` for large headings/brand, body uses UI font by default.
-  PERFORMANCE: Use font-display: swap to avoid FOIT; keep file count minimal.
-*/
-/* Inter Variable (UI font) */
+/* Inter, for text */
 @font-face {
   font-family: "InterVariable";
   src: url("./assets/fonts/Inter-VariableFont_opsz,wght.ttf") format("truetype");
@@ -23,7 +16,7 @@
   font-display: swap;
 }
 
-/* Plus Jakarta Sans Variable (Display font) */
+/* Plus Jakarta Sans, for headings */
 @font-face {
   font-family: "PlusJakartaSansVariable";
   src: url("./assets/fonts/PlusJakartaSans-VariableFont_wght.ttf") format("truetype");
@@ -39,31 +32,10 @@
   font-display: swap;
 }
 
-/* Ancizar Serif Variable (Accent serif for rare highlights) */
-@font-face {
-  font-family: "AncizarSerifVariable";
-  src: url("./assets/fonts/AncizarSerif-VariableFont_wght.ttf") format("truetype");
-  font-weight: 200 800;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "AncizarSerifVariable";
-  src: url("./assets/fonts/AncizarSerif-Italic-VariableFont_wght.ttf") format("truetype");
-  font-weight: 200 800;
-  font-style: italic;
-  font-display: swap;
-}
-
-/* Global font tokens */
 @layer base {
   :root {
-    /* Primary UI font: crisp, highly readable */
     --font-ui: "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
-    /* Display font for premium headings */
     --font-display: "PlusJakartaSansVariable", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
-    /* Accent serif for occasional highlights/quotes if needed */
-    --font-serifDisplay: "AncizarSerifVariable", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   }
 
   html, body {
@@ -73,98 +45,9 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Elevate headings with display font by default; override per-component as needed */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
   }
-
-  /* Serif accent for quotes and pull-quotes */
-  blockquote, q {
-    font-family: var(--font-serifDisplay);
-    font-style: italic;
-  }
-}
-
-/* Utility font classes for explicit control */
-@layer utilities {
-  .font-ui { font-family: var(--font-ui) !important; }
-  .font-display { font-family: var(--font-display) !important; }
-  .font-serifdisplay { font-family: var(--font-serifDisplay) !important; }
-}
-
-/* Smooth gradient mesh animations - optimized for performance */
-@keyframes float-slow {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(30px, -20px) scale(1.1);
-  }
-  66% {
-    transform: translate(-20px, 30px) scale(0.95);
-  }
-}
-
-@keyframes float-slow-reverse {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(-30px, 20px) scale(0.95);
-  }
-  66% {
-    transform: translate(20px, -30px) scale(1.1);
-  }
-}
-
-@keyframes float-medium {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(25px, 25px) scale(1.05);
-  }
-}
-
-@keyframes float-fast {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  25% {
-    transform: translate(-15px, 15px) scale(1.02);
-  }
-  50% {
-    transform: translate(15px, -15px) scale(0.98);
-  }
-  75% {
-    transform: translate(-10px, -10px) scale(1.02);
-  }
-}
-
-/* Animation classes */
-.animate-float-slow {
-  animation: float-slow 30s ease-in-out infinite;
-  will-change: transform;
-}
-
-.animate-float-slow-reverse {
-  animation: float-slow-reverse 35s ease-in-out infinite;
-  will-change: transform;
-}
-
-.animate-float-medium {
-  animation: float-medium 25s ease-in-out infinite;
-  will-change: transform;
-}
-
-.animate-float-fast {
-  animation: float-fast 20s ease-in-out infinite;
-  will-change: transform;
-}
-
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
 }
 
 /* Custom scrollbar */
@@ -187,34 +70,27 @@ html {
   @apply from-purple-500 to-purple-700;
 }
 
-/* Glass morphism effect */
-.glass {
-  @apply bg-white/60 backdrop-blur-xl;
-}
-
-/* Subtle shadow utilities */
 @layer utilities {
   .shadow-soft {
-    box-shadow: 
+    box-shadow:
       0 4px 6px -1px rgba(0, 0, 0, 0.03),
       0 2px 4px -1px rgba(0, 0, 0, 0.02),
       0 10px 40px -10px rgba(147, 51, 234, 0.05);
   }
 
   .shadow-glow {
-    box-shadow: 
+    box-shadow:
       0 10px 15px -3px rgba(0, 0, 0, 0.05),
       0 4px 6px -2px rgba(0, 0, 0, 0.03),
       0 20px 60px -15px rgba(147, 51, 234, 0.15);
   }
 }
 
-/* Text gradient */
 .text-gradient {
   @apply bg-gradient-to-r from-purple-600/80 to-pink-600/80 bg-clip-text text-transparent;
 }
 
-/* Improved focus states */
+/* Fields show a purple ring instead of the browser's outline */
 *:focus {
   outline: none;
 }
@@ -225,33 +101,7 @@ select:focus {
   @apply ring-2 ring-purple-500/20 border-purple-400;
 }
 
-/* Subtle fade-in animation */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fadeIn {
-  animation: fadeIn 0.5s ease-out;
-}
-
-/* Performance optimizations */
-.will-change-transform {
-  will-change: transform;
-}
-
-.gpu-accelerated {
-  transform: translateZ(0);
-  backface-visibility: hidden;
-}
-
-/* Global interactive cursor behavior (Tailwind v4 base layer) */
+/* Everything you can press gets the hand pointer, which Tailwind 4 no longer does */
 @layer base {
   a[href],
   area[href],

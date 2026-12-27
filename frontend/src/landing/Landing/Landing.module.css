@@ -2,8 +2,6 @@
 :global(html):has(.page) {
   scrollbar-color: #8a6a52 #1c120d;
   background: #1c120d;
-  /* useWeight does the gliding here */
-  scroll-behavior: auto;
 }
 
 .page {

@@ -8,7 +8,6 @@ interface AudioPlayerProps {
   variant?: 'full' | 'mini' | 'compact'
   autoPlay?: boolean
   onEnded?: () => void
-  className?: string
 }
 
 export default function AudioPlayer({
@@ -17,8 +16,7 @@ export default function AudioPlayer({
   subtitle,
   variant = 'full',
   autoPlay = false,
-  onEnded,
-  className = ''
+  onEnded
 }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const progressRef = useRef<HTMLDivElement>(null)
@@ -157,7 +155,7 @@ export default function AudioPlayer({
   // Compact variant for inline use
   if (variant === 'compact') {
     return (
-      <div className={`bg-white rounded-xl border border-gray-100 p-4 ${className}`}>
+      <div className="bg-white rounded-xl border border-gray-100 p-4">
         <div className="flex items-center gap-3">
           <button
             onClick={togglePlayPause}
@@ -200,7 +198,7 @@ export default function AudioPlayer({
   // Mini variant for smaller spaces
   if (variant === 'mini') {
     return (
-      <div className={`bg-white rounded-2xl border border-gray-100 shadow-lg pl-6 pr-10 py-4 ${className}`}>
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-lg pl-6 pr-10 py-4">
         <div className="flex items-center justify-between gap-6">
           <button
             onClick={togglePlayPause}
@@ -249,7 +247,7 @@ export default function AudioPlayer({
 
   // Full variant - default
   return (
-    <div className={`bg-white/90 backdrop-blur-lg rounded-3xl border border-gray-100 shadow-xl p-6 ${className}`}>
+    <div className="bg-white/90 backdrop-blur-lg rounded-3xl border border-gray-100 shadow-xl p-6">
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
         <div className="flex items-center gap-4">
