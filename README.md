@@ -385,6 +385,11 @@ Started December 2026. New files are added here.
 | `frontend/src/utils/timeToLook/timeToLook.test.js` | Tests that it asks when an episode is due and is quiet otherwise |
 | `frontend/src/utils/waitForPro/waitForPro.ts` | Waits after a payment until Pro is on, for about 30 seconds |
 | `frontend/src/utils/waitForPro/waitForPro.test.js` | Tests that wait, also when a request fails or they leave the page |
+| `frontend/src/landing/Wall/Wall.tsx` | The wall photo of the new landing page: wide on laptops, tall on phones |
+| `frontend/src/landing/Wall/Wall.module.css` | How big the photo gets in each window shape |
+| `frontend/src/landing/Wall/Wall.test.js` | Tests that the photos fit those shapes and stay under 1 MB |
+| `frontend/src/landing/Wall/wall.webp` | The wide photo |
+| `frontend/src/landing/Wall/wall-tall.webp` | The tall photo |
 
 ## Known gaps
 

@@ -1,0 +1,45 @@
+/* As tall as the window, but never so tall that the sides of the photo get cut off. */
+.wall {
+  position: relative;
+  height: min(100svh, 100vw * 2 / 3);
+  overflow: hidden;
+  background: #1c120d;
+}
+
+/* It stands on the bottom edge, so a low window only loses empty wall at the top. */
+.photo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  aspect-ratio: 3 / 2;
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+}
+
+/* Very wide windows: any wider and the price tag would lose its top, so the photo stops growing. */
+@media (min-aspect-ratio: 2085/1000) {
+  .photo {
+    width: 208.5svh;
+    right: calc(50vw - 104.25svh);
+    mask: linear-gradient(90deg, #0000, #000 2.4%, #000 97.6%, #0000);
+  }
+}
+
+/* Phones and upright tablets get the tall photo. The words, cat and stool fit in 1600 x 2960 of its pixels. */
+@media (max-aspect-ratio: 5/6) {
+  .wall {
+    height: 100svh;
+  }
+
+  .photo {
+    --pixel: max(100vw / 2440, 100svh / 3660, min(100vw / 1600, 100svh / 2960));
+    width: calc(var(--pixel) * 2440);
+    aspect-ratio: 2 / 3;
+    right: auto;
+    left: clamp(100vw - var(--pixel) * 2440, 50vw - var(--pixel) * 1535, 0px);
+  }
+}
