@@ -395,6 +395,12 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Cat/Cat.module.css` | Where the video sits, and how its edges fade into the photo |
 | `frontend/src/landing/Cat/Cat.test.js` | Tests that the video fits its spot, has the right colours and stays under 2 MB |
 | `frontend/src/landing/Cat/cat.mp4` | The video |
+| `frontend/src/landing/Knob/Knob.tsx` | The knob on the wall that switches the radio on and off |
+| `frontend/src/landing/Knob/Knob.module.css` | Where its parts sit, how the knob turns and how the lamp lights up |
+| `frontend/src/landing/Knob/Knob.test.js` | Tests that a fingertip fits on small phones |
+| `frontend/src/landing/Knob/knob.webp` | The knob, cut out so it can turn |
+| `frontend/src/landing/Knob/lamp.jpg` | The lamp, glowing |
+| `frontend/src/landing/Knob/box-on.jpg` | The whole box with its light on |
 
 ## Known gaps
 
