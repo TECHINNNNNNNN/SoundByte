@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams } from 'react-router-dom'
 import conversationService, { type Conversation, type Message } from '../../services/conversation.service'
 import aiService from '../../services/ai.service'
+import type { AxiosError } from '../../services/api'
 import MessageList from './MessageList'
 import MessageInput from './MessageInput'
 import toast from 'react-hot-toast'
@@ -18,32 +19,28 @@ const ChatInterface = () => {
     const { text: aiStatus, start: startStatus, finish: finishStatus, fail: failStatus, reset: resetStatus } = useProgressStatus()
     const messagesEndRef = useRef<HTMLDivElement>(null)
 
-
     useEffect(() => {
-        if (conversationId) {
-            loadConversation()
+        if (!conversationId) return
+
+        const loadConversation = async () => {
+            try {
+                setLoading(true)
+                const data = await conversationService.getConversation(conversationId)
+                setConversation(data)
+                setMessages(data.messages || [])
+            } catch (error) {
+                console.error('Failed to load conversation:', error)
+                toast.error('Failed to load conversation')
+            } finally {
+                setLoading(false)
+            }
         }
+        loadConversation()
     }, [conversationId])
 
     useEffect(() => {
         scrollToBottom()
     }, [messages])
-
-    const loadConversation = async () => {
-        if (!conversationId) return
-
-        try {
-            setLoading(true)
-            const data = await conversationService.getConversation(conversationId)
-            setConversation(data)
-            setMessages(data.messages || [])
-        } catch (error) {
-            console.error('Failed to load conversation:', error)
-            toast.error('Failed to load conversation')
-        } finally {
-            setLoading(false)
-        }
-    }
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -73,10 +70,12 @@ const ChatInterface = () => {
                 createdAt: new Date().toISOString()
             }
             setMessages(prev => [...prev, assistantMessage])
-        } catch (error: any) {
+        } catch (error) {
             console.error('Failed to send message:', error)
-            if (error.response?.status === 403) {
-                const errorMsg = error.response.data.error
+            const response = (error as AxiosError).response
+            const errorMsg = response?.data?.error
+            // A 403 means they're out of tokens, and the server says so in its own words
+            if (response?.status === 403 && errorMsg) {
                 failStatus(errorMsg)
                 toast.error(errorMsg)
             } else {

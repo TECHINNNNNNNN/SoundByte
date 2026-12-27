@@ -12,7 +12,7 @@ const SendConfirmEmail = () => {
         setIsSending(true);
 
         try {
-            const { data } = await api.post("/auth/send-confirm-email");
+            const { data } = await api.post<{ message: string; alreadyConfirmed?: boolean }>("/auth/send-confirm-email");
             toast.success(data.message);
             // They confirmed in another tab, so this one is out of date
             if (data.alreadyConfirmed) await checkAuth();

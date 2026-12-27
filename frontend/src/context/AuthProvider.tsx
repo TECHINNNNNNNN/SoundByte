@@ -1,29 +1,10 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import { AuthContext } from './AuthContext'
 import api, { type User, type AuthResponse, type UserResponse, type AxiosError } from '../services/api'
 import { API_URL } from '../config/api'
 import { tokenManager } from '../services/tokenManager'
 
-interface AuthContextType {
-    user: User | null;
-    isLoading: boolean;
-    isAuthenticated: boolean;
-    login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-    register: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-    changeName: (name: string) => Promise<{ success: boolean; error?: string }>;
-    logout: () => Promise<void>;
-    checkAuth: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | null>(null)
-
-export const useAuth = () => {
-    const context = useContext(AuthContext)
-    if (!context) {
-        throw new Error("useAuth must be used within an AuthProvider")
-    }
-    return context
-}
-
+// Keeps track of who is logged in. Pages read it with useAuth.
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<User | null>(null)
     const [isLoading, setIsLoading] = useState(true)
@@ -34,7 +15,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             const response = await api.get<UserResponse>("/auth/me")
             setUser(response.data.user)
             setIsAuthenticated(true)
-        } catch (error) {
+        } catch {
             setUser(null)
             setIsAuthenticated(false)
         }
@@ -43,14 +24,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     useEffect(() => {
         const initAuth = async () => {
             // Only check cookies when same-origin; otherwise require tokens first
-            let sameOrigin = false
-            try {
-                sameOrigin = new URL(API_URL).origin === window.location.origin
-            } catch { }
+            const { origin } = window.location
+            const sameOrigin = new URL(API_URL, origin).origin === origin
 
-            const hasTokens = typeof tokenManager.hasTokens === 'function' && tokenManager.hasTokens()
-
-            if (sameOrigin || hasTokens) {
+            if (sameOrigin || tokenManager.hasTokens()) {
                 await checkAuth()
             }
             setIsLoading(false)
@@ -77,47 +54,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
     }), [user?.id, isLoading])
 
+    const signIn = ({ user, accessToken, refreshToken }: AuthResponse) => {
+        tokenManager.setTokens(accessToken, refreshToken)
+        setUser(user)
+        setIsAuthenticated(true)
+    }
+
     const login = async (email: string, password: string) => {
         try {
-            const response = await api.post<AuthResponse>("/auth/login", { email, password })
-            const { user, accessToken, refreshToken } = response.data as any
-
-            // Store tokens if provided (for cross-domain support)
-            if (accessToken && refreshToken) {
-                tokenManager.setTokens(accessToken, refreshToken)
-            }
-
-            setUser(user)
-            setIsAuthenticated(true)
-
+            const { data } = await api.post<AuthResponse>("/auth/login", { email, password })
+            signIn(data)
             return { success: true }
-        } catch (error: any) {
-            return {
-                success: false,
-                error: error.response?.data?.message || "Login failed"
-            }
+        } catch (error) {
+            return { success: false, error: (error as AxiosError).response?.data?.message || "Login failed" }
         }
     }
 
     const register = async (name: string, email: string, password: string) => {
         try {
-            const response = await api.post<AuthResponse>('/auth/register', { name, email, password })
-            const { user, accessToken, refreshToken } = response.data as any
-
-            // Store tokens if provided (for cross-domain support)
-            if (accessToken && refreshToken) {
-                tokenManager.setTokens(accessToken, refreshToken)
-            }
-
-            setUser(user)
-            setIsAuthenticated(true)
-
+            const { data } = await api.post<AuthResponse>('/auth/register', { name, email, password })
+            signIn(data)
             return { success: true }
-        } catch (error: any) {
-            return {
-                success: false,
-                error: error.response?.data?.message || "Registration failed"
-            }
+        } catch (error) {
+            return { success: false, error: (error as AxiosError).response?.data?.message || "Registration failed" }
         }
     }
 
@@ -134,10 +93,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const logout = async () => {
         try {
             await api.post("/auth/logout", { refreshToken: tokenManager.getRefreshToken() })
-        } catch (error) {
-            // silent fail
+        } catch {
+            // They still get logged out here when the server can't be reached
         } finally {
-            tokenManager.clearTokens() // Clear tokens on logout
+            tokenManager.clearTokens()
             setIsAuthenticated(false)
             setUser(null)
         }

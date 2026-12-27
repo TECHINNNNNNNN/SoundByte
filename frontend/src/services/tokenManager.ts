@@ -1,6 +1,6 @@
 const KEY = 'soundbyte_tokens';
 
-interface Tokens {
+export interface Tokens {
     accessToken: string;
     refreshToken: string;
 }

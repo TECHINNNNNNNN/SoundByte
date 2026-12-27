@@ -385,6 +385,8 @@ Started December 2026. New files are added here.
 | `frontend/src/utils/timeToLook/timeToLook.test.js` | Tests that it asks when an episode is due and is quiet otherwise |
 | `frontend/src/utils/waitForPro/waitForPro.ts` | Waits after a payment until Pro is on, for about 30 seconds |
 | `frontend/src/utils/waitForPro/waitForPro.test.js` | Tests that wait, also when a request fails or they leave the page |
+| `frontend/src/context/AuthContext.ts` | `useAuth`, which any page can ask who is logged in |
+| `frontend/src/context/AuthProvider.tsx` | Logs people in and out, and keeps track of it for `useAuth` |
 | `frontend/src/components/StartAtTop.tsx` | Opens every new page at its top |
 | `frontend/src/landing/Landing/Landing.tsx` | The landing page, put together from the pieces below |
 | `frontend/src/landing/Landing/Landing.module.css` | The dark scrollbar and background, only while this page is open |

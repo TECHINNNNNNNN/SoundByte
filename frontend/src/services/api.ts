@@ -1,46 +1,13 @@
-import axios from "axios"
-import { tokenManager } from "./tokenManager"
+import axios, {
+    type AxiosError as AxiosErrorWith,
+    type AxiosInstance,
+    type AxiosRequestConfig,
+    type AxiosResponse,
+    type InternalAxiosRequestConfig,
+} from "axios"
+import { tokenManager, type Tokens } from "./tokenManager"
+import { API_URL } from '../config/api'
 
-// Define types manually to avoid axios type import issues
-interface AxiosInstance {
-    <T = any>(config: AxiosRequestConfig): Promise<AxiosResponse<T>>;
-    <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>>;
-    get: <T = any>(url: string, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
-    post: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
-    put: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
-    delete: <T = any>(url: string, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
-    patch: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
-    interceptors: {
-        request: {
-            use: (onFulfilled: (config: AxiosRequestConfig) => AxiosRequestConfig, onRejected?: (error: AxiosError) => Promise<AxiosError>) => void;
-        };
-        response: {
-            use: (onFulfilled: (response: AxiosResponse) => AxiosResponse, onRejected?: (error: AxiosError) => Promise<any>) => void;
-        };
-    };
-}
-type AxiosRequestConfig = any;
-type AxiosResponse<T = any> = {
-    data: T;
-    status: number;
-    statusText: string;
-    headers: any;
-    config: AxiosRequestConfig;
-};
-export type AxiosError = {
-    response?: {
-        status: number;
-        data: any;
-    };
-    config?: AxiosRequestConfig;
-    message: string;
-};
-
-import { API_URL } from '../config/api';
-
-const API_BASE_URL = API_URL;
-
-// Type definitions based on your backend API and Prisma schema
 export interface User {
     id: string;
     name: string | null;
@@ -49,43 +16,33 @@ export interface User {
     emailVerified: boolean;
 }
 
-export interface AuthResponse {
+export interface AuthResponse extends Tokens {
     message: string;
     user: User;
-}
-
-export interface RefreshResponse {
-    message: string;
 }
 
 export interface UserResponse {
     user: User;
 }
 
-export interface ErrorResponse {
+// What the server sends along when something goes wrong
+interface ErrorResponse {
     message?: string;
     error?: string;
 }
 
-type RefreshSubscriber = () => void;
+export type AxiosError = AxiosErrorWith<ErrorResponse>;
 
-// Extend AxiosRequestConfig to include our custom _retry property
-interface ExtendedAxiosRequestConfig extends AxiosRequestConfig {
-    _retry?: boolean;
-    headers?: any;
-}
+type RetriedRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 
 class ApiClient {
-    private isRefreshing: boolean;
-    private refreshSubscribers: RefreshSubscriber[];
+    private isRefreshing = false;
+    private refreshSubscribers: (() => void)[] = [];
     private instance: AxiosInstance;
 
     constructor() {
-        this.isRefreshing = false;
-        this.refreshSubscribers = [];
-
-        this.instance = (axios as any).create({
-            baseURL: API_BASE_URL,
+        this.instance = axios.create({
+            baseURL: API_URL,
             timeout: 10000,
             withCredentials: true, // Critical: Always send cookies with requests
             headers: {
@@ -98,24 +55,21 @@ class ApiClient {
 
     private setupInterceptors(): void {
         // Request interceptor - Add Bearer token if available
-        this.instance.interceptors.request.use(
-            (config) => {
-                // Always use the current token. A retried request still carries the
-                // expired one from its first attempt, so it has to be replaced.
-                const token = tokenManager.getAccessToken();
-                if (token) {
-                    config.headers['Authorization'] = `Bearer ${token}`;
-                }
-                return config;
-            },
-            (error) => Promise.reject(error)
-        );
+        this.instance.interceptors.request.use((config) => {
+            // Always use the current token. A retried request still carries the
+            // expired one from its first attempt, so it has to be replaced.
+            const token = tokenManager.getAccessToken();
+            if (token) {
+                config.headers['Authorization'] = `Bearer ${token}`;
+            }
+            return config;
+        });
 
         // Response interceptor - Handle token refresh automatically
         this.instance.interceptors.response.use(
-            (response: AxiosResponse) => response, // Pass through successful responses
+            (response) => response, // Pass through successful responses
             async (error: AxiosError) => {
-                const originalRequest = error.config as ExtendedAxiosRequestConfig;
+                const originalRequest: RetriedRequest | undefined = error.config;
 
                 // Don't retry for auth exchange endpoint - auth codes are single use
                 if (originalRequest?.url?.includes('/auth/exchange')) {
@@ -136,7 +90,7 @@ class ApiClient {
                     }
 
                     // If no refresh token available, bail early
-                    if (!tokenManager.getRefreshToken || !tokenManager.getRefreshToken()) {
+                    if (!tokenManager.getRefreshToken()) {
                         return Promise.reject(error)
                     }
 
@@ -151,7 +105,7 @@ class ApiClient {
                         }
 
                         // Process queued requests
-                        this.refreshSubscribers.forEach((callback: RefreshSubscriber) => callback());
+                        this.refreshSubscribers.forEach((callback) => callback());
                         this.refreshSubscribers = [];
 
                         // Retry original request - Authorization header will be added by request interceptor
@@ -174,24 +128,23 @@ class ApiClient {
         )
     }
 
-
-    get<T = any>(url: string, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
+    get<T = unknown>(url: string, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
         return this.instance.get<T>(url, config)
     }
 
-    post<T = any>(url: string, data: any = {}, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
+    post<T = unknown>(url: string, data: unknown = {}, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
         return this.instance.post<T>(url, data, config)
     }
 
-    put<T = any>(url: string, data: any = {}, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
+    put<T = unknown>(url: string, data: unknown = {}, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
         return this.instance.put<T>(url, data, config)
     }
 
-    delete<T = any>(url: string, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
+    delete<T = unknown>(url: string, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
         return this.instance.delete<T>(url, config)
     }
 
-    patch<T = any>(url: string, data: any = {}, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
+    patch<T = unknown>(url: string, data: unknown = {}, config: AxiosRequestConfig = {}): Promise<AxiosResponse<T>> {
         return this.instance.patch<T>(url, data, config)
     }
 }

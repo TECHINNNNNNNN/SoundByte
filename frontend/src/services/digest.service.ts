@@ -52,6 +52,13 @@ export interface CreateDigestDto {
   preferredMinute: number
 }
 
+interface GeneratedEpisode {
+  message: string
+  audioUrl: string
+  deliveryId: string
+  emailed: boolean
+}
+
 class DigestService {
   async getDigests(): Promise<Digest[]> {
     const { data } = await api.get<Digest[]>('/digests')
@@ -77,9 +84,9 @@ class DigestService {
     await api.delete(`/digests/${id}`)
   }
 
-  async generateDigest(id: string): Promise<{ message: string; audioUrl: string; deliveryId: string; emailed: boolean }> {
+  async generateDigest(id: string): Promise<GeneratedEpisode> {
     // No timeout for generation - let it take as long as needed
-    const { data } = await api.post(`/digests/${id}/generate`, {}, {
+    const { data } = await api.post<GeneratedEpisode>(`/digests/${id}/generate`, {}, {
       timeout: 0 // Unlimited timeout for development
     })
     return data

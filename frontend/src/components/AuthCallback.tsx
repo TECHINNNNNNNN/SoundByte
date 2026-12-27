@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { tokenManager } from "../services/tokenManager";
+import { tokenManager, type Tokens } from "../services/tokenManager";
 import api from "../services/api";
 import SoundByteLoader from "./SoundByteLoader";
 import { loginProblem } from "../utils/loginProblem/loginProblem";
@@ -32,15 +32,13 @@ const AuthCallback = () => {
 
                     // Exchange auth code for tokens (for cross-domain support)
                     try {
-                        const response = await api.post('/auth/exchange', { code: authCode });
-                        if (response.data.accessToken && response.data.refreshToken) {
-                            tokenManager.setTokens(response.data.accessToken, response.data.refreshToken);
-                        }
+                        const { data } = await api.post<Tokens>('/auth/exchange', { code: authCode });
+                        tokenManager.setTokens(data.accessToken, data.refreshToken);
 
                         // Now fetch user info and update auth state after successful exchange
                         await checkAuth();
                         navigate('/dashboard');
-                    } catch (error: any) {
+                    } catch (error) {
                         console.error('Failed to exchange auth code or get user info:', error);
                         // Try one more time after a short delay (cookies might need time to propagate)
                         setTimeout(async () => {

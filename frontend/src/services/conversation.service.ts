@@ -16,7 +16,6 @@ export interface Message {
   content: string
   audioUrl?: string
   audioDuration?: number
-  metadata?: any
   createdAt: string
 }
 
