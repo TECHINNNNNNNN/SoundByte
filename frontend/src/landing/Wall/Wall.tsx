@@ -6,6 +6,10 @@ import tall from './wall-tall.webp'
 export default function Wall({ children }: { children?: ReactNode }) {
   return (
     <section className={styles.wall}>
+      {/* the words painted on the photo, for screen readers and Google */}
+      <h1 className="sr-only">
+        <span lang="th">ไม่ต้องอ่าน ฟังเอา.</span> Don't read. Just listen.
+      </h1>
       <div className={styles.photo}>
         <picture>
           <source media="(max-aspect-ratio: 5/6)" srcSet={tall} />

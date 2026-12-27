@@ -396,7 +396,7 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/useWeight/useWeight.ts` | Makes the page glide to a stop, and tells the hanging things how far to swing |
 | `frontend/src/landing/useWeight/swing/swing.ts` | How far a hanging thing swings when you scroll |
 | `frontend/src/landing/useWeight/swing/swing.test.js` | Tests that it swings both ways, stops again and never goes past 4 degrees |
-| `frontend/src/landing/Wall/Wall.tsx` | Its wall photo: wide on laptops, tall on phones |
+| `frontend/src/landing/Wall/Wall.tsx` | Its wall photo: wide on laptops, tall on phones, with the painted words as hidden text |
 | `frontend/src/landing/Wall/Wall.module.css` | How big the photo gets in each window shape, and how things are placed on it |
 | `frontend/src/landing/Wall/Wall.test.js` | Tests that the photos fit those shapes and stay under 1 MB |
 | `frontend/src/landing/Wall/wall.webp` | The wide photo |
