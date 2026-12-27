@@ -5,6 +5,7 @@ import Menu from '../Menu/Menu'
 import Knob from '../Knob/Knob'
 import Radio from '../Radio/Radio'
 import Tag from '../Tag/Tag'
+import Awning from '../Awning/Awning'
 import Prices from '../Prices/Prices'
 import styles from './Landing.module.css'
 
@@ -21,6 +22,7 @@ export default function Landing() {
         <Radio on={on} onStop={stop} />
         <Tag on={on} />
       </Wall>
+      <Awning />
       <Prices />
     </main>
   )

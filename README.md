@@ -421,6 +421,10 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Menu/signup.webp` | "Sign up", only the paint |
 | `frontend/src/landing/Menu/login.webp` | "Log in", only the paint |
 | `frontend/src/landing/Menu/dashboard.webp` | "Dashboard", only the paint |
+| `frontend/src/landing/Awning/Awning.tsx` | What's between the wall and the price board: a concrete edge with wires, and a canvas awning |
+| `frontend/src/landing/Awning/Awning.module.css` | How the canvas moves in the wind and when you scroll |
+| `frontend/src/landing/Awning/Awning.test.js` | Tests that the canvas always covers the join and never the board |
+| `frontend/src/landing/Awning/slab.webp`, `canvas.webp` | The concrete edge, and the canvas cut out with its shadow |
 | `frontend/src/landing/Prices/Prices.tsx` | The price board under the wall, with a bell for each plan |
 | `frontend/src/landing/Prices/Prices.module.css` | How big the board is and where the plans and bells are |
 | `frontend/src/landing/Prices/Prices.test.js` | Tests that the plans don't overlap and each bell is in its own plan |

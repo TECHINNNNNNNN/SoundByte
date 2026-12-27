@@ -7,7 +7,7 @@
   background: #1c120d;
 }
 
-/* The photo melts into the dark on all sides. */
+/* The photo melts into the dark at the sides and the bottom. The awning covers its top. */
 .board {
   --photo-w: 2688;
   --photo-h: 1152;
@@ -21,7 +21,7 @@
   transform: translateX(-50%);
   mask:
     linear-gradient(90deg, #0000, #000 8%, #000 92%, #0000),
-    linear-gradient(#0000, #000 9%, #000 90%, #0000);
+    linear-gradient(#000 90%, #0000);
   mask-composite: intersect;
 }
 
@@ -53,6 +53,19 @@
   --bell-h: 83;
 }
 
+/* Very wide windows: as wide as the floor upstairs, with the same dark sides. */
+@media (min-aspect-ratio: 2085/1000) {
+  .prices {
+    mask: linear-gradient(
+      90deg,
+      #0000 calc(50% - 104.25svh),
+      #000 calc(50% - 99.25svh),
+      #000 calc(50% + 99.25svh),
+      #0000 calc(50% + 104.25svh)
+    );
+  }
+}
+
 /* Phones and upright tablets get a tall board, one plan above the other. */
 @media (max-aspect-ratio: 5/6) {
   .prices {
@@ -63,7 +76,7 @@
     --photo-w: 1520;
     --photo-h: 2688;
     aspect-ratio: 1520 / 2688;
-    mask: linear-gradient(#0000, #000 5%, #000 93%, #0000);
+    mask: linear-gradient(#000 93%, #0000);
   }
 
   .free {

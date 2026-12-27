@@ -1,0 +1,84 @@
+/* All numbers are pixels of the painted strip, 2688 wide. */
+.awning {
+  --wide: max(min(100vw, 208.5svh), 130svh);
+  --pixel: calc(var(--wide) / 2688);
+  position: relative;
+  z-index: 1;
+  /* the strip is 577 tall, so the canvas hangs 185 over the wall downstairs */
+  height: calc(392 * var(--pixel));
+  margin-top: -1px;
+  overflow-x: clip;
+  pointer-events: none;
+}
+
+.strip {
+  position: absolute;
+  left: 50%;
+  width: var(--wide);
+  height: calc(577 * var(--pixel));
+  transform: translateX(-50%);
+}
+
+.slab,
+.canvas {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+.slab {
+  top: 0;
+  height: calc(312 * var(--pixel));
+}
+
+/* It hangs from the iron pipe, 40 above its own top edge. */
+.canvas {
+  top: calc(272 * var(--pixel));
+  height: calc(305 * var(--pixel));
+  transform-origin: 50% calc(-40 * var(--pixel));
+  animation: wind 7s ease-in-out infinite;
+}
+
+@keyframes wind {
+  0%,
+  100% {
+    transform: skewX(-1.2deg) scaleY(0.99);
+  }
+
+  50% {
+    transform: skewX(1.2deg) scaleY(1.01);
+  }
+}
+
+/* The free edge is closer to you than the wall, so it passes faster when you scroll. */
+@supports (animation-timeline: view()) {
+  .canvas {
+    animation:
+      wind 7s ease-in-out infinite,
+      pass linear both;
+    animation-timeline: auto, view();
+  }
+
+  @keyframes pass {
+    from {
+      scale: 1 1.08;
+    }
+
+    to {
+      scale: 1 0.88;
+    }
+  }
+}
+
+/* Very wide windows: the sides get dark, like the photo above. */
+@media (min-aspect-ratio: 2085/1000) {
+  .strip {
+    mask: linear-gradient(90deg, #0000, #000 2.4%, #000 97.6%, #0000);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    animation: none;
+  }
+}
