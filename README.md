@@ -413,6 +413,13 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Tag/Tag.test.js` | Tests that it swings around the middle of the screw |
 | `frontend/src/landing/Tag/tag.webp` | The tag, cut out |
 | `frontend/src/landing/Tag/screw.webp` | The screw it hangs from |
+| `frontend/src/landing/Menu/Menu.tsx` | The links in the photo: Pricing, Sign up and Log in, or Dashboard once you're logged in |
+| `frontend/src/landing/Menu/Menu.module.css` | Where the links are and how they light up |
+| `frontend/src/landing/Menu/Menu.test.js` | Tests that a fingertip fits on the links on phones |
+| `frontend/src/landing/Menu/price.webp` | The price tag on the fish maw, cut out |
+| `frontend/src/landing/Menu/signup.webp` | "Sign up", only the paint |
+| `frontend/src/landing/Menu/login.webp` | "Log in", only the paint |
+| `frontend/src/landing/Menu/dashboard.webp` | "Dashboard", only the paint |
 
 ## Known gaps
 

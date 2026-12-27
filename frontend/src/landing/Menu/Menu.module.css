@@ -1,0 +1,129 @@
+/* The part you can press is bigger than its picture, so the picture gets its own place: --img-x, --img-y, --img-w. */
+.pricing,
+.signUp,
+.logIn,
+.dashboard {
+  composes: spot from '../Wall/Wall.module.css';
+  border-radius: 0.8vw;
+}
+
+.pricing:focus-visible,
+.signUp:focus-visible,
+.logIn:focus-visible,
+.dashboard:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.pricing img,
+.signUp img,
+.logIn img,
+.dashboard img {
+  position: absolute;
+  left: calc((var(--img-x) - var(--x)) / var(--w) * 100%);
+  top: calc((var(--img-y) - var(--y)) / var(--h) * 100%);
+  width: calc(var(--img-w) / var(--w) * 100%);
+  max-width: none;
+}
+
+.pricing {
+  --x: 2843;
+  --y: 735;
+  --w: 374;
+  --h: 556;
+  --img-x: 2913.5;
+  --img-y: 815.8;
+  --img-w: 305.9;
+}
+
+/* It swings from the red string. */
+.pricing img {
+  transform-origin: 42.7% 2.8%;
+  filter: drop-shadow(0.12vw 0.24vw 0.22vw rgb(40 14 4 / 0.6));
+}
+
+.signUp,
+.dashboard {
+  --x: 3140;
+  --y: 1752;
+  --w: 480;
+  --h: 128;
+}
+
+.signUp {
+  --img-x: 3184;
+  --img-y: 1754;
+  --img-w: 350;
+}
+
+.dashboard {
+  --img-x: 3146;
+  --img-y: 1754;
+  --img-w: 440;
+}
+
+.logIn {
+  --x: 3170;
+  --y: 2436;
+  --w: 440;
+  --h: 112;
+  --img-x: 3222;
+  --img-y: 2440;
+  --img-w: 270;
+}
+
+.signUp img,
+.logIn img,
+.dashboard img {
+  transition: filter 0.25s;
+}
+
+/* Fresh paint when you point at it. */
+@media (hover: hover) {
+  .signUp:hover img,
+  .logIn:hover img,
+  .dashboard:hover img {
+    filter: brightness(1.5) saturate(1.35);
+  }
+}
+
+.signUp:focus-visible img,
+.logIn:focus-visible img,
+.dashboard:focus-visible img {
+  filter: brightness(1.5) saturate(1.35);
+}
+
+/* Taller on phones, so a fingertip fits. */
+@media (max-aspect-ratio: 5/6) {
+  .signUp,
+  .dashboard {
+    --y: 1750;
+    --h: 236;
+  }
+
+  .logIn {
+    --y: 2312;
+    --h: 248;
+  }
+}
+
+@media (max-height: 500px) {
+  .signUp,
+  .dashboard {
+    --y: 1750;
+    --h: 262;
+  }
+
+  .logIn {
+    --y: 2298;
+    --h: 262;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signUp img,
+  .logIn img,
+  .dashboard img {
+    transition: none;
+  }
+}
