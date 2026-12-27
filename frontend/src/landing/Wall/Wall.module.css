@@ -8,6 +8,10 @@
 
 /* It stands on the bottom edge, so a low window only loses empty wall at the top. */
 .photo {
+  --photo-w: 3840;
+  --photo-h: 2560;
+  --shift-x: 0;
+  --shift-y: 0;
   position: absolute;
   right: 0;
   bottom: 0;
@@ -18,6 +22,15 @@
 .photo img {
   width: 100%;
   height: 100%;
+}
+
+/* A thing on the wall. Give it --x, --y, --w and --h in pixels of the wide photo. */
+.spot {
+  position: absolute;
+  left: calc((var(--x) - var(--shift-x)) / var(--photo-w) * 100%);
+  top: calc((var(--y) - var(--shift-y)) / var(--photo-h) * 100%);
+  width: calc(var(--w) / var(--photo-w) * 100%);
+  height: calc(var(--h) / var(--photo-h) * 100%);
 }
 
 /* Very wide windows: any wider and the price tag would lose its top, so the photo stops growing. */
@@ -36,6 +49,11 @@
   }
 
   .photo {
+    /* The same scene, but it starts 1400 pixels further right and 1100 higher, so every spot just moves along. */
+    --photo-w: 2440;
+    --photo-h: 3660;
+    --shift-x: 1400;
+    --shift-y: -1100;
     --pixel: max(100vw / 2440, 100svh / 3660, min(100vw / 1600, 100svh / 2960));
     width: calc(var(--pixel) * 2440);
     aspect-ratio: 2 / 3;

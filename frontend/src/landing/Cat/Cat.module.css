@@ -1,0 +1,31 @@
+/* The edges fade into the photo, so nobody sees where the video starts. */
+.cat {
+  composes: spot from '../Wall/Wall.module.css';
+  --x: 2060;
+  --y: 1580;
+  --w: 860;
+  --h: 780;
+  --left-edge: #0000, #000 4%;
+  mask:
+    linear-gradient(90deg, var(--left-edge), #000 96%, #0000),
+    linear-gradient(#0000, #000 4%, #000 96%, #0000);
+  mask-composite: intersect;
+}
+
+/* iPhones on low battery won't start it, and would put a big play button on the cat. */
+.cat::-webkit-media-controls-start-playback-button {
+  display: none;
+}
+
+/* The left of the video still shows the blue words of the wide photo. On the tall one they sit higher up. */
+@media (max-aspect-ratio: 5/6) {
+  .cat {
+    --left-edge: #0000 37.8%, #000 43%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat {
+    display: none;
+  }
+}

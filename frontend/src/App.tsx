@@ -9,7 +9,7 @@ import ConfirmEmail from './components/ConfirmEmail'
 import AuthCallback from './components/AuthCallback'
 import ProtectedRoute from './components/ProtectedRoute'
 import LandingPage from './pages/LandingPage'
-import Wall from './landing/Wall/Wall'
+import Landing from './landing/Landing/Landing'
 import Profile from './pages/Profile'
 import DigestDashboard from './pages/DigestDashboard'
 import ChatLayout from './components/Layout/ChatLayout'
@@ -75,7 +75,7 @@ function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/" element={<LandingPage />} />
-          <Route path="/new" element={<Wall />} />
+          <Route path="/new" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
