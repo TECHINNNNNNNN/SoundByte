@@ -9,7 +9,7 @@ interface AuthContextType {
     register: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
     changeName: (name: string) => Promise<{ success: boolean; error?: string }>;
     logout: () => Promise<void>;
-    checkAuth: () => Promise<void>;
+    checkAuth: () => Promise<boolean>; // Tells whether they're logged in
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null)

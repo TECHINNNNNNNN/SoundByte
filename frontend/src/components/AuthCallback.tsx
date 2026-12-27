@@ -34,22 +34,16 @@ const AuthCallback = () => {
                     try {
                         const { data } = await api.post<Tokens>('/auth/exchange', { code: authCode });
                         tokenManager.setTokens(data.accessToken, data.refreshToken);
-
-                        // Now fetch user info and update auth state after successful exchange
-                        await checkAuth();
-                        navigate('/dashboard');
                     } catch (error) {
-                        console.error('Failed to exchange auth code or get user info:', error);
-                        // Try one more time after a short delay (cookies might need time to propagate)
-                        setTimeout(async () => {
-                            try {
-                                await checkAuth();
-                                navigate('/dashboard');
-                            } catch (retryError) {
-                                console.error('Retry failed:', retryError);
-                                navigate('/login', { replace: true, state: { problem: loginProblem('failed') } });
-                            }
-                        }, 1000);
+                        console.error('Failed to exchange auth code:', error);
+                        // The cookies may still log them in, but can need a moment to arrive
+                        await new Promise((resolve) => setTimeout(resolve, 1000));
+                    }
+
+                    if (await checkAuth()) {
+                        navigate('/dashboard');
+                    } else {
+                        navigate('/login', { replace: true, state: { problem: loginProblem('failed') } });
                     }
                 }
             } else {
