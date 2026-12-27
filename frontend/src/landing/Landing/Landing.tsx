@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Wall from '../Wall/Wall'
 import Cat from '../Cat/Cat'
 import Menu from '../Menu/Menu'
@@ -7,14 +7,17 @@ import Radio from '../Radio/Radio'
 import Tag from '../Tag/Tag'
 import Awning from '../Awning/Awning'
 import Prices from '../Prices/Prices'
+import { useWeight } from '../useWeight/useWeight'
 import styles from './Landing.module.css'
 
 export default function Landing() {
   const [on, setOn] = useState(false)
   const stop = useCallback(() => setOn(false), [])
+  const pageRef = useRef<HTMLElement>(null)
+  useWeight(pageRef)
 
   return (
-    <main className={styles.page}>
+    <main ref={pageRef} className={styles.page}>
       <Wall>
         <Cat />
         <Menu />

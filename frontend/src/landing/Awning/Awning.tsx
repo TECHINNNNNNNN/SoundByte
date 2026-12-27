@@ -8,7 +8,9 @@ export default function Awning() {
     <div className={styles.awning}>
       <div className={styles.strip}>
         <img className={styles.slab} src={slab} alt="" />
-        <img className={styles.canvas} src={canvas} alt="" />
+        <div className={styles.hanging}>
+          <img className={styles.canvas} src={canvas} alt="" />
+        </div>
       </div>
     </div>
   )

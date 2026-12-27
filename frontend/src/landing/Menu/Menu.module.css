@@ -39,6 +39,7 @@
 /* It swings from the red string. */
 .pricing img {
   transform-origin: 42.7% 2.8%;
+  rotate: var(--swing, 0deg);
   filter: drop-shadow(0.12vw 0.24vw 0.22vw rgb(40 14 4 / 0.6));
 }
 

@@ -1,6 +1,6 @@
-/* All numbers are pixels of the painted strip, 2688 wide. */
+/* All numbers are pixels of the painted strip, 2688 wide. It's a bit wider than the window, so its corners can swing. */
 .awning {
-  --wide: max(min(100vw, 208.5svh), 130svh);
+  --wide: max(min(102vw, 208.5svh), 130svh);
   --pixel: calc(var(--wide) / 2688);
   position: relative;
   z-index: 1;
@@ -31,7 +31,15 @@
   height: calc(312 * var(--pixel));
 }
 
-/* It hangs from the iron pipe, 40 above its own top edge. */
+/* The iron pipe is at 232. When you scroll fast, everything that hangs from it swings. */
+.hanging {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% calc(232 * var(--pixel));
+  transform: skewX(var(--swing, 0deg));
+}
+
+/* It hangs from the pipe, 40 above its own top edge. */
 .canvas {
   top: calc(272 * var(--pixel));
   height: calc(305 * var(--pixel));
