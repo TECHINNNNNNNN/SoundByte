@@ -9,7 +9,18 @@
   cursor: pointer;
 }
 
-.button:focus-visible {
+.radio {
+  composes: spot from '../Wall/Wall.module.css';
+  --x: 3040;
+  --y: 1385;
+  --w: 530;
+  --h: 365;
+  border-radius: 0.8vw;
+  cursor: pointer;
+}
+
+.button:focus-visible,
+.radio:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
@@ -62,11 +73,13 @@
 
 /* Come close and it already moves a little. Only for a mouse: a phone would keep it stuck there after a tap. */
 @media (hover: hover) {
-  .button:hover ~ .knob {
+  .button:hover ~ .knob,
+  .radio:hover ~ .knob {
     transform: rotate(12deg);
   }
 
-  .button:hover ~ .lamp {
+  .button:hover ~ .lamp,
+  .radio:hover ~ .lamp {
     animation: none;
     opacity: 1;
   }

@@ -401,6 +401,13 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Knob/knob.webp` | The knob, cut out so it can turn |
 | `frontend/src/landing/Knob/lamp.jpg` | The lamp, glowing |
 | `frontend/src/landing/Knob/box-on.jpg` | The whole box with its light on |
+| `frontend/src/landing/Radio/Radio.tsx` | Plays the demo and moves the speaker with the voices |
+| `frontend/src/landing/Radio/Radio.module.css` | Where the speaker sits |
+| `frontend/src/landing/Radio/loudness/loudness.ts` | How loud the demo is at each moment |
+| `frontend/src/landing/Radio/loudness/loudness.test.js` | Tests that this list is as long as the demo |
+| `frontend/src/landing/Radio/show.mp3` | The demo, 47 seconds |
+| `frontend/src/landing/Radio/click-off.mp3` | The click when it's switched off |
+| `frontend/src/landing/Radio/speaker.jpg` | The speaker, cut out so it can move |
 
 ## Known gaps
 

@@ -1,0 +1,14 @@
+/* Only the grille of the radio, cut out of the photo. Its edges fade, so it can grow a little without showing. */
+.speaker {
+  composes: spot from '../Wall/Wall.module.css';
+  --x: 3140;
+  --y: 1462;
+  --w: 330;
+  --h: 216;
+  mask:
+    linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000),
+    linear-gradient(#0000, #000 9%, #000 91%, #0000);
+  mask-composite: intersect;
+  pointer-events: none;
+  will-change: transform;
+}
