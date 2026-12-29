@@ -1,7 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthProvider'
-import Login from './components/Login'
-import Register from './components/Register'
+import Book from './book/Book/Book'
+import LogIn from './book/LogIn/LogIn'
+import SignUp from './book/SignUp/SignUp'
 import ForgotPassword from './components/ForgotPassword'
 import ResetPassword from './components/ResetPassword'
 import Unsubscribe from './components/Unsubscribe'
@@ -76,8 +77,10 @@ function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route element={<Book />}>
+            <Route path="/login" element={<LogIn />} />
+            <Route path="/register" element={<SignUp />} />
+          </Route>
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
@@ -98,7 +101,7 @@ function App() {
             </Route>
 
             <Route path="/profile" element={<Profile />} />
-            
+
             {/* Payment routes */}
             <Route path="/payment/success" element={<PaymentSuccess />} />
             <Route path="/payment/canceled" element={<PaymentCanceled />} />

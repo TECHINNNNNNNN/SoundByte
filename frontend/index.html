@@ -6,13 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SoundByte</title>
     <style>
-      /* The front page is dark from the first moment, not white until its code has loaded */
-      .front:not(:has(#root > *)) {
+      /* The pages with a photo are dark from the first moment, not white until their code has loaded */
+      .dark-start:not(:has(#root > *)) {
         background: #1c120d;
       }
     </style>
     <script>
-      if (location.pathname === '/') document.documentElement.classList.add('front')
+      if (['/', '/login', '/register'].includes(location.pathname)) document.documentElement.classList.add('dark-start')
     </script>
   </head>
   <body>

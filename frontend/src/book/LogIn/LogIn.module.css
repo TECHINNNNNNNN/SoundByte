@@ -1,0 +1,43 @@
+/* Next to the word Password, just above its box. */
+.forgot {
+  composes: link from '../BookForm/BookForm.module.css';
+  --x: 1926;
+  --y: 674;
+  --w: 354;
+  --h: 80;
+  --left: 4%;
+  --right: 12%;
+  --bottom: 16%;
+}
+
+.signUp {
+  composes: link from '../BookForm/BookForm.module.css';
+  --x: 1866;
+  --y: 1160;
+  --w: 228;
+  --h: 96;
+  --left: 8%;
+  --right: 3%;
+  --bottom: 21%;
+}
+
+/* The same things on the tall photo. */
+@media (max-aspect-ratio: 6/5) {
+  .forgot {
+    --x: 686;
+    --y: 1628;
+    --w: 548;
+    --h: 110;
+    --right: 16%;
+    --bottom: 13%;
+  }
+
+  .signUp {
+    --x: 630;
+    --y: 2308;
+    --w: 297;
+    --h: 118;
+    --right: 5%;
+    --bottom: 25%;
+  }
+}

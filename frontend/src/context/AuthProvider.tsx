@@ -78,7 +78,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             signIn(data)
             return { success: true }
         } catch (error) {
-            return { success: false, error: (error as AxiosError).response?.data?.message || "Registration failed" }
+            return { success: false, error: (error as AxiosError).response?.data?.message }
         }
     }
 

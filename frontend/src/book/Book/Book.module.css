@@ -1,0 +1,119 @@
+/* While this page is open, the space behind it is as dark as behind the front page. */
+:global(html):has(.page) {
+  scrollbar-color: #8a6a52 #1c120d;
+  background: #1c120d;
+}
+
+/* Everything is measured in --pixel: how big one pixel of the photo is on this screen. */
+.page {
+  --ink: #453f78;
+  --pen: 'Bradley Hand', 'Segoe Print', system-ui;
+  --font-display: var(--pen);
+  --tall: max(100svh, 30rem);
+  --side: 0;
+  /* It fills the window, as long as the whole form stays in view (1010 of its pixels). */
+  --pixel: min(max(100vw / 2688, var(--tall) / 1520), var(--tall) / 1010);
+  position: relative;
+  height: var(--tall);
+  overflow: hidden;
+  font-family: var(--pen);
+  color: var(--ink);
+  background: #1c120d;
+  transition: opacity 0.4s ease-out;
+}
+
+/* The curtain. */
+.page:not(.open) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.photo {
+  position: absolute;
+  /* the book ends at 2480, and stays in view when the window is narrow */
+  left: clamp(100vw - var(--pixel) * 2688, min(50vw - var(--pixel) * 1500, 100vw - var(--pixel) * 2480), 0px);
+  top: clamp(var(--tall) - var(--pixel) * 1520, var(--tall) / 2 - var(--pixel) * 775, 0px);
+  width: calc(var(--pixel) * 2688);
+  height: calc(var(--pixel) * 1520);
+  isolation: isolate;
+}
+
+.photo > picture > img,
+.photo > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.otherPage > img {
+  z-index: -1;
+}
+
+/* A page that turns. */
+.photo > canvas {
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* A thing in the photo. Give it --x, --y, --w and --h in pixels of the photo. */
+.spot {
+  position: absolute;
+  left: calc((var(--side) + var(--x)) * var(--pixel));
+  top: calc(var(--y) * var(--pixel));
+  width: calc(var(--w) * var(--pixel));
+  height: calc(var(--h) * var(--pixel));
+}
+
+/* Windows wider than the photo can fill: dark at both sides. */
+@media (min-aspect-ratio: 266/100) {
+  .photo {
+    left: calc(50vw - var(--pixel) * 1344);
+    mask: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000);
+  }
+}
+
+/*
+ * Phones get the tall photo. The book is as wide as a phone, even if you have to scroll a little.
+ * It fills the window too, as long as the form (1210 of its pixels) fits next to each other.
+ */
+@media (max-aspect-ratio: 6/5) {
+  .page {
+    --pixel: max(
+      min(var(--tall) / 2300, 100vw / 1360),
+      min(var(--tall) / 2688, 100vw / 1210),
+      min(100vw, 28rem) / 1360
+    );
+    --height: max(var(--tall), var(--pixel) * 2300);
+    height: var(--height);
+  }
+
+  .photo {
+    left: calc(50vw - var(--pixel) * 760);
+    top: clamp(var(--height) - var(--pixel) * 2688, var(--height) / 2 - var(--pixel) * 1390, 0px);
+    width: calc(var(--pixel) * 1520);
+    height: calc(var(--pixel) * 2688);
+  }
+}
+
+/* Upright tablets and nearly square windows get the tall photo with more wall: --side pixels at the left and right. */
+@media (max-aspect-ratio: 6/5) and (min-aspect-ratio: 66/100) and (min-width: 31.25rem) {
+  .page {
+    --side: 584;
+    --pixel: max(var(--tall) / 2300, 100vw / 2688, 28rem / 1360);
+    --height: max(var(--tall), var(--pixel) * 2240);
+  }
+
+  .photo {
+    left: calc(50vw - var(--pixel) * 1344);
+    width: calc(var(--pixel) * 2688);
+  }
+}
+
+/* Very narrow windows: dark above the lamp. */
+@media (max-aspect-ratio: 45/100) {
+  .photo {
+    mask: linear-gradient(#0000, #000 4%);
+  }
+}

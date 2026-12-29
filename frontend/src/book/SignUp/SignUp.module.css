@@ -1,0 +1,40 @@
+.name {
+  composes: box from '../BookForm/BookForm.module.css';
+  --x: 1561;
+  --y: 277;
+  --w: 707;
+  --h: 190;
+  --box: 90;
+}
+
+.logIn {
+  composes: link from '../BookForm/BookForm.module.css';
+  --x: 2104;
+  --y: 1165;
+  --w: 200;
+  --h: 93;
+  --left: 3%;
+  --right: 7%;
+  --bottom: 22%;
+}
+
+/* The same things on the tall photo. */
+@media (max-aspect-ratio: 6/5) {
+  .name {
+    --x: 228;
+    --y: 1088;
+    --w: 1011;
+    --h: 263;
+    --box: 156;
+  }
+
+  .logIn {
+    --x: 942;
+    --y: 2308;
+    --w: 240;
+    --h: 118;
+    --left: 5%;
+    --right: 6%;
+    --bottom: 24%;
+  }
+}

@@ -24,7 +24,7 @@ export default function Landing() {
       <Wall>
         {/* the big files wait until the curtain is open, so the wall loads faster */}
         {open && <Cat />}
-        <Menu />
+        <Menu early={open} />
         <Knob on={on} onPress={() => setOn(!on)} />
         <Radio on={on} onStop={stop} early={open} />
         <Tag on={on} />

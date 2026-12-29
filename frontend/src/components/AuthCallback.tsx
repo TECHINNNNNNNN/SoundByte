@@ -4,11 +4,14 @@ import { useAuth } from "../context/AuthContext";
 import { tokenManager, type Tokens } from "../services/tokenManager";
 import api from "../services/api";
 import SoundByteLoader from "./SoundByteLoader";
+import { useEnter } from "../hooks/useEnter/useEnter";
 import { loginProblem } from "../utils/loginProblem/loginProblem";
+import { savedWish } from "../utils/proWish/proWish";
 
 const AuthCallback = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
+    const enter = useEnter();
     const { checkAuth } = useAuth();
     const hasExchangedCode = useRef(false);
 
@@ -17,8 +20,12 @@ const AuthCallback = () => {
             const success = searchParams.get("success");
             const error = searchParams.get("error");
 
+            // Back to the login page, still knowing whether they came for Pro
+            const tryAgain = (reason: string) =>
+                navigate(`/login${savedWish()}`, { replace: true, state: { problem: loginProblem(reason) } });
+
             if (error) {
-                navigate('/login', { replace: true, state: { problem: loginProblem(error) } });
+                tryAgain(error);
                 return;
             }
 
@@ -41,9 +48,9 @@ const AuthCallback = () => {
                     }
 
                     if (await checkAuth()) {
-                        navigate('/dashboard');
+                        await enter(savedWish());
                     } else {
-                        navigate('/login', { replace: true, state: { problem: loginProblem('failed') } });
+                        tryAgain('failed');
                     }
                 }
             } else {
@@ -52,13 +59,13 @@ const AuthCallback = () => {
         }
 
         handleOAuthCallback();
-    }, [searchParams, navigate, checkAuth])
+    }, [searchParams, navigate, checkAuth, enter])
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-white px-6">
             <div className="text-center">
                 <SoundByteLoader size="large" message="Completing authentication..." />
-                <p className="mt-6 text-sm text-gray-500">You’ll be redirected to your dashboard shortly.</p>
+                <p className="mt-6 text-sm text-gray-500">This only takes a moment.</p>
             </div>
         </div>
     );

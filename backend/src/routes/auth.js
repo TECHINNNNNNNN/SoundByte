@@ -56,7 +56,7 @@ router.post('/register', limitSignUps(), limitTakenEmails(), limitConfirmEmails,
         })
 
         if (existingUser) {
-            return res.status(409).json({ message: "User already exists" })
+            return res.status(409).json({ message: "This email already has an account." })
         }
 
         const user = await createAccount(prisma, { name, email, password })

@@ -1,0 +1,260 @@
+/* A painted word and its box together, so pressing the word works too. --box is how tall the box is. */
+.box {
+  composes: spot from '../Book/Book.module.css';
+  --text: 40;
+  cursor: text;
+}
+
+.box input {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: calc(var(--box) * var(--pixel));
+  padding: 0 calc(var(--text) * 0.5 * var(--pixel));
+  /* smaller than 16px and an iPhone zooms in */
+  font-size: max(16px, var(--text) * var(--pixel));
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
+}
+
+/* The pen goes around once more. The uneven corners bend the lines a little, like a hand would. */
+.box input:focus {
+  border: max(1.5px, 3.5 * var(--pixel)) solid var(--ink);
+  border-radius: 40% 2% 55% 3% / 5% 9% 4% 12%;
+  background: rgb(255 244 220 / 0.22);
+}
+
+/* Browsers paint saved emails and passwords blue. This leaves the paper as it is. */
+.box input:autofill {
+  transition: background-color 99999s;
+  -webkit-text-fill-color: var(--ink);
+}
+
+.email {
+  composes: box;
+  --x: 1557;
+  --y: 472;
+  --w: 719;
+  --h: 186;
+  --box: 94;
+}
+
+.password {
+  composes: box;
+  --x: 1562;
+  --y: 664;
+  --w: 716;
+  --h: 184;
+  --box: 94;
+}
+
+.password input {
+  padding-right: calc(130 * var(--pixel));
+}
+
+.show {
+  composes: spot from '../Book/Book.module.css';
+  --x: 2150;
+  --y: 754;
+  --w: 126;
+  --h: 94;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.show img {
+  width: 94%;
+}
+
+.seal {
+  composes: spot from '../Book/Book.module.css';
+  --x: 1561;
+  --y: 883;
+  --w: 484;
+  --h: 154;
+  mix-blend-mode: multiply;
+  cursor: pointer;
+}
+
+/* Fresh ink. It stays off the edges, or the paper around the print gets dark too. */
+.seal::before {
+  content: '';
+  position: absolute;
+  inset: 9% 3%;
+  background: #6e140a;
+  filter: blur(calc(9 * var(--pixel)));
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.seal:active::before,
+.sending::before {
+  opacity: 0.6;
+}
+
+.sending {
+  cursor: progress;
+}
+
+.sending::before {
+  animation: wet 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes wet {
+  to {
+    opacity: 0.1;
+  }
+}
+
+/* Her red pen, in the empty paper next to the seal. */
+.problem {
+  composes: spot from '../Book/Book.module.css';
+  --x: 2062;
+  --y: 868;
+  --w: 350;
+  --h: 168;
+  display: flex;
+  align-items: center;
+  font-size: max(13px, 31 * var(--pixel));
+  font-weight: 600;
+  line-height: 1.15;
+  color: #a3160f;
+  transform: rotate(-1.5deg);
+}
+
+/* The two paper stamps with the logos. */
+.google,
+.github {
+  composes: spot from '../Book/Book.module.css';
+}
+
+.google {
+  --x: 2011;
+  --y: 1038;
+  --w: 137;
+  --h: 119;
+}
+
+.github {
+  --x: 2162;
+  --y: 1040;
+  --w: 133;
+  --h: 123;
+}
+
+/* A handwritten link. --left, --right and --bottom say where the line under it is. */
+.link {
+  composes: spot from '../Book/Book.module.css';
+}
+
+/* The pen goes over that line once more. */
+.link::after {
+  content: '';
+  position: absolute;
+  left: var(--left);
+  right: var(--right);
+  bottom: var(--bottom);
+  height: max(2px, 5 * var(--pixel));
+  border-radius: 50%;
+  background: var(--ink);
+  transform: rotate(-1deg);
+  opacity: 0;
+}
+
+.show:focus-visible,
+.seal:focus-visible,
+.google:focus-visible,
+.github:focus-visible,
+.link:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .seal:hover:not(:active, .sending)::before {
+    opacity: 0.3;
+  }
+
+  /* A little more light on the stamp. */
+  .google:hover,
+  .github:hover {
+    background: rgb(255 250 238 / 0.3);
+    mix-blend-mode: soft-light;
+  }
+
+  .link:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sending::before {
+    animation: none;
+  }
+}
+
+/* The same things on the tall photo. */
+@media (max-aspect-ratio: 6/5) {
+  .box {
+    --text: 62;
+  }
+
+  .email {
+    --x: 228;
+    --y: 1358;
+    --w: 1011;
+    --h: 263;
+    --box: 157;
+  }
+
+  .password {
+    --x: 228;
+    --y: 1630;
+    --w: 1011;
+    --h: 267;
+    --box: 159;
+  }
+
+  .password input {
+    padding-right: calc(205 * var(--pixel));
+  }
+
+  .show {
+    --x: 1042;
+    --y: 1738;
+    --w: 196;
+    --h: 159;
+  }
+
+  .seal {
+    --x: 231;
+    --y: 1945;
+    --w: 614;
+    --h: 197;
+  }
+
+  .problem {
+    --x: 864;
+    --y: 1912;
+    --w: 480;
+    --h: 236;
+    font-size: max(13px, 45 * var(--pixel));
+    line-height: 1.05;
+  }
+
+  .google {
+    --x: 828;
+    --y: 2150;
+    --w: 172;
+    --h: 153;
+  }
+
+  .github {
+    --x: 1016;
+    --y: 2150;
+    --w: 172;
+    --h: 156;
+  }
+}

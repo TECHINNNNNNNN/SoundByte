@@ -18,6 +18,6 @@ test('the canvas always covers the top of the wall downstairs, but never the nai
   const edge = (y, scale) => top - pipe + (y + pipe) * scale
 
   assert.ok(edge(HIGHEST, shortest * low) > wall)
-  // on a laptop the nails are 167 below the top of the wall
-  assert.ok(edge(LOWEST, longest * high) < wall + 167)
+  // the nails are at least 125 below the top of the wall, whatever the window
+  assert.ok(edge(LOWEST, longest * high) < wall + 125)
 })

@@ -1,28 +1,27 @@
-/* As tall as the window, but never so tall that the prices at the sides get cut off. */
+/* As tall as the window, but never so tall that the sides of the board get cut off.
+   In a wide window the photo fills the width instead, and up to 120 pixels of the table are cut off below.
+   It melts into the dark at the bottom, and the awning covers its top. */
 .prices {
-  --tall: min(max(100svh, 24rem), 100vw * 1152 / 1480);
+  --fits: min(max(100svh, 24rem), 100vw * 1520 / 1960);
+  --tall: max(var(--fits), min(100vw, 208.5svh) * 1520 / 2688);
   position: relative;
-  height: var(--tall);
+  height: max(var(--fits), var(--tall) * 1400 / 1520);
   overflow: hidden;
   background: #1c120d;
+  mask: linear-gradient(#000 93%, #0000);
 }
 
-/* The photo melts into the dark at the sides and the bottom. The awning covers its top. */
 .board {
   --photo-w: 2688;
-  --photo-h: 1152;
+  --photo-h: 1520;
   --shift-x: 0;
   --shift-y: 0;
   position: absolute;
   top: 0;
   left: 50%;
   height: var(--tall);
-  aspect-ratio: 2688 / 1152;
+  aspect-ratio: 2688 / 1520;
   transform: translateX(-50%);
-  mask:
-    linear-gradient(90deg, #0000, #000 8%, #000 92%, #0000),
-    linear-gradient(#000 90%, #0000);
-  mask-composite: intersect;
 }
 
 .board > picture > img {
@@ -32,37 +31,40 @@
 }
 
 .free {
-  --x: 735;
-  --y: 285;
-  --w: 575;
-  --h: 470;
-  --bell-x: 764;
-  --bell-y: 603;
-  --bell-w: 80;
-  --bell-h: 83;
+  --x: 552;
+  --y: 385;
+  --w: 874;
+  --h: 605;
+  --bell-x: 581;
+  --bell-y: 799;
+  --bell-w: 108;
+  --bell-h: 112;
 }
 
 .pro {
-  --x: 1395;
-  --y: 285;
-  --w: 620;
-  --h: 470;
-  --bell-x: 1440;
-  --bell-y: 603;
-  --bell-w: 80;
-  --bell-h: 83;
+  --x: 1428;
+  --y: 385;
+  --w: 799;
+  --h: 605;
+  --bell-x: 1478;
+  --bell-y: 796;
+  --bell-w: 112;
+  --bell-h: 113;
 }
 
 /* Very wide windows: as wide as the floor upstairs, with the same dark sides. */
 @media (min-aspect-ratio: 2085/1000) {
   .prices {
-    mask: linear-gradient(
-      90deg,
-      #0000 calc(50% - 104.25svh),
-      #000 calc(50% - 99.25svh),
-      #000 calc(50% + 99.25svh),
-      #0000 calc(50% + 104.25svh)
-    );
+    mask:
+      linear-gradient(
+        90deg,
+        #0000 calc(50% - 104.25svh),
+        #000 calc(50% - 99.25svh),
+        #000 calc(50% + 99.25svh),
+        #0000 calc(50% + 104.25svh)
+      ),
+      linear-gradient(#000 93%, #0000);
+    mask-composite: intersect;
   }
 }
 
@@ -70,33 +72,33 @@
 @media (max-aspect-ratio: 5/6) {
   .prices {
     --tall: max(100svh, 100vw * 2688 / 1520);
+    height: var(--tall);
   }
 
   .board {
     --photo-w: 1520;
     --photo-h: 2688;
     aspect-ratio: 1520 / 2688;
-    mask: linear-gradient(#000 93%, #0000);
   }
 
   .free {
-    --x: 290;
+    --x: 285;
     --y: 480;
-    --w: 900;
-    --h: 680;
-    --bell-x: 370;
-    --bell-y: 955;
-    --bell-w: 107;
-    --bell-h: 111;
+    --w: 935;
+    --h: 690;
+    --bell-x: 368;
+    --bell-y: 959;
+    --bell-w: 105;
+    --bell-h: 110;
   }
 
   .pro {
-    --x: 290;
+    --x: 285;
     --y: 1215;
-    --w: 930;
-    --h: 675;
-    --bell-x: 370;
-    --bell-y: 1675;
+    --w: 935;
+    --h: 665;
+    --bell-x: 367;
+    --bell-y: 1674;
     --bell-w: 108;
     --bell-h: 115;
   }

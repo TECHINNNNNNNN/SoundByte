@@ -1,0 +1,41 @@
+/* place.ts moves it from here. */
+.film {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: auto;
+  max-width: none;
+  transform-origin: 0 0;
+  /* the cat may just be sipping or a bell glowing, so the film fades in over it */
+  animation: appear 0.1s;
+  transition: opacity 0.15s;
+}
+
+.over {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* In very wide windows the photos have soft edges, so the film starts with the same ones. They slide out of view. */
+@media (min-aspect-ratio: 2085/1000) {
+  .film {
+    mask: linear-gradient(90deg, #0000, #000 2.4%, #000 97.6%, #0000) center / 106% 100% no-repeat;
+    animation:
+      appear 0.1s,
+      slideOut 0.22s;
+  }
+}
+
+@keyframes slideOut {
+  from {
+    mask-size: 100% 100%;
+  }
+}

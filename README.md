@@ -181,6 +181,9 @@ Started December 2026. New files are added here.
 | `backend/src/middleware/socialLogin/socialLogin.test.js` | Tests logging in, canceling and failing |
 | `frontend/src/utils/loginProblem/loginProblem.ts` | Words for a Google or GitHub login that didn't work |
 | `frontend/src/utils/loginProblem/loginProblem.test.js` | Tests those words |
+| `frontend/src/hooks/useEnter/useEnter.ts` | Where people go once they're logged in: the payment page if they pressed "Get Pro", otherwise the dashboard |
+| `frontend/src/utils/proWish/proWish.ts` | Remembers that someone pressed "Get Pro" until they're logged in, also while they're away at Google or GitHub |
+| `frontend/src/utils/proWish/proWish.test.js` | Tests that it's remembered, and forgotten when they start free instead |
 | `backend/src/services/notBlank/notBlank.js` | Leaves empty chat replies out |
 | `backend/src/services/createAudioTool/createAudioTool.js` | Lets the chat make audio for one message, and only that one |
 | `backend/src/services/createAudioTool/createAudioTool.test.js` | Tests two people asking at once |
@@ -240,7 +243,7 @@ Started December 2026. New files are added here.
 | `backend/src/utils/inboxKey/inboxKey.test.js` | Tests that, with Gmail's dots and the + |
 | `backend/src/middleware/limitSignUps/limitSignUps.js` | Limits new accounts to 20 per 15 minutes from one connection |
 | `backend/src/middleware/limitSignUps/limitSignUps.test.js` | Tests that limit |
-| `backend/src/middleware/limitTakenEmails/limitTakenEmails.js` | Limits "User already exists" answers to 20 per 15 minutes from one connection |
+| `backend/src/middleware/limitTakenEmails/limitTakenEmails.js` | Limits "This email already has an account" answers to 20 per 15 minutes from one connection |
 | `backend/src/middleware/limitTakenEmails/limitTakenEmails.test.js` | Tests that limit, and which answers don't count |
 | `frontend/src/components/ConfirmEmail.tsx` | Page that the link opens |
 | `frontend/src/components/ConfirmEmailBanner.tsx` | Reminder on the dashboard until the email is confirmed |
@@ -387,7 +390,7 @@ Started December 2026. New files are added here.
 | `frontend/src/utils/waitForPro/waitForPro.test.js` | Tests that wait, also when a request fails or they leave the page |
 | `frontend/src/context/AuthContext.ts` | `useAuth`, which any page can ask who is logged in |
 | `frontend/src/context/AuthProvider.tsx` | Logs people in and out, and keeps track of it for `useAuth` |
-| `frontend/src/components/StartAtTop.tsx` | Opens every new page at its top |
+| `frontend/src/components/StartAtTop.tsx` | Opens every new page at its top, except when you go back, turn a page of the account book, or follow a link to a part of a page |
 | `frontend/src/landing/Landing/Landing.tsx` | The landing page, put together from the pieces below |
 | `frontend/src/landing/Landing/Landing.module.css` | The dark scrollbar and background, only while this page is open, and the fade-in |
 | `frontend/src/landing/useCurtain/useCurtain.ts` | Keeps the page dark until the pictures you see first have loaded, 8 seconds at most |
@@ -430,6 +433,13 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Menu/signup.webp` | "Sign up", only the paint |
 | `frontend/src/landing/Menu/login.webp` | "Log in", only the paint |
 | `frontend/src/landing/Menu/dashboard.webp` | "Dashboard", only the paint |
+| `frontend/src/landing/useFilm/useFilm.ts` | Plays a short film when you press Sign up or a bell on the price board: the camera turns to the old cat at her desk. Only on wide windows, and not for people who turn motion off |
+| `frontend/src/landing/useFilm/useFilm.module.css` | How the film fades in over the page and out again |
+| `frontend/src/landing/useFilm/useFilm.test.js` | Tests that the films have the right shape and colours and stay under 2 MB |
+| `frontend/src/landing/useFilm/from-wall.mp4` | The film for Sign up, 1.3 seconds. It starts on the photo of the wall and ends on the photo of the sign-up page |
+| `frontend/src/landing/useFilm/from-board.mp4` | The film for the bells, just as long. It starts on the price board and ends on the same photo |
+| `frontend/src/landing/useFilm/place/place.ts` | Where the film lies in the window at each moment |
+| `frontend/src/landing/useFilm/place/place.test.js` | Tests that it starts and ends exactly on the photos, and fills the window in between |
 | `frontend/src/landing/Awning/Awning.tsx` | What's between the wall and the price board: a concrete edge with wires, and a canvas awning |
 | `frontend/src/landing/Awning/Awning.module.css` | How the canvas moves in the wind and when you scroll |
 | `frontend/src/landing/Awning/Awning.test.js` | Tests that the canvas always covers the join and never the board |
@@ -447,10 +457,38 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Sun/leaves.webp` | Where the sun comes through the leaves |
 | `frontend/src/landing/Sun/follow/follow.ts` | How something trails behind the mouse |
 | `frontend/src/landing/Sun/follow/follow.test.js` | Tests that it arrives in a third of a second and never goes past |
+| `frontend/src/book/Book/Book.tsx` | The shop's account book, which stays open while you go between the login and sign-up pages in it |
+| `frontend/src/book/Book/Book.module.css` | How big its photo gets in each window shape, and how things are placed on it |
+| `frontend/src/book/usePageTurn/usePageTurn.ts` | Turns the page when you go from one to the other, in about a second. People who turn motion off don't get it |
+| `frontend/src/book/prepareTurn/prepareTurn.ts` | Cuts the page out of the photo and draws it at any moment of the turn |
+| `frontend/src/book/prepareTurn/paper/paper.ts` | Where the paper and the cat's paw are on each photo |
+| `frontend/src/book/prepareTurn/paper/paper.test.js` | Tests that these outlines fit the photos |
+| `frontend/src/book/prepareTurn/bend/bend.ts` | How the paper bends while it turns |
+| `frontend/src/book/prepareTurn/bend/bend.test.js` | Tests that it starts flat, lifts at the corner first and never goes into the book |
+| `frontend/src/book/prepareTurn/light/light.ts` | How the camera's flash lights the page, and the shadow it throws on the one below |
+| `frontend/src/book/prepareTurn/light/light.test.js` | Tests that a flat page is as bright as the photo and a standing one throws a shadow |
+| `frontend/src/book/prepareTurn/cutOut/cutOut.ts` | Cuts a piece out of a photo along its outline |
+| `frontend/src/book/prepareTurn/writing/writing.ts` | Copies what people typed onto the page, so it turns away with it |
+| `frontend/src/book/prepareTurn/paint/paint.ts` | Draws all of it with the graphics card |
+| `frontend/src/book/BookForm/BookForm.tsx` | What both pages have: real boxes, a seal and two stamps on top of the painted ones |
+| `frontend/src/book/BookForm/BookForm.module.css` | Where each of them is on the wide and the tall photo, and how it answers to a press |
+| `frontend/src/book/BookForm/BookForm.test.js` | Tests on both pages that nothing overlaps, the photos stay under 1 MB and a thumb fits on phones |
+| `frontend/src/book/BookForm/show.webp`, `hide.webp` | The two handwritten words on the button in the password box |
+| `frontend/src/book/SignUp/SignUp.tsx` | The sign-up page, with the name box |
+| `frontend/src/book/SignUp/SignUp.module.css` | Where its own things are |
+| `frontend/src/book/SignUp/book.webp`, `book-square.webp`, `book-tall.webp` | Its photo, for wide windows, upright tablets and phones |
+| `frontend/src/book/LogIn/LogIn.tsx` | The login page, which also says why a Google or GitHub login didn't work |
+| `frontend/src/book/LogIn/LogIn.module.css` | Where its own things are |
+| `frontend/src/book/LogIn/book.webp`, `book-square.webp`, `book-tall.webp` | Its photo, for wide windows, upright tablets and phones |
+| `frontend/src/book/pages/pages.ts` | The two pages of the account book: their addresses, photos and descriptions |
 
 ## Known gaps
 
 - The automated tests check one small function each. The pages have none, and neither does the whole path from signing up to getting an episode by email.
+
+## Credits
+
+The handwriting in the account book is real. Its letters come from the [CSAFE Handwriting Database](https://doi.org/10.25380/iastate.10062203.v2) by Amy Crawford, Anyesha Ray, Alicia Carriquiry, James Kruse and Marc Peterson, Iowa State University, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I cut them out, put them together into new words and coloured them blue.
 
 ## About
 
