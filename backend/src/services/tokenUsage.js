@@ -20,8 +20,8 @@ export async function checkTokensAvailable(userId, estimatedTokens = 0) {
   }
 
   const problem = remainingTokens > 0
-    ? `This message needs ${estimatedTokens} tokens and you have ${remainingTokens} left.`
-    : "You're out of tokens.";
+    ? "There isn't enough left this month for such a long message."
+    : "There's nothing left this month.";
 
   return {
     allowed: false,

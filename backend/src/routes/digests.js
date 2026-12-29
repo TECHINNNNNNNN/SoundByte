@@ -37,7 +37,7 @@ router.post(['/unsubscribe', '/unsubscribe/:token'], async (req, res) => {
     res.json({ message: 'Digest stopped' });
   } catch (error) {
     console.error('Unsubscribe error:', error);
-    res.status(500).json({ error: 'Failed to stop the digest' });
+    res.status(500).json({ error: "We couldn't stop this show. Please try again." });
   }
 });
 
@@ -64,12 +64,12 @@ router.get('/', authenticateToken, async (req, res) => {
       return {
         ...digest,
         outOfTokensUntil: until,
-        progress: inProgress.progress(digest.id) ?? (waiting ? { step: 0, secondsLeft: null, percent: 0 } : null)
+        progress: inProgress.progress(digest.id) ?? (waiting ? { step: 0, secondsLeft: null } : null)
       };
     }));
   } catch (error) {
     console.error('Get digests error:', error);
-    res.status(500).json({ error: 'Failed to fetch digests' });
+    res.status(500).json({ error: "We couldn't get your shows. Please try again." });
   }
 });
 
@@ -88,7 +88,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
     res.json(digest);
   } catch (error) {
     console.error('Get digest error:', error);
-    res.status(500).json({ error: 'Failed to fetch digest' });
+    res.status(500).json({ error: "We couldn't get this show. Please try again." });
   }
 })
 
@@ -99,7 +99,7 @@ router.delete('/audio/:id', authenticateToken, async (req, res) => {
     })
 
     if (!delivery) {
-      return res.status(404).json({ error: 'Delivery not found' });
+      return res.status(404).json({ error: "This episode isn't here anymore." });
     }
 
     // The file goes first. If that fails, the episode is still there to try again.
@@ -111,7 +111,7 @@ router.delete('/audio/:id', authenticateToken, async (req, res) => {
     res.json({ message: 'Audio deleted successfully' });
   } catch (error) {
     console.error('Delete audio error:', error);
-    res.status(500).json({ error: 'Failed to delete audio' });
+    res.status(500).json({ error: "We couldn't throw this episode away. Please try again." });
   }
 })
 
@@ -182,7 +182,7 @@ router.post('/', authenticateToken, async (req, res) => {
     res.status(201).json(digest);
   } catch (error) {
     console.error('Create digest error:', error);
-    res.status(500).json({ error: 'Failed to create digest' });
+    res.status(500).json({ error: "We couldn't order this show. Please try again." });
   }
 });
 
@@ -194,7 +194,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
     });
 
     if (!digest) {
-      return res.status(404).json({ error: 'Digest not found' });
+      return res.status(404).json({ error: "This show isn't here anymore." });
     }
 
     const updates = {};
@@ -228,8 +228,8 @@ router.put('/:id', authenticateToken, async (req, res) => {
       }
     }
 
-    // Recalculate next generation if frequency changed
-    if (edited.frequency !== digest.frequency) {
+    // Recalculate next generation if frequency changed. One without a date still waits for a confirmed email.
+    if (edited.frequency !== digest.frequency && digest.nextGenerationAt) {
       updates.nextGenerationAt = nextRunAt(edited);
     } else if (edited.isActive && !digest.isActive) {
       updates.nextGenerationAt = nextAfterPause(digest, new Date());
@@ -250,7 +250,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
     res.json(updated);
   } catch (error) {
     console.error('Update digest error:', error);
-    res.status(500).json({ error: 'Failed to update digest' });
+    res.status(500).json({ error: "We couldn't change this show. Please try again." });
   }
 });
 
@@ -262,7 +262,7 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
     });
 
     if (!digest) {
-      return res.status(404).json({ error: 'Digest not found' });
+      return res.status(404).json({ error: "This show isn't here anymore." });
     }
 
     if (!req.user.emailVerified) {
@@ -270,7 +270,7 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
     }
 
     if (!digest.isActive) {
-      return res.status(400).json({ error: 'This digest is paused. Switch it on first.' });
+      return res.status(400).json({ error: 'This show is paused. Start it again first.' });
     }
 
     // Check if user has enough tokens for this generation
@@ -278,11 +278,8 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
     const remainingTokens = await stripeService.getRemainingTokens(req.user.id);
     
     if (remainingTokens < estimatedCost) {
-      return res.status(403).json({ 
-        error: `This episode needs ${estimatedCost} tokens and you have ${remainingTokens} left. ${await stripeService.tokenHint(req.user.id)}`,
-        tokensNeeded: estimatedCost,
-        tokensAvailable: remainingTokens,
-        upgradeRequired: !(await stripeService.hasPro(req.user.id))
+      return res.status(403).json({
+        error: `There isn't enough left this month for another episode. ${await stripeService.tokenHint(req.user.id)}`
       });
     }
 
@@ -304,7 +301,7 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
 
     // The reason only goes in the log, because it can be raw text from Google
     console.error('Generate digest error:', error);
-    res.status(500).json({ error: "We couldn't make this episode, and it didn't use any tokens. Please try again in a few minutes." });
+    res.status(500).json({ error: "We couldn't make this episode, and it didn't cost you anything. Please try again in a few minutes." });
   }
 });
 
@@ -317,7 +314,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
     });
 
     if (!digest) {
-      return res.status(404).json({ error: 'Digest not found' });
+      return res.status(404).json({ error: "This show isn't here anymore." });
     }
 
     await removeAudio(digest.deliveries.map(({ audioUrl }) => audioUrl));
@@ -328,7 +325,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
     res.json({ message: 'Digest deleted successfully' });
   } catch (error) {
     console.error('Delete digest error:', error);
-    res.status(500).json({ error: 'Failed to delete digest' });
+    res.status(500).json({ error: "We couldn't throw this show away. Please try again." });
   }
 });
 

@@ -23,7 +23,7 @@ router.post('/:conversationId/messages', authenticateToken, async (req, res) => 
         })
 
         if (!conversation) {
-            return res.status(404).json({ error: 'Conversation not found of this user and id' })
+            return res.status(404).json({ error: "This chat isn't here anymore." })
         }
 
         // create the message
@@ -45,7 +45,7 @@ router.post('/:conversationId/messages', authenticateToken, async (req, res) => 
         res.status(201).json(message)
     } catch (error) {
         console.error('Error creating message:', error)
-        res.status(500).json({ error: 'Failed to create message' })
+        res.status(500).json({ error: "We couldn't send that. Please try again." })
     }
 })
 

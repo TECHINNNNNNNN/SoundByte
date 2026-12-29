@@ -76,15 +76,10 @@ export async function noRoomFor(userId, digest, before) {
   });
   if (!short) return null;
 
-  const { wholeMonth, needed, available } = short;
-  return {
-    error: wholeMonth
-      ? `Not enough tokens. This digest needs ${needed} tokens a month, and your plan has room for ${available}.`
-      : `Not enough tokens. This digest's episodes need ${needed} tokens until your tokens refill, and you have ${available} left.`,
-    tokensNeeded: needed,
-    tokensAvailable: available,
-    upgradeRequired: !(await hasPro(userId))
-  };
+  const problem = short.wholeMonth
+    ? "Your plan doesn't have room for this show."
+    : "There isn't enough left this month for this show.";
+  return { error: `${problem} ${await tokenHint(userId, short.wholeMonth)}` };
 }
 
 // This month's row. A new month isn't saved until something is spent, so until then this
@@ -426,12 +421,13 @@ export async function getRemainingTokens(userId) {
 }
 
 // For the messages that say there aren't enough tokens
-export async function tokenHint(userId) {
+export async function tokenHint(userId, tooBig) {
   const { periodEnd } = await billingPeriod(prisma, userId, new Date());
   return moreTokens({
     hasPro: await hasPro(userId),
     paymentFailed: await paymentFailed(prisma, userId),
-    periodEnd
+    periodEnd,
+    tooBig
   }, new Date());
 }
 

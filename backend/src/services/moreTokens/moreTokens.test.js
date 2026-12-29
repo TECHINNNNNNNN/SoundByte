@@ -6,27 +6,33 @@ const now = new Date('2026-12-24T03:00:00Z')
 const inDays = days => new Date(now.getTime() + days * 24 * 60 * 60 * 1000)
 const free = { hasPro: false, paymentFailed: false, periodEnd: inDays(12) }
 
-test('free: wait or upgrade', () => {
-  assert.equal(moreTokens(free, now), 'Your tokens refill in 12 days, or you can upgrade to Pro for more.')
+test('free: wait or get Pro', () => {
+  assert.equal(moreTokens(free, now), 'A new month starts in 12 days, or get Pro for more.')
 })
 
-test('Pro: only wait, never "upgrade"', () => {
-  assert.equal(moreTokens({ ...free, hasPro: true }, now), 'Your tokens refill in 12 days.')
+test('Pro: only wait', () => {
+  assert.equal(moreTokens({ ...free, hasPro: true }, now), 'A new month starts in 12 days.')
 })
 
-test('a failed card: update it, because upgrading is refused', () => {
-  const text = moreTokens({ ...free, paymentFailed: true }, now)
-  assert.match(text, /Update your card/)
-  assert.doesNotMatch(text, /upgrade/i)
+test('too big for the plan: waiting is no help', () => {
+  const big = { ...free, tooBig: true }
+  assert.equal(moreTokens(big, now), 'Try fewer or shorter episodes, or get Pro for more.')
+  assert.equal(moreTokens({ ...big, hasPro: true }, now), 'Try fewer or shorter episodes.')
+})
+
+test('a failed card: update it, because a second plan is refused', () => {
+  const text = 'Your last payment failed. Update your card in your account to get Pro back.'
+  assert.equal(moreTokens({ ...free, paymentFailed: true }, now), text)
+  assert.equal(moreTokens({ ...free, paymentFailed: true, tooBig: true }, now), text)
 })
 
 test('an admin keeps Pro even if a payment failed', () => {
-  assert.equal(moreTokens({ ...free, hasPro: true, paymentFailed: true }, now), 'Your tokens refill in 12 days.')
+  assert.equal(moreTokens({ ...free, hasPro: true, paymentFailed: true }, now), 'A new month starts in 12 days.')
 })
 
 test('part of a day counts as a day', () => {
   const text = days => moreTokens({ ...free, hasPro: true, periodEnd: inDays(days) }, now)
-  assert.equal(text(1.2), 'Your tokens refill in 2 days.')
-  assert.equal(text(1), 'Your tokens refill within a day.')
-  assert.equal(text(0.1), 'Your tokens refill within a day.')
+  assert.equal(text(1.2), 'A new month starts in 2 days.')
+  assert.equal(text(1), 'A new month starts within a day.')
+  assert.equal(text(0.1), 'A new month starts within a day.')
 })

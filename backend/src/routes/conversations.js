@@ -31,7 +31,7 @@ router.get('/', authenticateToken, async (req, res) => {
         res.json(conversations)
     } catch (error) {
         console.error('Error fetching conversations:', error)
-        res.status(500).json({ error: 'Failed to fetch conversations' })
+        res.status(500).json({ error: "We couldn't get your earlier chats." })
     }
 })
 
@@ -56,7 +56,7 @@ router.post('/', authenticateToken, async (req, res) => {
         res.status(201).json(newConversation)
     } catch (error) {
         console.error('Error creating conversation:', error)
-        res.status(500).json({ error: 'Failed to create conversation' })
+        res.status(500).json({ error: "We couldn't start this chat. Please try again." })
     }
 })
 
@@ -81,13 +81,13 @@ router.get('/:id', authenticateToken, async (req, res) => {
         })
 
         if (!conversation) {
-            return res.status(404).json({ error: 'Conversation for this user and id not found' })
+            return res.status(404).json({ error: "This chat isn't here anymore." })
         }
 
         res.json(conversation)
     } catch (error) {
         console.error('Error fetching conversation:', error)
-        res.status(500).json({ error: 'Failed to fetch conversation' })
+        res.status(500).json({ error: "We couldn't get this chat. Please try again." })
     }
 })
 
@@ -106,7 +106,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
         })
 
         if (!existing) {
-            return res.status(404).json({ message: 'Conversation not found for this user and id to delete' })
+            return res.status(404).json({ error: "This chat isn't here anymore." })
         }
 
         await removeAudio(existing.messages.map(({ audioUrl }) => audioUrl))
@@ -117,7 +117,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
         res.status(204).send()
     } catch (error) {
         console.error('Error deleting conversation:', error)
-        res.status(500).json({ error: 'Failed to delete conversation' })
+        res.status(500).json({ error: "We couldn't throw this chat away. Please try again." })
     }
 })
 

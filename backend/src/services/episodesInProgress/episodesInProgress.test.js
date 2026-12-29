@@ -21,11 +21,11 @@ test('follows an episode through its steps and times them', t => {
   inProgress.setUsualTimes('d1', [10_000, 10_000, 20_000])
 
   t.mock.timers.setTime(4_000)
-  assert.deepEqual(inProgress.progress('d1'), { step: 1, secondsLeft: 36, percent: 10 })
+  assert.deepEqual(inProgress.progress('d1'), { step: 1, secondsLeft: 36 })
 
   t.mock.timers.setTime(8_000)
   assert.deepEqual(inProgress.stepDone('d1'), [8_000])
-  assert.deepEqual(inProgress.progress('d1'), { step: 2, secondsLeft: 30, percent: 25 })
+  assert.deepEqual(inProgress.progress('d1'), { step: 2, secondsLeft: 30 })
 
   t.mock.timers.setTime(20_000)
   inProgress.stepDone('d1')
@@ -37,5 +37,5 @@ test('follows an episode through its steps and times them', t => {
 test('shows the step without a time when there is nothing to go by', () => {
   const inProgress = episodesInProgress()
   inProgress.start('d1')
-  assert.deepEqual(inProgress.progress('d1'), { step: 1, secondsLeft: null, percent: 0 })
+  assert.deepEqual(inProgress.progress('d1'), { step: 1, secondsLeft: null })
 })

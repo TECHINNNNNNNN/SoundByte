@@ -36,7 +36,7 @@ export function episodesInProgress() {
       const episode = episodes.get(digestId)
       if (!episode) return null
       const step = Math.min(episode.took.length + 1, 3) // Still 3 while it's being saved
-      return { step, ...timeLeft(episode.usual, step, Date.now() - episode.stepStartedAt) }
+      return { step, secondsLeft: timeLeft(episode.usual, step, Date.now() - episode.stepStartedAt) }
     },
 
     digestIds: () => [...episodes.keys()]

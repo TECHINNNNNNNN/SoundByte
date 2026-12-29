@@ -216,7 +216,7 @@ router.post('/send-confirm-email', authenticateToken, limitConfirmEmails, async 
 
     // The stand-in address we give people whose GitHub doesn't share one
     if (req.user.email.endsWith('@github.local')) {
-        return res.status(400).json({ message: "GitHub didn't share your email with us. Please sign up with Google or an email address instead." })
+        return res.status(400).json({ message: "GitHub hides your email. Please sign up with Google instead." })
     }
 
     try {
@@ -224,7 +224,7 @@ router.post('/send-confirm-email', authenticateToken, limitConfirmEmails, async 
         res.json({ message: "Sent. Please check your inbox." })
     } catch (error) {
         console.error("Error sending confirm email:", error)
-        res.status(500).json({ message: "We couldn't send the email. Please try again in a few minutes." })
+        res.status(500).json({ message: "We couldn't send it. Please try again in a few minutes." })
     }
 })
 

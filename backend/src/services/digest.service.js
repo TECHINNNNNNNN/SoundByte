@@ -125,7 +125,7 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
 }
 
 // Google allows 10 recordings a minute, and an episode takes about 40 seconds. So 5 at once
-// is 7 or 8 a minute, which leaves some room for the chat and Generate Now. The street
+// is 7 or 8 a minute, which leaves some room for the chat and "Make one now". The street
 // hosts need about 5 for one episode, and askForSpeech waits when that's too many.
 const EPISODES_AT_ONCE = 5
 const ONE_HOUR = 60 * 60 * 1000

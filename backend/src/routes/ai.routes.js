@@ -49,7 +49,7 @@ router.post('/message', authenticateToken, async (req, res) => {
       return res.status(404).json({ error: "We couldn't find this chat" })
     }
     console.error('AI route error:', error)
-    res.status(500).json({ error: "We couldn't answer that, and it didn't use any tokens. Please try again." })
+    res.status(500).json({ error: "We couldn't answer that, and it didn't cost you anything. Please try again." })
   }
 })
 

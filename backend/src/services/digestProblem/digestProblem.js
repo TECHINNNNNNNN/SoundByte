@@ -13,21 +13,20 @@ export function digestProblem({ frequency, audioLength, isActive }, { isPro, oth
   // The rest are free plan limits, and a paused digest costs nothing
   if (isPro || !isActive) return null
 
-  // Someone whose card failed already has a plan, so they can't upgrade
+  // Someone whose card failed already has a plan, so they can't get a second one
   const needsPro = (limit, hint) => ({
     status: 403,
-    error: `${limit} ${paymentFailed ? 'Your last payment failed, so update your card on your profile page.' : hint}`,
-    upgradeRequired: true
+    error: `${limit} ${paymentFailed ? 'Your last payment failed, so update your card in your account.' : hint}`
   })
 
   if (otherActive >= 1) {
-    return needsPro('Free tier allows only 1 active digest.', 'Upgrade to Pro for more!')
+    return needsPro('The free plan has room for one show.', 'Pause the other one, or get Pro for more.')
   }
   if (frequency === 'monthly') {
-    return needsPro('Monthly digests require Pro subscription.', 'Free tier supports daily or weekly only.')
+    return needsPro('Monthly shows need Pro.', 'The free plan has one episode a week.')
   }
   if (audioLength > 5) {
-    return needsPro('10-minute digests require Pro subscription.', 'Free tier maximum is 5 minutes.')
+    return needsPro('10-minute episodes need Pro.', 'The free plan goes up to 5 minutes.')
   }
   return null
 }

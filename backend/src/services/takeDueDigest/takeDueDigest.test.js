@@ -60,7 +60,7 @@ test("skips people who haven't confirmed their email", async () => {
   assert.equal(await takeDueDigest(db, busy), null)
 })
 
-test('leaves a digest alone while Generate Now is making it', async () => {
+test('leaves a digest alone while "Make one now" is making it', async () => {
   const db = fakeDb([row('a', 'ann', 9), row('b', 'bob', 1)])
   assert.equal((await takeDueDigest(db, new Set(), ['a'])).digest.id, 'b')
   assert.equal(await takeDueDigest(db, new Set(), ['a']), null)

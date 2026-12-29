@@ -73,6 +73,7 @@ router.get('/subscription-status', authenticateToken, async (req, res) => {
     const remainingTokens = await stripeService.getRemainingTokens(userId);
 
     res.json({
+      hasPro, // also true for admins, who don't pay
       hasSubscription,
       paymentFailed: await paymentFailed(prisma, userId),
       remainingTokens,

@@ -13,7 +13,7 @@ export function limitEmails() {
     skip: req => typeof addressIn(req) !== 'string' || req.user?.emailVerified === true,
     skipFailedRequests: true,
     keyGenerator: req => inboxKey(addressIn(req)),
-    message: { message: 'Too many emails to this address today. Please check your spam folder, or try again tomorrow.' },
+    message: { message: 'Too many emails today. Please look in spam, or try again tomorrow.' },
     standardHeaders: true,
     legacyHeaders: false
   })

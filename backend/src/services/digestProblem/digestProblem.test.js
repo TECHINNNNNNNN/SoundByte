@@ -11,19 +11,19 @@ test('allows a weekly 5-minute digest on the free plan', () => {
 })
 
 test('stops free users going past each limit', () => {
-  assert.match(digestProblem(small, { ...free, otherActive: 1 }).error, /only 1 active digest/)
+  assert.match(digestProblem(small, { ...free, otherActive: 1 }).error, /room for one show/)
   assert.match(digestProblem({ ...small, frequency: 'monthly' }, free).error, /Monthly/)
   assert.match(digestProblem({ ...small, audioLength: 10 }, free).error, /10-minute/)
 })
 
-test('tells someone whose card failed to update it, not to upgrade', () => {
+test('tells someone whose card failed to update it, not to get Pro', () => {
   const failed = { ...free, paymentFailed: true }
   for (const digest of [{ ...small, frequency: 'monthly' }, { ...small, audioLength: 10 }]) {
     assert.match(digestProblem(digest, failed).error, /update your card/)
   }
   const { error } = digestProblem(small, { ...failed, otherActive: 1 })
   assert.match(error, /update your card/)
-  assert.doesNotMatch(error, /upgrade/i)
+  assert.doesNotMatch(error, /get Pro/)
 })
 
 test('lets Pro users do all of that', () => {

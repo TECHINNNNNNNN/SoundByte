@@ -5,7 +5,7 @@ import { claimEpisode } from '../claimEpisode/claimEpisode.js'
 // the episode is done. One episode per person at a time keeps their token count right,
 // and nobody with many digests holds up everyone else. People who haven't confirmed their
 // email get nothing yet, because the address may not be theirs. Digests in beingMade wait
-// too: that's Generate Now, which may be making this very episode.
+// too: that's "Make one now", which may be making this very episode.
 export async function takeDueDigest(db, busyUsers, beingMade = []) {
   for (;;) {
     const now = new Date()
