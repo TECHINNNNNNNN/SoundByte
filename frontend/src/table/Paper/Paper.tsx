@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import pens from '../Hand/Hand.module.css'
 import { useScene } from '../SceneContext/SceneContext'
-import { useTable } from '../TableContext/TableContext'
 import { TitleId } from '../TitleId/TitleId'
 import { DRAWINGS } from '../Tool/drawings'
+import type { Spot } from '../whereItLies/whereItLies'
 import styles from './Paper.module.css'
 import { useGrow } from './useGrow/useGrow'
 import { useKeys } from './useKeys/useKeys'
@@ -18,17 +18,16 @@ const TORN = Array.from({ length: TEETH }, (_, i) => {
 const clipPath = `polygon(${TORN.join()}, 100% 100%, 0 100%)`
 
 interface Props {
-  path: string
-  isFirst: boolean
+  /** Where it comes from. Without a spot it fades in. */
+  findSpot: () => Spot | null
   isLeaving: boolean
   putBack: () => void
   children: ReactNode
 }
 
 // A paper in your hand. Escape, the X and a press next to it put it back.
-export default function Paper({ path, isFirst, isLeaving, putBack, children }: Props) {
+export default function Paper({ findSpot, isLeaving, putBack, children }: Props) {
   const tall = useScene().name === 'tall'
-  const { placeOf } = useTable()
   const titleId = useId()
   const hold = useRef<HTMLDivElement>(null)
   const lift = useRef<HTMLDivElement>(null)
@@ -38,7 +37,7 @@ export default function Paper({ path, isFirst, isLeaving, putBack, children }: P
   const pressedNextToIt = useRef(false)
   const isUp = !isLeaving
   useGrow(lift, shadow, edge, paper)
-  usePickUp({ hold, lift, shadow, edge, paper }, () => (isFirst ? placeOf(path) : null))
+  usePickUp({ hold, lift, shadow, edge, paper }, findSpot)
   useKeys(lift, isUp, putBack)
 
   // The cursor starts in the first box. On a touch screen the keyboard would cover half the paper,
@@ -46,7 +45,7 @@ export default function Paper({ path, isFirst, isLeaving, putBack, children }: P
   useEffect(() => {
     if (!isUp) return
     const canHover = window.matchMedia('(hover: hover)').matches
-    const box = canHover && paper.current!.querySelector<HTMLElement>('input[type=text]')
+    const box = canHover && paper.current!.querySelector<HTMLElement>('input:not([type=radio])')
     ;(box || paper.current!).focus({ preventScroll: true })
   }, [isUp])
 
@@ -66,7 +65,7 @@ export default function Paper({ path, isFirst, isLeaving, putBack, children }: P
             <TitleId value={titleId}>{children}</TitleId>
           </div>
         </div>
-        <button className={`${styles.cross} ${pens.blue}`} aria-label="Put it back on the table" onClick={putBack}>
+        <button className={`${styles.cross} ${pens.blue}`} aria-label="Put it away" onClick={putBack}>
           <svg className={pens.pen} viewBox="0 0 24 24" aria-hidden="true">
             <path d={DRAWINGS.cross} />
           </svg>

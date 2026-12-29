@@ -26,11 +26,16 @@
   color: rgb(29 58 138 / 0.42);
 }
 
-/* The line gets darker instead of the ring that boxes get on other pages. */
+/* The line gets darker instead of the ring that buttons get. */
 input.box:focus {
   border-color: #1d3a8a;
   outline: 0;
-  box-shadow: none;
+}
+
+/* Browsers paint saved emails and passwords blue. This leaves the paper as it is. */
+.box:autofill {
+  transition: background-color 99999s;
+  -webkit-text-fill-color: #12286a;
 }
 
 .choice {
@@ -71,11 +76,6 @@ input.box:focus {
   border: solid #16337a;
   border-width: 0 2.5px 2.5px 0;
   transform: rotate(40deg) translate(-1px, -2px);
-}
-
-input.tick:focus {
-  border-color: var(--blue);
-  box-shadow: none;
 }
 
 /* Small writing needs a firmer pencil. */

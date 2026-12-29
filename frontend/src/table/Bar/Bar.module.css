@@ -28,7 +28,3 @@
   border: 0;
   background: none;
 }
-
-input.bar:focus {
-  box-shadow: none;
-}

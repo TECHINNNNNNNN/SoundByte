@@ -1,18 +1,22 @@
 import { useRef, type SyntheticEvent } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useCurtain } from '../../landing/useCurtain/useCurtain'
+import { isBare } from '../../table/pickedUp/pickedUp'
+import Desk from '../Desk/Desk'
 import { PAGES } from '../pages/pages'
 import { usePageTurn } from '../usePageTurn/usePageTurn'
 import styles from './Book.module.css'
 
 // The shop's account book and the old cat who keeps it. It stays open while you go from one of its pages to another.
-// What people type goes on top of the boxes painted in the photo.
+// What people type goes on top of the boxes painted in the photo. Everything else, like a forgotten password,
+// is a paper that comes up over it.
 export default function Book() {
   const { pathname } = useLocation()
   const pageRef = useRef<HTMLElement>(null)
   const photoRef = useRef<HTMLDivElement>(null)
   const open = useCurtain(pageRef)
-  const current = PAGES.findIndex(({ path }) => path === pathname)
+  // Under a paper lies the first page, where you log in
+  const current = Math.max(0, PAGES.findIndex(({ path }) => path === pathname))
   const { getReady, forget } = usePageTurn(photoRef, current)
 
   const reach = (event: SyntheticEvent) => {
@@ -38,8 +42,9 @@ export default function Book() {
               </picture>
             ),
         )}
-        <Outlet />
+        {isBare(pathname) && <Outlet />}
       </div>
+      <Desk />
     </main>
   )
 }

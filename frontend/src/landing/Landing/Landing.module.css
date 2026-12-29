@@ -1,13 +1,4 @@
-/* While this page is open, the scrollbar and the space behind the page are as dark as the edges of the photos. */
-:global(html):has(.page) {
-  scrollbar-color: #8a6a52 #1c120d;
-  background: #1c120d;
-}
-
-/* The words are painted on the photos. The only real text is hidden, and not worth downloading the site's fonts for. */
 .page {
-  --font-display: system-ui;
-  font-family: system-ui;
   background: #1c120d;
   transition: opacity 0.4s ease-out;
 }

@@ -1,18 +1,13 @@
-/* While this page is open, the space behind it is as dark as behind the front page. */
-:global(html):has(.page) {
-  scrollbar-color: #8a6a52 #1c120d;
-  background: #1c120d;
-}
-
 /* Everything is measured in --pixel: how big one pixel of the photo is on this screen. */
 .page {
   --ink: #453f78;
   --pen: 'Bradley Hand', 'Segoe Print', system-ui;
-  --font-display: var(--pen);
   --tall: max(100svh, 30rem);
   --side: 0;
   /* It fills the window, as long as the whole form stays in view (1010 of its pixels). */
   --pixel: min(max(100vw / 2688, var(--tall) / 1520), var(--tall) / 1010);
+  /* Where the photo starts. The book ends at 2480, and stays in view when the window is narrow. */
+  --left: clamp(100vw - var(--pixel) * 2688, min(50vw - var(--pixel) * 1500, 100vw - var(--pixel) * 2480), 0px);
   position: relative;
   height: var(--tall);
   overflow: hidden;
@@ -30,8 +25,7 @@
 
 .photo {
   position: absolute;
-  /* the book ends at 2480, and stays in view when the window is narrow */
-  left: clamp(100vw - var(--pixel) * 2688, min(50vw - var(--pixel) * 1500, 100vw - var(--pixel) * 2480), 0px);
+  left: var(--left);
   top: clamp(var(--tall) - var(--pixel) * 1520, var(--tall) / 2 - var(--pixel) * 775, 0px);
   width: calc(var(--pixel) * 2688);
   height: calc(var(--pixel) * 1520);
@@ -68,8 +62,11 @@
 
 /* Windows wider than the photo can fill: dark at both sides. */
 @media (min-aspect-ratio: 266/100) {
+  .page {
+    --left: calc(50vw - var(--pixel) * 1344);
+  }
+
   .photo {
-    left: calc(50vw - var(--pixel) * 1344);
     mask: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000);
   }
 }
@@ -85,12 +82,12 @@
       min(var(--tall) / 2688, 100vw / 1210),
       min(100vw, 28rem) / 1360
     );
+    --left: calc(50vw - var(--pixel) * 760);
     --height: max(var(--tall), var(--pixel) * 2300);
     height: var(--height);
   }
 
   .photo {
-    left: calc(50vw - var(--pixel) * 760);
     top: clamp(var(--height) - var(--pixel) * 2688, var(--height) / 2 - var(--pixel) * 1390, 0px);
     width: calc(var(--pixel) * 1520);
     height: calc(var(--pixel) * 2688);
@@ -102,11 +99,11 @@
   .page {
     --side: 584;
     --pixel: max(var(--tall) / 2300, 100vw / 2688, 28rem / 1360);
+    --left: calc(50vw - var(--pixel) * 1344);
     --height: max(var(--tall), var(--pixel) * 2240);
   }
 
   .photo {
-    left: calc(50vw - var(--pixel) * 1344);
     width: calc(var(--pixel) * 2688);
   }
 }

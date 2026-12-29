@@ -1,18 +1,22 @@
 // Every paper has its own address, so Back puts it down again. Links between them carry how many you've picked up
-// since the bare table, or nothing when you came straight to a paper, from an email for example.
+// since you had none, or nothing when you came straight to a paper, from an email for example.
 export interface PaperState {
   keepPlace?: boolean
   papers?: number
 }
 
 export const TABLE = '/dashboard'
+export const LOG_IN = '/login'
 
-// Someone who types the address may write /Dashboard/, and that opens the table too
-export const isTable = (pathname: string) => pathname.toLowerCase().replace(/\/+$/, '') === TABLE
+const WITHOUT_PAPER = [TABLE, LOG_IN, '/register']
 
-export const pickedUp = (pathname: string, state: PaperState | null) => (isTable(pathname) ? 0 : state?.papers)
+// The table, or a page of the account book, with nothing on top.
+// Someone who types the address may write /Dashboard/, and that opens the table too.
+export const isBare = (pathname: string) => WITHOUT_PAPER.includes(pathname.toLowerCase().replace(/\/+$/, ''))
 
-// What a link to the next paper carries. The table behind it doesn't scroll.
+export const pickedUp = (pathname: string, state: PaperState | null) => (isBare(pathname) ? 0 : state?.papers)
+
+// What a link to the next paper carries. What's behind it doesn't scroll.
 export function nextState(pathname: string, state: PaperState | null): PaperState {
   const papers = pickedUp(pathname, state)
   return { keepPlace: true, ...(papers !== undefined && { papers: papers + 1 }) }

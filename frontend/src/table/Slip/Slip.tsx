@@ -1,7 +1,4 @@
-import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import api from '../../services/api'
-import { serverMessage } from '../../utils/serverMessage/serverMessage'
 import CutOut from '../CutOut/CutOut'
 import Hand from '../Hand/Hand'
 import pens from '../Hand/Hand.module.css'
@@ -10,20 +7,18 @@ import { SLIP } from '../places/places'
 import { useScene } from '../SceneContext/SceneContext'
 import Sheet from '../Sheet/Sheet'
 import { useTable } from '../TableContext/TableContext'
+import { useConfirmLink } from '../useConfirmLink/useConfirmLink'
 import { pickNote } from './pickNote/pickNote'
 import slipTall from './slip-tall.webp'
 import slip from './slip.webp'
 import styles from './Slip.module.css'
 
-const SENDING = 'One moment'
-const SENT = 'Sent. Look in your inbox, and in spam'
-
 // The back of a calendar page, stuck under the telephone when something needs you
 export default function Slip() {
-  const { user, checkAuth } = useAuth()
+  const { user } = useAuth()
   const { myShows, myPlan, player } = useTable()
   const { name } = useScene()
-  const [answer, setAnswer] = useState('') // What came of sending a new link
+  const { answer, sendLink } = useConfirmLink()
 
   const { shows, cantLoad, failed } = myShows
   const note = pickNote({
@@ -36,19 +31,6 @@ export default function Slip() {
     shows: shows ?? [],
   })
   if (!note) return null
-
-  const sendLink = async () => {
-    setAnswer(SENDING)
-    try {
-      const { data } = await api.post<{ alreadyConfirmed?: boolean }>('/auth/send-confirm-email')
-      // They confirmed in another tab, so this one is out of date
-      if (data.alreadyConfirmed) await Promise.all([checkAuth(), myShows.look()])
-      setAnswer(SENT)
-    } catch (error) {
-      console.error('Failed to send the link:', error)
-      setAnswer(serverMessage(error))
-    }
-  }
 
   const tall = name === 'tall'
   const said = note.does === 'send link' && answer

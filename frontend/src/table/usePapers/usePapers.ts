@@ -1,10 +1,13 @@
+import { useContext } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { nextState, pickedUp, TABLE } from '../pickedUp/pickedUp'
+import { HomeContext } from '../HomeContext/HomeContext'
+import { nextState, pickedUp } from '../pickedUp/pickedUp'
 
-// Picks papers up from the table and puts them back
+// Picks papers up and puts them back
 export function usePapers() {
   const { pathname, state } = useLocation()
   const navigate = useNavigate()
+  const home = useContext(HomeContext)
   const papers = pickedUp(pathname, state)
   const instead = { replace: true, state: { ...state, keepPlace: true } }
 
@@ -16,7 +19,7 @@ export function usePapers() {
   return {
     pickUp: (to: string) => ifStillHere(() => navigate(to, { state: nextState(pathname, state) })),
     // Going back leaves nothing behind in the history. Someone who came straight to this paper has nowhere to go back to.
-    putBack: () => ifStillHere(() => (papers ? navigate(-papers) : navigate(TABLE, instead))),
+    putBack: () => ifStillHere(() => (papers ? navigate(-papers) : navigate(home, instead))),
     turnBack: (to: string) => ifStillHere(() => (papers && papers > 1 ? navigate(-1) : navigate(to, instead))),
   }
 }

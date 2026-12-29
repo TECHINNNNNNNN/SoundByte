@@ -1,3 +1,26 @@
+/* Everything that's written by hand is inside one of these. The colours: names, pencil, and what you can press. */
+.written {
+  --name: #1f1a18;
+  --text: #424244;
+  --blue: #1d3a8a;
+  --red: #ab1f18;
+  --pen: Charm, Mali, 'Bradley Hand', cursive;
+  --pen-marks: url(#pen);
+  font-family: var(--pen);
+  word-spacing: 0.06em;
+  color: var(--text);
+}
+
+/* Whatever you press sinks in a little. */
+.written :is(a, button) {
+  transition: scale 0.2s ease-out;
+}
+
+.written :is(a, button):active {
+  scale: 0.97;
+  transition-duration: 0.09s;
+}
+
 /* A text that may only take a few lines. */
 .lines {
   position: relative;

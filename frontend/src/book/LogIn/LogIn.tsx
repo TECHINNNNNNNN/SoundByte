@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useEnter } from '../../hooks/useEnter/useEnter'
+import PaperLink from '../../table/PaperLink/PaperLink'
 import BookForm from '../BookForm/BookForm'
 import styles from './LogIn.module.css'
 
@@ -24,7 +25,7 @@ export default function LogIn() {
       firstProblem={state?.problem}
       send={logIn}
     >
-      <Link className={styles.forgot} to="/forgot-password" aria-label="Forgot password?" />
+      <PaperLink className={styles.forgot} to="/forgot-password" aria-label="Forgot password?" />
       <Link
         className={styles.signUp}
         to={`/register${search}`}

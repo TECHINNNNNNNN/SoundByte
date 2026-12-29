@@ -1,0 +1,15 @@
+/* The paper lies on the open page of the book, so it never covers her face. The middle of that page is at 1985 in the
+   photo. In a narrow window the paper (530px) still has to fit. */
+.desk {
+  composes: written from '../../table/Hand/Hand.module.css';
+  --beside: clamp(14px, (var(--left) + 1985 * var(--pixel)) * 2 - 100vw + 14px, 100vw - 558px);
+}
+
+/* In the tall photo she looks over the top of the book, so there it lies lower, and is never wider than the book. */
+@media (max-aspect-ratio: 6/5) {
+  .desk {
+    --beside: 14px;
+    --above: 2.5fr;
+    --widest: calc(1310 * var(--pixel));
+  }
+}

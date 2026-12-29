@@ -6,15 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SoundByte</title>
     <style>
-      /* The pages with a photo are dark from the first moment, not white until their code has loaded */
-      .dark-start:not(:has(#root > :not([data-rht-toaster]))) {
+      /* As dark as the edges of the photos from the first moment, not white until the code has loaded */
+      html {
         background: #1c120d;
       }
     </style>
-    <script>
-      if (/^\/($|login$|register$|dashboard|digest\/|playground|profile)/.test(location.pathname))
-        document.documentElement.classList.add('dark-start')
-    </script>
   </head>
   <body>
     <div id="root"></div>

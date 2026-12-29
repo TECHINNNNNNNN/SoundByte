@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useOutlet } from 'react-router-dom'
-import { isTable } from '../../pickedUp/pickedUp'
+import { isBare } from '../../pickedUp/pickedUp'
 import { turn, type Sheet } from '../turn/turn'
 
 const GONE = 300 // ms, a little longer than a sheet takes to fade away
@@ -12,7 +12,7 @@ export function useSheets() {
   const [sheets, setSheets] = useState<Sheet<ReactNode>[]>([])
 
   const top = sheets.find(({ isLeaving }) => !isLeaving)
-  const path = isTable(pathname) ? undefined : pathname
+  const path = isBare(pathname) ? undefined : pathname
   if (top?.path !== path) {
     setSheets(turn(sheets, path === undefined ? null : { path, content }))
   } else if (top && top.content !== content) {

@@ -1,12 +1,14 @@
 /* A window of its own for every paper in your hand. A long paper scrolls in it as a whole: writing in a box that
-   scrolls itself takes Safari five times as long to draw. usePickUp moves the whole window. */
+   scrolls itself takes Safari five times as long to draw. usePickUp moves the whole window.
+   The paper is in the middle, unless --beside and --above keep more room free at its left and above it. */
 .hold {
   position: fixed;
   z-index: 3;
   inset: 0;
   display: grid;
-  place-items: center;
-  padding: 14px;
+  grid-template-rows: var(--above, 1fr) auto 1fr;
+  justify-items: center;
+  padding: 14px 14px 14px var(--beside, 14px);
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -45,6 +47,7 @@
 /* `will-change` keeps the paper drawn while it moves, so nothing is written twice. */
 .lift {
   position: relative;
+  grid-row: 2;
   display: grid;
   will-change: transform;
 }
@@ -120,7 +123,7 @@
 }
 
 .tall .paper {
-  width: calc(100vw - 20px);
+  width: min(100vw - 20px, var(--widest, 100vw));
   padding: 34px 24px 20px;
   font-size: min(21px, 5.4vw);
 }

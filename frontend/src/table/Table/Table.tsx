@@ -8,7 +8,7 @@ import { useSheets } from '../InHand/useSheets/useSheets'
 import OrderBook from '../OrderBook/OrderBook'
 import paperPicture from '../Paper/paper.webp'
 import Pens from '../Pens/Pens'
-import { isTable } from '../pickedUp/pickedUp'
+import { isBare } from '../pickedUp/pickedUp'
 import { PHOTOS } from '../places/places'
 import { SceneContext } from '../SceneContext/SceneContext'
 import Slip from '../Slip/Slip'
@@ -16,6 +16,7 @@ import { TableContext } from '../TableContext/TableContext'
 import Teapot from '../Teapot/Teapot'
 import Telephone from '../Telephone/Telephone'
 import { useFit } from '../useFit/useFit'
+import measured from '../useFit/window.module.css'
 import { usePlan } from '../usePlan/usePlan'
 import { usePlayer } from '../usePlayer/usePlayer'
 import { useReady } from '../useReady/useReady'
@@ -48,9 +49,8 @@ export default function Table() {
   const { canWrite, canShow } = useReady(pageRef, cantLoad || (isNew ? hasPlan : shows !== null))
   preload(paperPicture, { as: 'image' })
 
-  const isUp = !isTable(pathname)
+  const isUp = !isBare(pathname)
   const sheets = useSheets()
-  const placeOf = (path: string) => whereItLies(tableRef.current!, path)
 
   // The keyboard goes back to what you pressed
   const pressed = useRef<HTMLElement>(null)
@@ -67,14 +67,14 @@ export default function Table() {
   const photo = name === 'tall' ? tablePhotoTall : tablePhoto
 
   return (
-    <TableContext value={{ myShows, myPlan, myTalk, player, placeOf }}>
+    <TableContext value={{ myShows, myPlan, myTalk, player }}>
       <SceneContext value={scene}>
         <main
           ref={pageRef}
           className={`${styles.page} ${canShow ? styles.open : ''}`}
           style={{ height, '--unit': `${scale}px` } as CSSProperties}
         >
-          <div ref={windowRef} className={styles.window} />
+          <div ref={windowRef} className={measured.window} />
           <Pens />
           <div
             ref={tableRef}
@@ -100,7 +100,7 @@ export default function Table() {
               </>
             )}
           </div>
-          {canWrite && <InHand sheets={sheets} />}
+          {canWrite && <InHand sheets={sheets} placeOf={(path) => whereItLies(tableRef.current!, path)} />}
         </main>
       </SceneContext>
     </TableContext>

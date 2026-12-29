@@ -1,0 +1,7 @@
+/* Only there to be measured: as big as the window, also while a phone's address bar slides away. */
+.window {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100svh;
+  visibility: hidden;
+}

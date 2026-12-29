@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { tokenManager, type Tokens } from "../services/tokenManager";
 import api from "../services/api";
-import SoundByteLoader from "./SoundByteLoader";
 import { useEnter } from "../hooks/useEnter/useEnter";
 import { loginProblem } from "../utils/loginProblem/loginProblem";
 import { savedWish } from "../utils/proWish/proWish";
@@ -61,13 +60,14 @@ const AuthCallback = () => {
         handleOAuthCallback();
     }, [searchParams, navigate, checkAuth, enter])
 
+    // Usually it's dark for a moment and then the table fades in. The words only come when that takes long.
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-white px-6">
-            <div className="text-center">
-                <SoundByteLoader size="large" message="Completing authentication..." />
-                <p className="mt-6 text-sm text-gray-500">This only takes a moment.</p>
-            </div>
-        </div>
+        <p
+            role="status"
+            className="grid min-h-svh place-items-center font-[Charm] text-2xl text-[#d9ccbf] animate-appear [animation-delay:2s] [animation-fill-mode:backwards]"
+        >
+            One moment
+        </p>
     );
 }
 

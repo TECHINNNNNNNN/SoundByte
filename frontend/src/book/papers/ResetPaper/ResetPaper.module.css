@@ -1,0 +1,6 @@
+/* On its own line, a bit smaller than the rest. */
+.show {
+  display: block;
+  padding: 5px 2px 4px;
+  font-size: 0.86em;
+}
