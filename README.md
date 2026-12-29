@@ -498,4 +498,4 @@ The handwriting in the account book and on the price board is real. Its letters 
 
 Built by Techin Chompooborisuth (Boom), a final-year Information and Communication Engineering student at Chulalongkorn University.
 
-[techinboom.com](https://techinboom.com) · [LinkedIn](https://www.linkedin.com/in/techin-chompooborisuth-396b19268)
+[techinboom.com](https://techinboom.com) · [LinkedIn](https://www.linkedin.com/in/techinchompoo)

@@ -47,7 +47,7 @@ export default function Credits() {
             <a href="https://techinboom.com">techinboom.com</a>
           </dd>
           <dd>
-            <a href="https://www.linkedin.com/in/techin-chompooborisuth-396b19268">LinkedIn</a>
+            <a href="https://www.linkedin.com/in/techinchompoo">LinkedIn</a>
           </dd>
           <dd>
             <a href="https://github.com/TECHINNNNNNNN/SoundByte">GitHub</a>
