@@ -7,7 +7,6 @@ import Radio from '../Radio/Radio'
 import Tag from '../Tag/Tag'
 import Awning from '../Awning/Awning'
 import Prices from '../Prices/Prices'
-import Credits from '../Credits/Credits'
 import Sun from '../Sun/Sun'
 import { useWeight } from '../useWeight/useWeight'
 import { useCurtain } from '../useCurtain/useCurtain'
@@ -32,7 +31,6 @@ export default function Landing() {
       </Wall>
       <Awning />
       <Prices showBoard={open} />
-      <Credits />
       <Sun />
     </main>
   )
