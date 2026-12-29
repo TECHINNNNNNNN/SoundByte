@@ -30,10 +30,19 @@
 }
 
 /* In a squarish window the wall goes on above the photo: the same tiles, upside down. */
-.moreWall {
+.sameWall {
   bottom: calc(100% - 1px);
   transform: scaleY(-1);
   mask: linear-gradient(#000 3%, transparent 9%);
+}
+
+/* A tall phone gets a picture of its own for that. Its lowest 16 units lie over the photo and fade into it. */
+.moreWall {
+  position: absolute;
+  bottom: calc(100% - 16 * var(--unit));
+  width: 100%;
+  max-width: none;
+  mask: linear-gradient(transparent, #000 10%, #000 calc(100% - 16 * var(--unit)), transparent);
 }
 
 /* In a very wide one the sides get dark, like on the front page. */

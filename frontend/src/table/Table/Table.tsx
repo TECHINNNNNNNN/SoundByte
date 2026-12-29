@@ -25,6 +25,7 @@ import { useTalk } from '../useTalk/useTalk'
 import { whereItLies } from '../whereItLies/whereItLies'
 import tablePhotoTall from './table-tall.webp'
 import tablePhoto from './table.webp'
+import wallTall from './wall-tall.webp'
 import styles from './Table.module.css'
 
 // A marble table in an old Thai-Chinese coffee shop, with your shows on its bills. The telephone plays the newest
@@ -83,13 +84,14 @@ export default function Table() {
             onClickCapture={remember}
           >
             <h1 className="sr-only">Your shows</h1>
-            {top > 0 && <img className={`${styles.photo} ${styles.moreWall}`} src={photo} alt="" />}
+            {top > 0 && name === 'wide' && <img className={`${styles.photo} ${styles.sameWall}`} src={photo} alt="" />}
             <img
               className={styles.photo}
               src={photo}
               alt="A marble table in an old coffee shop, with an old telephone, a teapot and an order book"
               fetchPriority="high"
             />
+            {top > 0 && name === 'tall' && <img className={styles.moreWall} src={wallTall} alt="" />}
             {canWrite && (
               <>
                 <Slip />
