@@ -78,8 +78,15 @@
   padding: 40px 34px 26px;
   font-size: 26.3px;
   line-height: 1.3;
-  background: #d9ccbf url('./paper.webp') 0 0 / 100% 100%;
+  background: #d9ccbf url('./paper.webp') 0 0 / 100% auto no-repeat round;
   will-change: transform;
+}
+
+/* Safari draws this pencil much paler, so there it's pressed harder. Only Safari knows this font. */
+@supports (font: -apple-system-body) {
+  .paper {
+    --pencil-harder: 0.02em;
+  }
 }
 
 .paper :focus-visible,

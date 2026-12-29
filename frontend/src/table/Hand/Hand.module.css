@@ -23,7 +23,7 @@
 /* Pencil has no colour, so nobody takes it for something you can press. */
 .pencil {
   filter: var(--pencil-marks);
-  -webkit-text-stroke: var(--pencil-width) currentColor;
+  -webkit-text-stroke: calc(var(--pencil-width) + var(--pencil-harder, 0em)) currentColor;
 }
 
 /* The red pen marks the one main thing to press on a paper. Never a name. */
