@@ -1,0 +1,65 @@
+.credits {
+  --end: clamp(2rem, 5vw, 3.25rem);
+  padding: 22svh 1.25rem calc(50svh - var(--end));
+  color: #e6d8bf;
+  font:
+    1rem/1.6 'Helvetica Neue',
+    Helvetica,
+    Arial,
+    sans-serif;
+  text-align: center;
+}
+
+/* What on the left, who on the right, meeting in the middle. */
+.list > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 1.5rem;
+}
+
+.list dt {
+  color: #a8927a;
+  text-align: right;
+}
+
+.list dd {
+  grid-column: 2;
+  max-width: 17rem;
+  text-align: left;
+}
+
+.credits .gap {
+  margin-top: 3.5rem;
+}
+
+.credits a {
+  text-decoration: underline;
+  text-decoration-color: #a8927a80;
+  text-underline-offset: 0.25em;
+}
+
+.credits a:hover {
+  text-decoration-color: currentcolor;
+}
+
+.credits a:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 4px;
+}
+
+.end {
+  margin-top: 45svh;
+  font-size: var(--end);
+}
+
+@media (max-width: 30rem) {
+  .credits {
+    font-size: 0.9375rem;
+  }
+
+  /* more room for the names, so they stay on one line */
+  .list > div {
+    grid-template-columns: 1fr 1.65fr;
+    column-gap: 0.75rem;
+  }
+}

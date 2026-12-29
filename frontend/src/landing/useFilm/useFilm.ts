@@ -8,11 +8,11 @@ import styles from './useFilm.module.css'
 const FITS = '(min-aspect-ratio: 4/3) and (prefers-reduced-motion: no-preference)'
 const LONGEST = 3000 // ms
 
-// Is most of the window covered by the photo? Not if you have scrolled away from it.
+// Is more than half of the window covered by the photo? Not if you have scrolled away from it.
 function inView({ left, right, top, bottom }: DOMRect) {
   const wide = Math.min(right, window.innerWidth) - Math.max(left, 0)
   const high = Math.min(bottom, window.innerHeight) - Math.max(top, 0)
-  return wide > 0 && high > 0 && wide * high > 0.85 * window.innerWidth * window.innerHeight
+  return wide > 0 && high > 0 && wide * high > 0.55 * window.innerWidth * window.innerHeight
 }
 
 // The way to a page of the account book: the camera turns from the photo with the link in it to the old cat at her desk.

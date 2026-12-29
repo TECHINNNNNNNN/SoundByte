@@ -453,6 +453,9 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Bell/Bell.tsx` | A bus bell that rings first and then opens its page |
 | `frontend/src/landing/Bell/Bell.module.css` | How the bell glows and sinks in |
 | `frontend/src/landing/Bell/ding.mp3` | The ding, already quiet because iPhones ignore volume set by a page |
+| `frontend/src/landing/Credits/Credits.tsx` | The credits at the very end, rolling like the end of a film as you scroll |
+| `frontend/src/landing/Credits/Credits.module.css` | Where they are, and the last word that stops in the middle of the window |
+| `frontend/src/landing/Credits/Credits.test.js` | Tests that the handwriting is credited the way its license asks |
 | `frontend/src/landing/Sun/Sun.tsx` | Sun through leaves that follows the mouse |
 | `frontend/src/landing/Sun/Sun.module.css` | How bright the sun is; phones and people who turn motion off don't get it |
 | `frontend/src/landing/Sun/leaves.webp` | Where the sun comes through the leaves |
@@ -489,7 +492,7 @@ Started December 2026. New files are added here.
 
 ## Credits
 
-The handwriting in the account book is real. Its letters come from the [CSAFE Handwriting Database](https://doi.org/10.25380/iastate.10062203.v2) by Amy Crawford, Anyesha Ray, Alicia Carriquiry, James Kruse and Marc Peterson, Iowa State University, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I cut them out, put them together into new words and coloured them blue.
+The handwriting in the account book and on the price board is real. Its letters come from the [CSAFE Handwriting Database](https://doi.org/10.25380/iastate.10062203.v2) by Amy Crawford, Anyesha Ray, Alicia Carriquiry, James Kruse and Marc Peterson, Iowa State University, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I cut them out, put them together into new words and colored them like ink and chalk.
 
 ## About
 
