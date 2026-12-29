@@ -433,10 +433,11 @@ Started December 2026. New files are added here.
 | `frontend/src/landing/Menu/signup.webp` | "Sign up", only the paint |
 | `frontend/src/landing/Menu/login.webp` | "Log in", only the paint |
 | `frontend/src/landing/Menu/dashboard.webp` | "Dashboard", only the paint |
-| `frontend/src/landing/useFilm/useFilm.ts` | Plays a short film when you press Sign up or a bell on the price board: the camera turns to the old cat at her desk. Only on wide windows, and not for people who turn motion off |
+| `frontend/src/landing/useFilm/useFilm.ts` | Plays a short film when you press Sign up, Log in or a bell on the price board: the camera turns to the old cat at her desk. Only on wide windows, and not for people who turn motion off |
 | `frontend/src/landing/useFilm/useFilm.module.css` | How the film fades in over the page and out again |
 | `frontend/src/landing/useFilm/useFilm.test.js` | Tests that the films have the right shape and colours and stay under 2 MB |
 | `frontend/src/landing/useFilm/from-wall.mp4` | The film for Sign up, 1.3 seconds. It starts on the photo of the wall and ends on the photo of the sign-up page |
+| `frontend/src/landing/useFilm/from-wall-to-log-in.mp4` | The same film for Log in, with the login page in her book |
 | `frontend/src/landing/useFilm/from-board.mp4` | The film for the bells, just as long. It starts on the price board and ends on the same photo |
 | `frontend/src/landing/useFilm/place/place.ts` | Where the film lies in the window at each moment |
 | `frontend/src/landing/useFilm/place/place.test.js` | Tests that it starts and ends exactly on the photos, and fills the window in between |

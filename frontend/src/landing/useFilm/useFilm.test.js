@@ -8,6 +8,7 @@ const css = read('./useFilm.module.css').toString()
 // every film, and the width and height of the photo it starts on
 const FILMS = [
   ['from-wall.mp4', 3840, 2560],
+  ['from-wall-to-log-in.mp4', 3840, 2560],
   ['from-board.mp4', 2688, 1520],
 ]
 

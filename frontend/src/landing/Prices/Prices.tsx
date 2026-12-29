@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import signUpPhoto from '../../book/SignUp/book.webp'
 import { useAuth } from '../../context/AuthContext'
 import { WANTS_PRO } from '../../utils/proWish/proWish'
 import Bell from '../Bell/Bell'
@@ -17,7 +18,7 @@ export default function Prices({ showBoard }: { showBoard: boolean }) {
   const { user, isLoading } = useAuth()
   const pricesRef = useRef<HTMLElement>(null)
   const [seen, setSeen] = useState(false)
-  const playFilm = useFilm(film, seen && !isLoading && !user)
+  const playFilm = useFilm(film, signUpPhoto, seen && !isLoading && !user)
 
   // the film is big, so it waits until they scroll down here
   useEffect(() => {

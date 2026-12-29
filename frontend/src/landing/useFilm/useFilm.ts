@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import book from '../../book/Book/Book.module.css'
-import signUpPhoto from '../../book/SignUp/book.webp'
 import { place, FILLED } from './place/place'
 import styles from './useFilm.module.css'
 
@@ -16,10 +15,10 @@ function inView({ left, right, top, bottom }: DOMRect) {
   return wide > 0 && high > 0 && wide * high > 0.85 * window.innerWidth * window.innerHeight
 }
 
-// The way to the sign-up page: the camera turns from the photo with the link in it to the old cat at her desk.
+// The way to a page of the account book: the camera turns from the photo with the link in it to the old cat at her desk.
 // The film loads when `load` is true. What you get back plays it and opens the page. If it says false, it can't be
 // played now, and the link has to open the page itself.
-export function useFilm(file: string, load: boolean) {
+export function useFilm(file: string, lastPhoto: string, load: boolean) {
   const navigate = useNavigate()
   const filmRef = useRef<HTMLVideoElement>(null)
 
@@ -36,8 +35,8 @@ export function useFilm(file: string, load: boolean) {
     filmRef.current = film
 
     // the film ends on this photo, so it has to be there in time
-    new Image().src = signUpPhoto
-  }, [file, load])
+    new Image().src = lastPhoto
+  }, [file, lastPhoto, load])
 
   return (link: HTMLAnchorElement) => {
     const film = filmRef.current
