@@ -6,7 +6,7 @@ Give it a topic and it makes a short two-host podcast about the latest news on t
 
 ![The landing page: a bored cat in old headphones next to a radio you can switch on](docs/screenshots/landing.jpg)
 
-I built it alone, frontend to deployment, in the second half of 2025. My own daily digest has produced 291 episodes so far (December 2026).
+I built it alone, frontend to deployment, in the second half of 2025. My own daily digest has produced 304 episodes so far (December 2026).
 
 ## Why I built it
 
@@ -24,22 +24,18 @@ Then I fell for Google's NotebookLM and the way it turns dense material into two
 
 **Ask me anything.** A chat where you ask about the news. The assistant decides for itself when it needs to search the web, then offers to turn its answer into a two-host audio clip you can play right there.
 
+![The table: a red telephone, three handwritten bills, a teapot that says "Ask me anything" and an order book](docs/screenshots/table.jpg)
+
 | | |
 |---|---|
-| ![Dashboard with a digest card and its latest episode](docs/screenshots/dashboard.jpg) | ![Episode list for one digest](docs/screenshots/episodes.jpg) |
-| Your digests, each with its latest episode | Every episode is kept and playable |
+| ![One show's paper, with its newest episode](docs/screenshots/show.jpg) | ![The paper for ordering a new show](docs/screenshots/order.jpg) |
+| Pick up a bill to listen or change the show | Order a new show by ticking boxes |
 
-Setting up a digest takes nine fields:
+Asking about space news, then saying yes to an audio clip:
 
-<p align="center">
-  <img src="docs/screenshots/create-digest.jpg" alt="Form for creating a digest" width="680">
-</p>
+![A chat on paper, with a news answer and an audio clip](docs/screenshots/chat.jpg)
 
-The Playground, after asking for the week's space news and saying yes to an audio recap:
-
-<p align="center">
-  <img src="docs/screenshots/playground.jpg" alt="Playground chat with a news answer and an audio clip" width="760">
-</p>
+The shows in these pictures are examples.
 
 ## How an episode gets made
 
