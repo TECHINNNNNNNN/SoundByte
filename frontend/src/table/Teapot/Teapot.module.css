@@ -1,0 +1,79 @@
+/* The outline of the teapot, with the badge on it. */
+.teapot {
+  position: absolute;
+  left: calc(782 * var(--unit));
+  top: calc(71 * var(--unit));
+  width: calc(409 * var(--unit));
+  height: calc(273 * var(--unit));
+  clip-path: polygon(0.1% 49.2%, 7% 31.1%, 26.3% 17.1%, 25.7% 13%, 35.5% 12.4%, 52% 4.6%, 60.2% 0%, 68.4% 0.4%, 81.5% 14.4%, 94.7% 9.6%, 99.9% 24.1%, 93% 49.2%, 88.8% 53.3%, 88.1% 68.6%, 71.7% 90.9%, 48.7% 99.8%, 25.7% 95.1%, 6% 78.4%);
+}
+
+.tall {
+  left: calc(342 * var(--unit));
+  top: calc(81 * var(--unit));
+  width: calc(414 * var(--unit));
+  height: calc(353 * var(--unit));
+  clip-path: polygon(0% 57%, 3.7% 30.4%, 14.7% 18.9%, 14.7% 11.3%, 23.9% 12.8%, 38.6% 7.5%, 53.2% 0%, 64.3% 1.4%, 77.1% 12.8%, 93.6% 7.5%, 100% 18.9%, 100% 68.4%, 82.6% 93.2%, 53.2% 100%, 23.9% 91.3%, 5.5% 76%);
+}
+
+/* A ring around the badge for the keyboard, because the outline would cut a bigger one off. */
+.teapot:focus-visible {
+  outline: 0;
+}
+
+.teapot:focus-visible::after {
+  content: '';
+  position: absolute;
+  left: calc(192 * var(--unit));
+  top: calc(85 * var(--unit));
+  width: calc(132 * var(--unit));
+  height: calc(126 * var(--unit));
+  border: 3px solid #f4eee2;
+  border-radius: 50%;
+}
+
+.tall:focus-visible::after {
+  left: calc(174 * var(--unit));
+  top: calc(111 * var(--unit));
+  width: calc(150 * var(--unit));
+  height: calc(146 * var(--unit));
+}
+
+.steam {
+  transform-origin: 82% 98%;
+  pointer-events: none;
+  animation: steam 9s linear infinite;
+}
+
+.next {
+  animation-delay: -4.5s;
+}
+
+/* On the tall photo the spout points the other way. */
+.mirrored {
+  scale: -1 1;
+}
+
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: scale(0.8, 0.72) skewX(5deg);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12, 1.1) skewX(-5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steam {
+    animation: none;
+  }
+
+  .next {
+    display: none;
+  }
+}

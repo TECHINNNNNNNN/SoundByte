@@ -1,0 +1,25 @@
+.tool {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 8px 2px;
+  font-size: 0.88em;
+  line-height: 1.14;
+  text-align: center;
+}
+
+.tool > svg {
+  width: 31px;
+  height: 31px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* It can't be pressed for a moment, like while an episode is already being made. */
+.tool:disabled {
+  opacity: 0.4;
+}

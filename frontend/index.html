@@ -7,12 +7,13 @@
     <title>SoundByte</title>
     <style>
       /* The pages with a photo are dark from the first moment, not white until their code has loaded */
-      .dark-start:not(:has(#root > *)) {
+      .dark-start:not(:has(#root > :not([data-rht-toaster]))) {
         background: #1c120d;
       }
     </style>
     <script>
-      if (['/', '/login', '/register'].includes(location.pathname)) document.documentElement.classList.add('dark-start')
+      if (/^\/($|login$|register$|dashboard|digest\/|playground|profile)/.test(location.pathname))
+        document.documentElement.classList.add('dark-start')
     </script>
   </head>
   <body>

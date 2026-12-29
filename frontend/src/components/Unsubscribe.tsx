@@ -21,7 +21,7 @@ const Unsubscribe = () => {
         } catch (err) {
             const linkFailed = (err as AxiosError).response?.status === 400;
             setError(linkFailed
-                ? "This link doesn't work. Try the one in your latest email, or sign in and pause the digest there."
+                ? "This link doesn't work. Try the one in your latest email, or log in and pause the show there."
                 : "Something went wrong. Please try again.");
         }
 
@@ -30,16 +30,16 @@ const Unsubscribe = () => {
 
     if (stopped) {
         return (
-            <AuthCard title="Stopped" subtitle="You won't get any more episodes of this digest">
+            <AuthCard title="Stopped" subtitle="You won't get any more episodes of this show">
                 <p className="text-gray-700" role="status">
-                    Changed your mind? Sign in and switch it back on from your dashboard.
+                    Changed your mind? Log in and start it again.
                 </p>
             </AuthCard>
         );
     }
 
     return (
-        <AuthCard title="Stop these emails?" subtitle="No more episodes or emails from this digest">
+        <AuthCard title="Stop these emails?" subtitle="No more episodes or emails from this show">
             {error && (
                 <div role="alert" className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl">
                     {error}

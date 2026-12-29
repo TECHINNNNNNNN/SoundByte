@@ -1,0 +1,27 @@
+/* The outline of the telephone, so you can press all of it and nothing next to it. */
+.phone {
+  position: absolute;
+  left: calc(122 * var(--unit));
+  top: calc(74 * var(--unit));
+  width: calc(327 * var(--unit));
+  height: calc(299 * var(--unit));
+  clip-path: polygon(15.3% 20.2%, 14.5% 10.3%, 20.6% 4.5%, 40% 0.4%, 65.4% 0%, 91.3% 3.2%, 98.3% 9.1%, 100% 24.3%, 93.4% 35.7%, 98.3% 84.8%, 96.3% 88.6%, 35.9% 94.5%, 30.1% 92.7%, 23.1% 99.8%, 12.8% 100%, 3.8% 94.7%, 0.1% 83.3%, 3.8% 59.4%, 4.2% 28.6%, 9.1% 20.7%);
+}
+
+.tall {
+  left: 0;
+  top: calc(59 * var(--unit));
+  width: calc(357 * var(--unit));
+  height: calc(391 * var(--unit));
+  clip-path: polygon(0% 22.7%, 10.6% 5.5%, 46.8% 0%, 85.2% 3.5%, 100% 15.8%, 97.9% 34.8%, 91.5% 36.5%, 94.7% 88%, 27.7% 89.1%, 23.4% 100%, 4.3% 96.6%);
+}
+
+/* The dial shows where the keyboard is, because the outline would cut a ring off. */
+.phone:focus-visible {
+  outline: 0;
+}
+
+.phone:focus-visible + div {
+  outline: 3px solid #f4eee2;
+  border-radius: 50%;
+}

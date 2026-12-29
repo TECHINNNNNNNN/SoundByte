@@ -1,0 +1,93 @@
+/* A text that may only take a few lines. */
+.lines {
+  position: relative;
+  display: block;
+}
+
+.word {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.letter {
+  display: inline-block;
+}
+
+/* Three things to write with. Each paper says with --pen-marks and --pencil-marks how it bends and wears the strokes. */
+.pen {
+  filter: var(--pen-marks);
+}
+
+/* Pencil has no colour, so nobody takes it for something you can press. */
+.pencil {
+  filter: var(--pencil-marks);
+  -webkit-text-stroke: var(--pencil-width) currentColor;
+}
+
+/* The red pen marks the one main thing to press on a paper. Never a name. */
+.red {
+  color: var(--red);
+}
+
+/* The blue pen is for everything else you can press. */
+.blue {
+  color: var(--blue);
+}
+
+.red:hover {
+  color: #7c0f0c;
+}
+
+.blue:hover {
+  color: #0d1f57;
+}
+
+/* A line under it and a circle around it, both drawn by hand. */
+.underlined,
+.circled {
+  position: relative;
+  display: inline-block;
+}
+
+.underlined {
+  padding-bottom: 0.16em;
+}
+
+.underlined::after,
+.circled::after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+  pointer-events: none;
+}
+
+.underlined::after {
+  inset: auto 0 0;
+  height: 0.3em;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.6C22 1.6 46 4.8 66 2.8 80 1.7 92 2.6 99 3.4' fill='none' stroke='%23000' stroke-width='1.6' vector-effect='non-scaling-stroke' stroke-linecap='round'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+}
+
+.circled {
+  margin: 0.9em 0 0 -0.5em;
+  padding: 0.5em 1.1em 0.55em;
+  font-size: 1.1em;
+  -webkit-text-stroke: var(--firm) currentColor;
+}
+
+.circled::after {
+  inset: 0;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cpath d='M58 7C120-1 192 6 196 28 199 52 130 58 84 56 32 55 3 45 4 28 6 11 60 3 132 6' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke' stroke-linecap='round'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+}
+
+/* The same lines for paper that lies on the table. That is written twice as big and then laid down smaller. */
+.onTable .underlined::after {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.6C22 1.6 46 4.8 66 2.8 80 1.7 92 2.6 99 3.4' fill='none' stroke='%23000' stroke-width='3.4' vector-effect='non-scaling-stroke' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.onTable .circled::after {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cpath d='M58 7C120-1 192 6 196 28 199 52 130 58 84 56 32 55 3 45 4 28 6 11 60 3 132 6' fill='none' stroke='%23000' stroke-width='4' vector-effect='non-scaling-stroke' stroke-linecap='round'/%3E%3C/svg%3E");
+}

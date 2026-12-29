@@ -1,11 +1,11 @@
 import api from './api'
-import type { Language, Mood, Hosts } from '../utils/showStyles/showStyles'
+import type { Frequency, Language, Mood, Hosts } from '../utils/showStyles/showStyles'
 
 export interface Digest {
   id: string
   title: string
   searchQuery: string
-  frequency: string
+  frequency: Frequency
   audioLength: number
   language: Language
   mood: Mood
@@ -25,7 +25,6 @@ export interface Digest {
 export interface EpisodeProgress {
   step: number // 1 to 3, or 0 when it's due but hasn't started
   secondsLeft: number | null // Null when there's nothing to base it on yet
-  percent: number
 }
 
 export interface DigestDelivery {
@@ -38,14 +37,13 @@ export interface DigestDelivery {
   createdAt: string
 }
 
-export interface CreateDigestDto {
-  title: string
-  searchQuery: string
-  frequency: string
-  audioLength: number
-  language: Language
-  mood: Mood
-  hosts: Hosts
+// What someone picks for a show, and can change later
+export type ShowChoices = Pick<
+  Digest,
+  'title' | 'searchQuery' | 'frequency' | 'audioLength' | 'language' | 'mood' | 'hosts'
+>
+
+export interface CreateDigestDto extends ShowChoices {
   timezone: string
   rightAway: boolean // Make the first episode now, instead of at the chosen time
   preferredHour: number

@@ -1,7 +1,7 @@
 // The choices for a show, with what to expect. The server has the same list in its showStyles.js.
 export const LANGUAGES = {
-  english: { name: 'English', hint: '' },
-  thai: { name: 'Thai', hint: '' }
+  english: { name: 'English' },
+  thai: { name: 'Thai' }
 }
 
 export const MOODS = {
@@ -15,11 +15,18 @@ export const HOSTS = {
   street: { name: 'Street', hint: 'Rough and laid-back, like friends at a food stall. Thai only.' }
 }
 
+export const FREQUENCIES = {
+  daily: { name: 'day' },
+  weekly: { name: 'week' },
+  monthly: { name: 'month' }
+}
+
 export type Language = keyof typeof LANGUAGES
 export type Mood = keyof typeof MOODS
 export type Hosts = keyof typeof HOSTS
+export type Frequency = keyof typeof FREQUENCIES
 
-// "Spicy, Thai" for a card. Empty for a second or two after an update, when the page is
+// "Spicy, Thai" for a bill. Empty for a second or two after an update, when the page is
 // already new but the server isn't yet.
 export function styleName({ mood, language }: { mood: Mood; language: Language }) {
   return [MOODS[mood]?.name, LANGUAGES[language]?.name].filter(Boolean).join(', ')

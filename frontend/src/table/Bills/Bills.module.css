@@ -1,0 +1,29 @@
+/* Only on a phone */
+.row {
+  position: absolute;
+  left: 0;
+  top: calc(516 * var(--unit));
+  display: flex;
+  width: 100%;
+  height: calc(396 * var(--unit));
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.place {
+  position: relative;
+  flex: none;
+  width: calc(532 * var(--unit));
+  scroll-snap-align: start;
+}
+
+/* Leaves room, so the last bill can lie in the middle too. */
+.place:last-child {
+  width: 100%;
+}

@@ -1,5 +1,4 @@
 import { Link, useLocation } from 'react-router-dom'
-import toast from 'react-hot-toast'
 import { useAuth } from '../../context/AuthContext'
 import { useEnter } from '../../hooks/useEnter/useEnter'
 import BookForm from '../BookForm/BookForm'
@@ -14,7 +13,6 @@ export default function LogIn() {
     const result = await login(String(typed.get('email')), String(typed.get('password')))
     if (!result.success) return result.error || "We couldn't log you in. Please try again."
 
-    toast.success('Welcome back! 🎉')
     // the whole address, because the links in our emails carry a token after the #
     await enter(search, state?.from)
   }

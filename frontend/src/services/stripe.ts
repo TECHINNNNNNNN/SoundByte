@@ -2,6 +2,7 @@ import api from './api';
 
 interface SubscriptionStatus {
   hasSubscription: boolean;
+  hasPro: boolean; // Also true for admins, who don't pay
   paymentFailed: boolean;
   remainingTokens: number;
   tokenLimit: number;

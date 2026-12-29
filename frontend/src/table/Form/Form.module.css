@@ -1,0 +1,100 @@
+.field {
+  display: block;
+  padding: 7px 0 3px;
+  font-size: 0.9em;
+}
+
+.label {
+  display: block;
+  line-height: 1.35;
+  color: var(--name);
+  -webkit-text-stroke: var(--firm) currentColor;
+}
+
+/* Never under 16px, or an iPhone zooms in when you tap it. */
+.box {
+  width: 100%;
+  padding: 2px 0;
+  font-size: max(16px, 1em);
+  color: #12286a;
+  background: none;
+  border-bottom: 1.5px solid rgb(29 58 138 / 0.3);
+  border-radius: 0;
+}
+
+.box::placeholder {
+  color: rgb(29 58 138 / 0.42);
+}
+
+/* The line gets darker instead of the ring that boxes get on other pages. */
+input.box:focus {
+  border-color: #1d3a8a;
+  outline: 0;
+  box-shadow: none;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  align-items: baseline;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+}
+
+.tick {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1.6px solid var(--blue);
+  border-radius: 3px 5px 2px 6px / 5px 2px 5px 3px;
+  rotate: -2deg;
+  cursor: pointer;
+}
+
+.tick:checked::before {
+  content: '';
+  width: 5px;
+  height: 11px;
+  border: solid #16337a;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(40deg) translate(-1px, -2px);
+}
+
+input.tick:focus {
+  border-color: var(--blue);
+  box-shadow: none;
+}
+
+/* Small writing needs a firmer pencil. */
+.hint {
+  --pencil-width: 0.032em;
+  grid-column: 1 / -1;
+  max-width: 14.6em;
+  min-height: 1.4em;
+  font-size: 0.86em;
+  line-height: 1.35;
+}
+
+.send {
+  margin: 14px 0 0 -12px;
+}
+
+/* Only when it takes a while, or it would flicker. */
+.send:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transition: opacity 0.2s 0.3s;
+}

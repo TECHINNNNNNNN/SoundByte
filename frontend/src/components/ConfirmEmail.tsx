@@ -37,7 +37,7 @@ const ConfirmEmail = () => {
         return (
             <AuthCard title="Email confirmed" subtitle="Your episodes will come to this address" signedIn>
                 <p className="text-gray-700" role="status">
-                    If you've set up a digest to start right away, we're making your first episode now.
+                    If you've ordered a show that starts right away, we're making your first episode now.
                 </p>
             </AuthCard>
         );

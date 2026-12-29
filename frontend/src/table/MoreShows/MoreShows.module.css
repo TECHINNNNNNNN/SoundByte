@@ -1,0 +1,13 @@
+.name {
+  font-size: 1.3em;
+  line-height: 1.25;
+  color: var(--name);
+  -webkit-text-stroke-width: var(--firm);
+}
+
+.show {
+  display: block;
+  padding: 0.16em 0 0.4em;
+  margin-bottom: -0.24em;
+  line-height: 1.3;
+}

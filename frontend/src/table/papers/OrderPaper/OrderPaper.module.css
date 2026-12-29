@@ -1,0 +1,12 @@
+.time {
+  font-size: max(16px, 1em);
+  color: #12286a;
+  background: none;
+  border-bottom: 1.5px solid rgb(29 58 138 / 0.3);
+  border-radius: 0;
+}
+
+input.time:focus {
+  border-color: #1d3a8a;
+  box-shadow: none;
+}

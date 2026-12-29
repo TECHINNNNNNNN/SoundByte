@@ -16,11 +16,13 @@ Then I fell for Google's NotebookLM and the way it turns dense material into two
 
 ## What it does
 
-**Digests.** Pick a topic, how often you want it (daily, weekly or monthly), how long (2, 5 or 10 minutes) and what time. The first episode comes right away, or the next time the clock hits the time you chose. After that they repeat from there: every day, every 7 days, or on the same date each month. SoundByte generates each episode on schedule, emails you a link with the first line of the script, and keeps every episode in a list you can play back.
+**The table.** Once you're logged in, everything is on a marble table in the same old coffee shop. Every show is a handwritten bill. You pick one up to listen, change it or read its episodes. The telephone shakes when there's an episode you haven't heard, the teapot takes your questions, and the order book is where you order a new show. Every paper has its own address, so Back puts it down again.
 
-**Style.** Each digest also has a language, a mood and a pair of hosts. It can be in English or Thai. The mood is News (a host asks, a guest explains, several stories), Friends (two old friends and one true story) or Spicy (she tells one true story and holds nothing back, with some rude words). The hosts are Classic, who are clear and friendly, or Street, a rougher pair who only speak Thai.
+**Shows.** The code calls them digests. Pick a topic, how often you want it (daily, weekly or monthly), how long (2, 5 or 10 minutes) and what time. The first episode comes right away, or the next time the clock hits the time you chose. After that they repeat from there: every day, every 7 days, or on the same date each month. SoundByte generates each episode on schedule, emails you a link with the first line of the script, and keeps every episode in a list you can play back.
 
-**Playground.** A chat where you ask about the news. The assistant decides for itself when it needs to search the web, then offers to turn its answer into a two-host audio clip you can play right in the chat.
+**Style.** Each show also has a language, a mood and a pair of hosts. It can be in English or Thai. The mood is News (a host asks, a guest explains, several stories), Friends (two old friends and one true story) or Spicy (she tells one true story and holds nothing back, with some rude words). The hosts are Classic, who are clear and friendly, or Street, a rougher pair who only speak Thai.
+
+**Ask me anything.** A chat where you ask about the news. The assistant decides for itself when it needs to search the web, then offers to turn its answer into a two-host audio clip you can play right there.
 
 | | |
 |---|---|
@@ -56,9 +58,9 @@ flowchart LR
 4. **Storage.** The MP3 goes to S3. The transcript, the sources and the audio link go into PostgreSQL as one delivery.
 5. **Email.** Resend sends you the link and a short preview. If that fails, it's tried again after 10 seconds and once more after a minute. Every try carries the same key, so Resend never sends the same episode twice.
 
-The server asks the database once when the next episode is due and sets a timer for it. The database bills by the hour it's awake and falls asleep when nobody uses it, so checking every minute would keep it awake all month. Adding or changing a digest sets the timer again, and the server also looks every six hours in case it missed something. When the timer goes off, every digest that's due runs, longest waiting first and five at a time. Google allows ten recordings a minute and an episode takes about 40 seconds, so five stays under that. The Street hosts need more recordings for one episode, so when Google says to wait a few seconds, the server does. Nobody gets two episodes made at the same moment, which keeps token counts right and stops one person with many digests from holding up the rest. Before it starts an episode it moves that digest's time an hour ahead in the database. Only one server can do that, so the same episode is never made twice, even when an old and a new server overlap during a deploy. If any step before the email fails, the run stops there, so a failed search or a missing script doesn't get turned into a bad episode, and no tokens are used. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. Episodes a digest missed while it was paused are skipped too, and it carries on at its next normal time. When a second try fails too, or an episode was made but couldn't be emailed, the owner gets an email with the reasons, at most once a day. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the dashboard shows when episodes start again.
+The server asks the database once when the next episode is due and sets a timer for it. The database bills by the hour it's awake and falls asleep when nobody uses it, so checking every minute would keep it awake all month. Adding or changing a digest sets the timer again, and the server also looks every six hours in case it missed something. When the timer goes off, every digest that's due runs, longest waiting first and five at a time. Google allows ten recordings a minute and an episode takes about 40 seconds, so five stays under that. The Street hosts need more recordings for one episode, so when Google says to wait a few seconds, the server does. Nobody gets two episodes made at the same moment, which keeps token counts right and stops one person with many digests from holding up the rest. Before it starts an episode it moves that digest's time an hour ahead in the database. Only one server can do that, so the same episode is never made twice, even when an old and a new server overlap during a deploy. If any step before the email fails, the run stops there, so a failed search or a missing script doesn't get turned into a bad episode, and no tokens are used. A failed episode is tried again an hour later, and once more an hour after that. Then it's skipped until the next scheduled one, so a broken digest can't keep running up costs. Episodes a digest missed while it was paused are skipped too, and it carries on at its next normal time. When a second try fails too, or an episode was made but couldn't be emailed, the owner gets an email with the reasons, at most once a day. If someone has run out of tokens, the episode is skipped the same way, before any model is called, and the table shows when episodes start again.
 
-While an episode is being made, the dashboard shows which of the three steps it's on and about how long is left. The models don't report progress, so the time is an estimate: every episode saves how long its research, script and voices took, and the average of the last ten with the same length, mood and hosts sets the clock. Until there is one, only the step is shown. A step that runs late holds the clock at its end, and the bar stops at 95% until the episode is really there. The page asks the server every five seconds, and only while something is being made. It knows when each digest is due, so an open page also asks at that moment, and the bar shows up without a reload. Generate Now is off meanwhile, and the server refuses a second episode of the same digest too. The list of episodes in progress lives in the server's memory, so running more than one server would mean moving it to the database.
+While an episode is being made, its paper on the table says which of the three steps it's on and about how long is left. The models don't report progress, so the time is an estimate: every episode saves how long its research, script and voices took, and the average of the last ten with the same length, mood and hosts sets the clock. Until there is one, only the step is shown. A step that runs late holds the clock at its end. The page asks the server every five seconds, and only while something is being made. It knows when each digest is due, so an open page also asks at that moment, and the news shows up without a reload. "Make one now" is off meanwhile, and the server refuses a second episode of the same digest too. The list of episodes in progress lives in the server's memory, so running more than one server would mean moving it to the database.
 
 Every episode email has an unsubscribe link that stops that one digest without logging in. The link is signed with its own key, so it can't be used for anything else, and it never expires, so it still works in old emails. The emails also carry the headers for one-click unsubscribe (RFC 8058), so Gmail and others can show their own Unsubscribe button.
 
@@ -76,7 +78,7 @@ The Street hosts aren't in Google's list. I described each voice in words and Go
 
 ### A token budget per user
 
-Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest is only accepted if a full month of it fits the plan (a daily 2-minute digest needs 150,000 tokens). Tokens are then set aside for every episode it still has to make before the budget refills, so chatting can't use them up. That amount isn't stored. It's counted from the digest's own schedule each time it's needed, so it stays right when someone pauses, edits or deletes a digest halfway through the month. Extra episodes made with Generate Now come out of what's left. Usage is stored per billing period: 30 days on the free plan, and the month Stripe bills for on Pro. An account with the `admin` role gets what Pro gets without paying. Nothing on the site or in the API can set that role. It's only changed by hand in the database, and the bigger budget starts with the next refill.
+Every call to a model costs me money, so every account has a monthly budget: 50,000 tokens on the free plan, enough for one weekly digest and some chat, and 500,000 on Pro. A chat message is checked against the budget before the model is called. A digest is only accepted if a full month of it fits the plan (a daily 2-minute digest needs 150,000 tokens). Tokens are then set aside for every episode it still has to make before the budget refills, so chatting can't use them up. That amount isn't stored. It's counted from the digest's own schedule each time it's needed, so it stays right when someone pauses, edits or deletes a digest halfway through the month. Extra episodes made with "Make one now" come out of what's left. Usage is stored per billing period: 30 days on the free plan, and the month Stripe bills for on Pro. An account with the `admin` role gets what Pro gets without paying. Nothing on the site or in the API can set that role. It's only changed by hand in the database, and the bigger budget starts with the next refill.
 
 ### Stripe webhooks, processed once
 
@@ -86,7 +88,7 @@ Events can also arrive late or in the wrong order. So an event about a plan only
 
 ### One plan per person
 
-When a renewal fails, Stripe keeps the plan open and retries the card. Paying again at that point would leave someone with two plans, so we email them once and the profile page asks them to update their card instead. Until the payment goes through they have the free plan's 50,000 tokens. Their digests stay on, so everything carries on once they've paid. Before a checkout opens, the server also closes any payment page they left open and asks Stripe whether they already have a plan. It asks Stripe because our own database can be a few seconds behind.
+When a renewal fails, Stripe keeps the plan open and retries the card. Paying again at that point would leave someone with two plans, so we email them once, and a note on the table asks them to update their card instead. Until the payment goes through they have the free plan's 50,000 tokens. Their digests stay on, so everything carries on once they've paid. Before a checkout opens, the server also closes any payment page they left open and asks Stripe whether they already have a plan. It asks Stripe because our own database can be a few seconds behind.
 
 I can also give someone Pro by hand in Stripe. A plan made that way doesn't say which account it's for, so the server finds the person by their Stripe customer number. If they pay for a plan too, ending the gift doesn't take Pro away.
 
@@ -96,11 +98,11 @@ You can sign in with email and password, Google or GitHub. Access tokens last 15
 
 Anyone can type someone else's address when they sign up, so a new account gets no episodes until its email is confirmed. We send a link that works for 24 hours. It only works while you're signed in to that same account, so a stranger who gets one by mistake can't confirm an account they didn't make. A digest set to start right away starts the moment the email is confirmed. Google and GitHub logins with a confirmed email skip this, and so does anyone who has used a password reset link. Episodes only ever go to the account's own address. One inbox gets at most 5 confirm emails and 5 reset emails a day, whoever asks. Gmail delivers `a.nn+1@gmail.com` and `ann@gmail.com` to the same person, so those count as one inbox. One connection can make 20 accounts per 15 minutes.
 
-People can delete their account on the profile page. It ends their plan and removes them from Stripe first, then erases their audio files, and their data goes last. If a step fails, the account stays and they can try again. Stripe keeps its own record of past payments. Deleting a single episode, digest or chat erases its audio files too, so old links stop working.
+People can delete their account themselves, on the "Your account" paper. It ends their plan and removes them from Stripe first, then erases their audio files, and their data goes last. If a step fails, the account stays and they can try again. Stripe keeps its own record of past payments. Deleting a single episode, digest or chat erases its audio files too, so old links stop working.
 
 ### The chat assistant
 
-The Playground runs OpenAI's GPT-6.2 with two tools: search the news, and generate audio. The model chooses when to call them, capped at five steps per message. The audio tool only accepts a script already written as host and guest lines, and the prompt makes the assistant offer audio first and wait for a clear yes before generating it.
+The chat runs OpenAI's GPT-6.2 with two tools: search the news, and generate audio. The model chooses when to call them, capped at five steps per message. The audio tool only accepts a script already written as host and guest lines, and the prompt makes the assistant offer audio first and wait for a clear yes before generating it.
 
 ## Stack
 
@@ -181,7 +183,9 @@ Started December 2026. New files are added here.
 | `backend/src/middleware/socialLogin/socialLogin.test.js` | Tests logging in, canceling and failing |
 | `frontend/src/utils/loginProblem/loginProblem.ts` | Words for a Google or GitHub login that didn't work |
 | `frontend/src/utils/loginProblem/loginProblem.test.js` | Tests those words |
-| `frontend/src/hooks/useEnter/useEnter.ts` | Where people go once they're logged in: the payment page if they pressed "Get Pro", otherwise the dashboard |
+| `frontend/src/hooks/useEnter/useEnter.ts` | Where people go once they're logged in: the payment page if they pressed "Get Pro", otherwise the table |
+| `frontend/src/utils/serverMessage/serverMessage.ts` | Reads what the server says went wrong |
+| `frontend/src/utils/serverMessage/serverMessage.test.js` | Tests that, also when it says nothing |
 | `frontend/src/utils/proWish/proWish.ts` | Remembers that someone pressed "Get Pro" until they're logged in, also while they're away at Google or GitHub |
 | `frontend/src/utils/proWish/proWish.test.js` | Tests that it's remembered, and forgotten when they start free instead |
 | `backend/src/services/notBlank/notBlank.js` | Leaves empty chat replies out |
@@ -246,22 +250,17 @@ Started December 2026. New files are added here.
 | `backend/src/middleware/limitTakenEmails/limitTakenEmails.js` | Limits "This email already has an account" answers to 20 per 15 minutes from one connection |
 | `backend/src/middleware/limitTakenEmails/limitTakenEmails.test.js` | Tests that limit, and which answers don't count |
 | `frontend/src/components/ConfirmEmail.tsx` | Page that the link opens |
-| `frontend/src/components/ConfirmEmailBanner.tsx` | Reminder on the dashboard until the email is confirmed |
 | `frontend/src/components/SendConfirmEmail.tsx` | Button that sends a new link |
 | `backend/src/utils/tidyName/tidyName.js` | Takes extra spaces out of a name, and refuses empty ones or ones over 50 characters |
 | `backend/src/utils/tidyName/tidyName.test.js` | Tests that |
-| `frontend/src/utils/initial/initial.ts` | Picks the first letter of a name, or its first emoji |
-| `frontend/src/utils/initial/initial.test.js` | Tests that, also with emoji made of several characters |
 | `backend/src/services/changeName/changeName.js` | Changes someone's name |
 | `backend/src/services/changeName/changeName.test.js` | Tests which names are refused and that nothing else changes |
-| `frontend/src/components/EditName.tsx` | The name on the profile page, with a way to change it |
 | `backend/src/services/deleteAccount/deleteAccount.js` | Erases someone's account and everything in it |
 | `backend/src/services/deleteAccount/deleteAccount.test.js` | Tests the order, and that the account stays if a step fails |
 | `backend/src/services/deleteCustomer/deleteCustomer.js` | Ends someone's plans and removes them from Stripe |
 | `backend/src/services/deleteCustomer/deleteCustomer.test.js` | Tests that unpaid plans end too |
 | `backend/src/services/deleteAudio/deleteAudio.js` | Erases audio files from S3 |
 | `backend/src/services/deleteAudio/deleteAudio.test.js` | Tests that it notices files it couldn't erase |
-| `frontend/src/components/DeleteAccount.tsx` | The button and the "type your email" box on the profile page |
 | `backend/src/services/canAffordEpisode/canAffordEpisode.js` | Checks if someone has the tokens for a scheduled episode |
 | `backend/src/services/canAffordEpisode/canAffordEpisode.test.js` | Tests that check |
 | `backend/src/services/outOfTokensUntil/outOfTokensUntil.js` | Works out when episodes start again after someone runs out of tokens |
@@ -352,7 +351,6 @@ Started December 2026. New files are added here.
 | `frontend/src/utils/showStyles/showStyles.test.js` | Tests that they match the server's |
 | `frontend/src/utils/startingLanguage/startingLanguage.ts` | Picks the language the form starts with |
 | `frontend/src/utils/startingLanguage/startingLanguage.test.js` | Tests that |
-| `frontend/src/components/ShowStyleFields.tsx` | The language, mood and hosts in the form |
 | `backend/src/utils/audioFormat/audioFormat.js` | Tells whether an audio file is really an MP3 or a WAV |
 | `backend/src/utils/audioFormat/audioFormat.test.js` | Tests that |
 | `backend/src/services/emailEpisode/emailEpisode.js` | Emails a finished episode, with up to three tries |
@@ -379,12 +377,11 @@ Started December 2026. New files are added here.
 | `backend/src/services/episodesInProgress/episodesInProgress.test.js` | Tests the steps, and that a second one is refused |
 | `backend/src/services/usualStepTimes/usualStepTimes.js` | Averages how long each step took lately |
 | `backend/src/services/usualStepTimes/usualStepTimes.test.js` | Tests which episodes count |
-| `backend/src/services/timeLeft/timeLeft.js` | Estimates the seconds left and how full the bar is |
+| `backend/src/services/timeLeft/timeLeft.js` | Estimates how many seconds an episode still needs |
 | `backend/src/services/timeLeft/timeLeft.test.js` | Tests that, also when a step runs late |
 | `backend/src/services/isWaiting/isWaiting.js` | Tells whether an episode is due but hasn't started |
 | `backend/src/services/isWaiting/isWaiting.test.js` | Tests that |
-| `frontend/src/components/EpisodeProgress.tsx` | The step, bar and time left on a digest's card |
-| `frontend/src/utils/timeToLook/timeToLook.ts` | Decides when an open dashboard asks the server for news |
+| `frontend/src/utils/timeToLook/timeToLook.ts` | Decides when an open page asks the server for news |
 | `frontend/src/utils/timeToLook/timeToLook.test.js` | Tests that it asks when an episode is due and is quiet otherwise |
 | `frontend/src/utils/waitForPro/waitForPro.ts` | Waits after a payment until Pro is on, for about 30 seconds |
 | `frontend/src/utils/waitForPro/waitForPro.test.js` | Tests that wait, also when a request fails or they leave the page |
@@ -482,6 +479,116 @@ Started December 2026. New files are added here.
 | `frontend/src/book/LogIn/LogIn.module.css` | Where its own things are |
 | `frontend/src/book/LogIn/book.webp`, `book-square.webp`, `book-tall.webp` | Its photo, for wide windows, upright tablets and phones |
 | `frontend/src/book/pages/pages.ts` | The two pages of the account book: their addresses, photos and descriptions |
+| `frontend/src/table/Table/Table.tsx` | The marble table you come to when you're logged in, put together from the pieces below. A paper you pick up lies on top of it |
+| `frontend/src/table/Table/Table.module.css` | Its colours, the curtain, and what lies around the photo in a very wide or squarish window |
+| `frontend/src/table/Table/table.webp`, `table-tall.webp` | Its photo, for wide windows and for phones |
+| `frontend/src/table/places/places.ts` | Where every paper lies in the two photos |
+| `frontend/src/table/places/places.test.js` | Tests that everything you can read is in the part that's never cut off, and that the photos stay under 1 MB |
+| `frontend/src/table/fit/fit.ts` | Which photo suits a window, and how it lies in it |
+| `frontend/src/table/fit/fit.test.js` | Tests in 16 window sizes that nothing you need is cut off |
+| `frontend/src/table/useFit/useFit.ts` | Keeps the photo fitted when the window changes |
+| `frontend/src/table/SceneContext/SceneContext.ts` | Which photo is showing and how big it is, for everything on the table |
+| `frontend/src/table/TableContext/TableContext.ts` | What the table and its papers share: the shows, the plan, the chat and the player |
+| `frontend/src/table/useReady/useReady.ts` | Waits for the handwriting, the pictures and the shows, so nothing pops up one by one |
+| `frontend/src/table/spot/spot.ts` | Turns a place in the photo into pixels of the screen |
+| `frontend/src/table/spot/spot.test.js` | Tests that |
+| `frontend/src/table/lay/lay.ts` | Lays flat writing onto the four corners of a paper in the photo |
+| `frontend/src/table/lay/lay.test.js` | Tests that each corner ends up in the right place |
+| `frontend/src/table/Sheet/Sheet.tsx` | What's written on a paper that lies on the table |
+| `frontend/src/table/CutOut/CutOut.tsx` | Something in the photo that isn't always there, or that moves |
+| `frontend/src/table/Hand/Hand.tsx` | Handwriting, with the plain text for screen readers |
+| `frontend/src/table/Hand/Hand.module.css` | The pen, the pencil and the lines drawn under words |
+| `frontend/src/table/Hand/ink/ink.ts` | Makes every letter lean and hop a little, so no two are the same |
+| `frontend/src/table/Hand/ink/ink.test.js` | Tests that a text looks the same every time, also in Thai |
+| `frontend/src/table/Hand/cutShort/cutShort.ts` | Cuts a text that is too long for its paper |
+| `frontend/src/table/Hand/cutShort/cutShort.test.js` | Tests that it cuts between words |
+| `frontend/src/table/Hand/useLines/useLines.ts` | Measures how much of a text fits |
+| `frontend/src/table/Pens/Pens.tsx` | Makes a font look like a ballpoint pen or a real pencil |
+| `frontend/src/table/Tool/Tool.tsx` | A button on a paper: a small drawing with a word under it |
+| `frontend/src/table/Tool/drawings.ts` | Those drawings |
+| `frontend/src/table/PlayMark/PlayMark.tsx` | The triangle or square in front of "Listen" and "Stop" |
+| `frontend/src/table/Bills/Bills.tsx` | The bills on the table, one for each show, or a row you swipe on a phone |
+| `frontend/src/table/Bill/Bill.tsx` | One of them |
+| `frontend/src/table/Bill/bill-*.webp` | The papers, cut out of both photos |
+| `frontend/src/table/MoreShows/MoreShows.tsx` | The third bill, which lists the other shows when there are more than three |
+| `frontend/src/table/Telephone/Telephone.tsx` | The telephone that plays the newest episode and stops it |
+| `frontend/src/table/Telephone/Dial/Dial.tsx` | The card in the middle of its dial |
+| `frontend/src/table/Telephone/handset.webp`, `handset-tall.webp` | The handset, cut out so it can shake |
+| `frontend/src/table/useRing/useRing.ts` | Shakes the handset when there's an episode they haven't heard |
+| `frontend/src/table/Teapot/Teapot.tsx` | The teapot with the yellow badge, which opens the chat |
+| `frontend/src/table/Teapot/steam.webp` | Its steam |
+| `frontend/src/table/OrderBook/OrderBook.tsx` | The order book: a new show on its page, your account on its cover |
+| `frontend/src/table/Slip/Slip.tsx` | The note under the telephone when something needs you |
+| `frontend/src/table/Slip/slip.webp`, `slip-tall.webp` | Its paper, cut out of both photos |
+| `frontend/src/table/Slip/pickNote/pickNote.ts` | Picks what it says |
+| `frontend/src/table/Slip/pickNote/pickNote.test.js` | Tests which note comes first |
+| `frontend/src/table/useShows/useShows.ts` | Someone's shows, and what happens to them while the table is open |
+| `frontend/src/table/useShow/useShow.ts` | The show in the address of a paper |
+| `frontend/src/table/usePlan/usePlan.ts` | Someone's plan and how much of this month is left |
+| `frontend/src/table/useTalk/useTalk.ts` | The chat you're having, and the ones before. The answer keeps coming when you put its paper back |
+| `frontend/src/table/usePlayer/usePlayer.ts` | Plays one thing at a time, also while you look at other papers |
+| `frontend/src/table/useClock/useClock.ts` | How many seconds have played |
+| `frontend/src/table/nextEpisode/nextEpisode.ts` | The line that says when the next episode comes |
+| `frontend/src/table/nextEpisode/nextEpisode.test.js` | Tests that line, also when a show is paused or waits for a confirmed email |
+| `frontend/src/table/howFar/howFar.ts` | Says how far an episode is while it's being made |
+| `frontend/src/table/howFar/howFar.test.js` | Tests those words |
+| `frontend/src/table/justFailed/justFailed.ts` | Notices an episode that stopped halfway |
+| `frontend/src/table/justFailed/justFailed.test.js` | Tests that a paused show isn't mistaken for one |
+| `frontend/src/table/episodes/episodes.ts` | Finds the newest episode of all shows |
+| `frontend/src/table/episodes/episodes.test.js` | Tests that |
+| `frontend/src/table/when/when.ts` | Writes days and times, like "tomorrow, 07:00" |
+| `frontend/src/table/when/when.test.js` | Tests them, also around New Year |
+| `frontend/src/table/minutes/minutes.ts` | Writes 65 seconds as "1:05" |
+| `frontend/src/table/minutes/minutes.test.js` | Tests that |
+| `frontend/src/table/usage/usage.ts` | How much of this month is used, and how much is kept for coming episodes |
+| `frontend/src/table/usage/usage.test.js` | Tests that, and that it never goes over 100% |
+| `frontend/src/table/pickedUp/pickedUp.ts` | Counts the papers you picked up, so putting one back is the same as pressing Back |
+| `frontend/src/table/pickedUp/pickedUp.test.js` | Tests that, also when you came straight to a paper from an email |
+| `frontend/src/table/usePapers/usePapers.ts` | Picks papers up and puts them back |
+| `frontend/src/table/PaperLink/PaperLink.tsx` | A link that picks one up |
+| `frontend/src/table/whereItLies/whereItLies.ts` | Finds where a paper lies on the screen, and how it's turned |
+| `frontend/src/table/InHand/InHand.tsx` | The papers in your hand, with the table darker behind them |
+| `frontend/src/table/InHand/useSheets/useSheets.ts` | Keeps the paper before this one until it has faded away |
+| `frontend/src/table/InHand/turn/turn.ts` | Decides which paper lies on top and which ones are leaving |
+| `frontend/src/table/InHand/turn/turn.test.js` | Tests that, also when you change your mind halfway |
+| `frontend/src/table/Paper/Paper.tsx` | A paper you hold. The X and a press next to it put it back |
+| `frontend/src/table/Paper/paper.webp` | Its paper |
+| `frontend/src/table/Paper/usePickUp/usePickUp.ts` | Brings it from the table to your hand |
+| `frontend/src/table/Paper/layOn/layOn.ts` | Works out how it lies exactly on its place on the table, where it starts |
+| `frontend/src/table/Paper/layOn/layOn.test.js` | Tests that, also for long, scrolled and turned papers |
+| `frontend/src/table/Paper/useGrow/useGrow.ts` | Makes it longer, without a jump, when the writing needs more room |
+| `frontend/src/table/Paper/useKeys/useKeys.ts` | Escape puts it back, and Tab stays on it |
+| `frontend/src/table/TitleId/TitleId.ts` | Tells screen readers which title belongs to which paper |
+| `frontend/src/table/Lines/Lines.tsx` | What papers are written with: titles, paragraphs, facts and what went wrong |
+| `frontend/src/table/Form/Form.tsx` | What forms are made of: lines to write on and boxes to tick |
+| `frontend/src/table/Sure/Sure.tsx` | Asks before something is gone for good |
+| `frontend/src/table/PlayRow/PlayRow.tsx` | "Listen", with a line that shows how far it is |
+| `frontend/src/table/Bar/Bar.tsx` | That line. Press it anywhere to go to that part |
+| `frontend/src/table/Clock/Clock.tsx` | The time next to it |
+| `frontend/src/table/usePages/usePages.ts` | Splits a long list into pages |
+| `frontend/src/table/papers/ShowPaper/ShowPaper.tsx` | One show: its newest episode, and what you can do with it |
+| `frontend/src/table/papers/EpisodesPaper/EpisodesPaper.tsx` | Every episode of one show |
+| `frontend/src/table/papers/EpisodesPaper/EpisodeList/EpisodeList.tsx` | The list, page by page |
+| `frontend/src/table/papers/EpisodesPaper/Episode/Episode.tsx` | One line of it |
+| `frontend/src/table/papers/EpisodesPaper/EpisodeSpace/EpisodeSpace.tsx` | Keeps room for the list while it's loading |
+| `frontend/src/table/papers/EpisodesPaper/perPage.ts` | How many episodes fit on a page |
+| `frontend/src/table/papers/AllShowsPaper/AllShowsPaper.tsx` | The names of all shows, for people with more than fit on the table |
+| `frontend/src/table/papers/OrderPaper/OrderPaper.tsx` | Orders a new show |
+| `frontend/src/table/papers/ChangePaper/ChangePaper.tsx` | Changes a show you already have |
+| `frontend/src/table/papers/ShowForm/ShowForm.tsx` | The form on both of those papers |
+| `frontend/src/table/papers/wholeSheet.module.css` | Keeps the two papers below the same size, so asking only changes what's on them |
+| `frontend/src/table/papers/AskPaper/AskPaper.tsx` | Ask something, or go on with an earlier chat |
+| `frontend/src/table/papers/AskPaper/talkName/talkName.ts` | What an earlier chat is called |
+| `frontend/src/table/papers/AskPaper/talkName/talkName.test.js` | Tests that, also for old ones without a name |
+| `frontend/src/table/papers/ChatPaper/ChatPaper.tsx` | One chat |
+| `frontend/src/table/papers/ChatPaper/Said/Said.tsx` | One question or answer in it, with its audio clip |
+| `frontend/src/table/papers/ChatPaper/splitAnswer/splitAnswer.ts` | Reads the bold words and links in an answer |
+| `frontend/src/table/papers/ChatPaper/splitAnswer/splitAnswer.test.js` | Tests that only web addresses become links |
+| `frontend/src/table/papers/AccountPaper/AccountPaper.tsx` | Who you are, your plan and logging out |
+| `frontend/src/table/papers/AccountPaper/Plan/Plan.tsx` | Your plan, what's left of this month, and the way to the payment page |
+| `frontend/src/table/papers/NamePaper/NamePaper.tsx` | Changes your name |
+| `frontend/src/table/papers/DeletePaper/DeletePaper.tsx` | Erases your account, once you've typed your email |
+| `frontend/src/table/papers/NoShow/NoShow.tsx` | What a paper says when its show isn't there |
 
 ## Known gaps
 
@@ -490,6 +597,8 @@ Started December 2026. New files are added here.
 ## Credits
 
 The handwriting in the account book is real. Its letters come from the [CSAFE Handwriting Database](https://doi.org/10.25380/iastate.10062203.v2) by Amy Crawford, Anyesha Ray, Alicia Carriquiry, James Kruse and Marc Peterson, Iowa State University, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I cut them out, put them together into new words and coloured them blue.
+
+The handwriting on the table is a font, [Charm](https://github.com/cadsondemak/charm) by Cadson Demak, under the SIL Open Font License. `Pens.tsx` and `ink.ts` make it look written by hand.
 
 ## About
 

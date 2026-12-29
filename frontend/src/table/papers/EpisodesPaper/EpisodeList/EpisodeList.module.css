@@ -1,0 +1,12 @@
+.list {
+  padding-top: 0.4em;
+}
+
+.list:focus {
+  outline: 0;
+}
+
+/* As tall as eight episodes, so the buttons stay in place when the last page is shorter. */
+.full {
+  min-height: calc(8 * (1.3em + 15px) + 0.4em);
+}

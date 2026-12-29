@@ -1,0 +1,27 @@
+.question {
+  padding-top: 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--name);
+  -webkit-text-stroke: var(--firm) currentColor;
+}
+
+.answer {
+  padding: 6px 0 14px;
+  font-size: 0.92em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.answer > p + p {
+  padding-top: 0.5em;
+}
+
+.answer .bold {
+  -webkit-text-stroke-width: 0.05em;
+}
+
+/* A border, because an underline would skip the letters: each one is a box of its own. */
+.link {
+  border-bottom: 1.5px solid;
+}

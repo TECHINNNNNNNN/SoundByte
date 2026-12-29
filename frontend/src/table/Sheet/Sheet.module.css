@@ -1,0 +1,13 @@
+.sheet {
+  --pen-marks: url(#pen-table);
+  --pencil-marks: url(#pencil-table);
+  --pencil-width: 0.03em;
+  --firm: 0.035em;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  line-height: 1.28;
+  mix-blend-mode: multiply;
+  -webkit-text-stroke: 0.02em currentColor;
+}

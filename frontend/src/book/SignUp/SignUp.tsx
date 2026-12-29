@@ -1,5 +1,4 @@
 import { Link, useLocation } from 'react-router-dom'
-import toast from 'react-hot-toast'
 import { useAuth } from '../../context/AuthContext'
 import { useEnter } from '../../hooks/useEnter/useEnter'
 import BookForm from '../BookForm/BookForm'
@@ -14,7 +13,6 @@ export default function SignUp() {
     const result = await register(String(typed.get('name')), String(typed.get('email')), String(typed.get('password')))
     if (!result.success) return result.error || "That didn't work. Please try again."
 
-    toast.success('Welcome to SoundByte! 🎉 We sent you a link to confirm your email.')
     await enter(search)
   }
 

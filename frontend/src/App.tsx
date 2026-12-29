@@ -11,13 +11,19 @@ import AuthCallback from './components/AuthCallback'
 import ProtectedRoute from './components/ProtectedRoute'
 import StartAtTop from './components/StartAtTop'
 import Landing from './landing/Landing/Landing'
-import Profile from './pages/Profile'
-import DigestDashboard from './pages/DigestDashboard'
-import ChatLayout from './components/Layout/ChatLayout'
-import ChatInterface from './components/Chat/ChatInterface'
-import Digest from './pages/Digest'
 import PaymentSuccess from './pages/Payment/Success'
 import PaymentCanceled from './pages/Payment/Canceled'
+import AccountPaper from './table/papers/AccountPaper/AccountPaper'
+import AllShowsPaper from './table/papers/AllShowsPaper/AllShowsPaper'
+import AskPaper from './table/papers/AskPaper/AskPaper'
+import ChangePaper from './table/papers/ChangePaper/ChangePaper'
+import ChatPaper from './table/papers/ChatPaper/ChatPaper'
+import DeletePaper from './table/papers/DeletePaper/DeletePaper'
+import EpisodesPaper from './table/papers/EpisodesPaper/EpisodesPaper'
+import NamePaper from './table/papers/NamePaper/NamePaper'
+import OrderPaper from './table/papers/OrderPaper/OrderPaper'
+import ShowPaper from './table/papers/ShowPaper/ShowPaper'
+import Table from './table/Table/Table'
 import { Toaster } from 'react-hot-toast'
 import './index.css'
 
@@ -90,17 +96,20 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/confirm-email" element={<ConfirmEmail />} />
 
-            {/* Main digest dashboard */}
-            <Route path="/dashboard" element={<DigestDashboard />} />
-            <Route path="/digest/:digestId" element={<Digest />} />
-
-            {/* Playground - existing chat interface */}
-            <Route path="/playground" element={<ChatLayout />}>
-              <Route index element={<ChatInterface />} />
-              <Route path="chat/:conversationId" element={<ChatInterface />} />
+            {/* The table, and the papers you can pick up from it */}
+            <Route element={<Table />}>
+              <Route path="/dashboard" />
+              <Route path="/dashboard/new" element={<OrderPaper />} />
+              <Route path="/dashboard/shows" element={<AllShowsPaper />} />
+              <Route path="/digest/:digestId" element={<ShowPaper />} />
+              <Route path="/digest/:digestId/episodes" element={<EpisodesPaper />} />
+              <Route path="/digest/:digestId/change" element={<ChangePaper />} />
+              <Route path="/profile" element={<AccountPaper />} />
+              <Route path="/profile/name" element={<NamePaper />} />
+              <Route path="/profile/delete" element={<DeletePaper />} />
+              <Route path="/playground" element={<AskPaper />} />
+              <Route path="/playground/chat/:conversationId" element={<ChatPaper />} />
             </Route>
-
-            <Route path="/profile" element={<Profile />} />
 
             {/* Payment routes */}
             <Route path="/payment/success" element={<PaymentSuccess />} />

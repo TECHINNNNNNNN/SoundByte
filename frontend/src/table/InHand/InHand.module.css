@@ -1,0 +1,20 @@
+.dark {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(26 15 9 / 0.5);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.holding {
+  opacity: 1;
+  transition-duration: 0.5s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark {
+    transition: none;
+  }
+}

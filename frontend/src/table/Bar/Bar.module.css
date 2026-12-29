@@ -1,0 +1,34 @@
+/* A thin printed line, and over it a thicker one in ink up to --at. */
+.bar {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: -5px 0 7px;
+  background:
+    linear-gradient(#1f3f8f 0 0) 0 50% / var(--at) 3px no-repeat,
+    linear-gradient(#41689f 0 0) 0 50% / 100% 1px no-repeat;
+  cursor: pointer;
+}
+
+.bar:disabled {
+  cursor: default;
+}
+
+/* The end of the ink shows where it is, so there's no knob. */
+.bar::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 24px;
+}
+
+.bar::-moz-range-thumb {
+  width: 1px;
+  height: 24px;
+  border: 0;
+  background: none;
+}
+
+input.bar:focus {
+  box-shadow: none;
+}

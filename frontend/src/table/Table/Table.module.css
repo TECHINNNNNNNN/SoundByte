@@ -1,0 +1,82 @@
+/* While the table is open, the space behind it is as dark as behind the other photos. */
+:global(html):has(.page) {
+  scrollbar-width: none;
+  background: #1c120d;
+}
+
+/* --unit is how big one unit of the photo is on this screen. Names, pencil, and what you can press. */
+.page {
+  --name: #1f1a18;
+  --text: #424244;
+  --blue: #1d3a8a;
+  --red: #ab1f18;
+  --pen: Charm, Mali, 'Bradley Hand', cursive;
+  --font-display: var(--pen);
+  --pen-marks: url(#pen);
+  position: relative;
+  overflow: clip;
+  font-family: var(--pen);
+  word-spacing: 0.06em;
+  color: var(--text);
+  background: #1c120d;
+  transition: opacity 0.4s ease-out;
+}
+
+/* The curtain. */
+.page:not(.open) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Only there to be measured: as big as the window, also while a phone's address bar slides away. */
+.window {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100svh;
+  visibility: hidden;
+}
+
+.table {
+  position: absolute;
+  isolation: isolate;
+}
+
+/* Whatever you press sinks in a little. */
+.page :is(a, button) {
+  transition: scale 0.2s ease-out;
+}
+
+.page :is(a, button):active {
+  scale: 0.97;
+  transition-duration: 0.09s;
+}
+
+.photo {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+/* In a squarish window the wall goes on above the photo: the same tiles, upside down. */
+.moreWall {
+  bottom: calc(100% - 1px);
+  transform: scaleY(-1);
+  mask: linear-gradient(#000 3%, transparent 9%);
+}
+
+/* In a very wide one the sides get dark, like on the front page. */
+.narrow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #1c120d, transparent 6% 94%, #1c120d);
+}
+
+/* The telephone and the teapot have their own. */
+:where(.table) a:focus-visible,
+:where(.table) button:focus-visible {
+  outline: 3px solid #1f3f8f;
+  outline-offset: 2px;
+}

@@ -1,0 +1,19 @@
+.play {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 2px 6px;
+  text-align: left;
+}
+
+.play > svg {
+  flex: none;
+  width: 26px;
+  height: 28px;
+}
+
+.note {
+  margin-left: -4px;
+  color: var(--text);
+}

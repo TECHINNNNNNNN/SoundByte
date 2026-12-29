@@ -1,0 +1,10 @@
+/* The papers of a chat are whole sheets from the start, so asking doesn't change the paper, only what's on it. */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: min(634px, 100svh - 94px);
+}
+
+.bottom {
+  margin-top: auto;
+}

@@ -1,0 +1,22 @@
+/* A bar shaded with a pencil: dark for what's used, light for what's kept. */
+.month {
+  display: flex;
+  height: 12px;
+  margin: 4px 0 2px;
+  padding: 2px;
+  border: 1.6px solid var(--text);
+  border-radius: 3px 6px 2px 5px / 5px 2px 6px 3px;
+}
+
+.used {
+  background: repeating-linear-gradient(115deg, var(--text) 0 2px, transparent 2px 5px);
+}
+
+.kept {
+  background: repeating-linear-gradient(115deg, var(--text) 0 1.4px, transparent 1.4px 11px);
+}
+
+.manage {
+  margin-top: 12px;
+  padding: 5px 2px 9px;
+}

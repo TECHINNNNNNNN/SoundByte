@@ -1,0 +1,38 @@
+.page {
+  display: block;
+  height: 100%;
+}
+
+.ask {
+  padding: 0.1em 0 0.55em;
+  font-size: 1.36em;
+  line-height: 1.22;
+  color: var(--name);
+  -webkit-text-stroke-width: var(--firm);
+}
+
+.choices p + p {
+  padding-top: 0.22em;
+}
+
+.tall .ask {
+  padding-bottom: 0.25em;
+}
+
+.tall > span {
+  margin-top: 0.55em;
+}
+
+.free {
+  padding-top: 0.45em;
+}
+
+/* Written on brown cardboard, which takes a darker blue. */
+.cover {
+  display: block;
+  height: 100%;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+  color: #16245c;
+}

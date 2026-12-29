@@ -1,0 +1,70 @@
+.bill {
+  transition: opacity 0.2s;
+}
+
+/* You're holding it, so its place on the table is empty. */
+.inHand {
+  opacity: 0;
+  transition: opacity 0.03s 0.05s;
+}
+
+@starting-style {
+  .bill {
+    opacity: 0;
+  }
+}
+
+.name {
+  font-size: 1.3em;
+  line-height: 1.25;
+  color: var(--name);
+  -webkit-text-stroke-width: var(--firm);
+}
+
+.about {
+  margin-top: 0.3em;
+}
+
+.facts {
+  margin-top: 0.75em;
+}
+
+.facts p {
+  padding: 0.15em 0 0.4em;
+  margin: -0.02em 0 -0.4em;
+  white-space: nowrap;
+}
+
+/* The whole bill opens the show, except for "Listen". */
+.open {
+  position: absolute;
+  inset: 0;
+}
+
+.listen {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  height: 2.1em;
+}
+
+.listen > svg {
+  flex: none;
+  width: 0.95em;
+  height: 1em;
+  stroke-width: 3.2;
+}
+
+.tall .about {
+  margin-top: 0.15em;
+}
+
+.tall .facts {
+  margin-top: 0.5em;
+}
+
+.tall .listen {
+  height: 1.7em;
+}
