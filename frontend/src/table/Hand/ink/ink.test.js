@@ -26,6 +26,15 @@ test('a long text is written word by word', () => {
   assert.ok(ink('word '.repeat(80)).every((word) => word === ' ' || word.letters.length === 1))
 })
 
+test('what is already there stays the same when a text grows', () => {
+  const words = 'word '.repeat(80)
+  const whole = ink(words, true)
+  for (const length of [5, 100, 200, 205, 300]) {
+    const start = ink(words.slice(0, length), true)
+    assert.deepEqual(start, whole.slice(0, start.length))
+  }
+})
+
 test("a browser that can't split text still shows all of it", async (t) => {
   const { Segmenter } = Intl
   t.after(() => (Intl.Segmenter = Segmenter))

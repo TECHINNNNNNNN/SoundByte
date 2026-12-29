@@ -1,3 +1,2 @@
-// Picks messages with something to show. A reply is saved blank while it's being written,
-// and older failed ones stayed that way.
+// Picks messages with something to show. Answers that failed in 2025 and 2026 were saved blank.
 export const notBlank = { NOT: { content: '', audioUrl: null } }

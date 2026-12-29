@@ -24,8 +24,10 @@ const cut = (segmenter: Intl.Segmenter | null, text: string) =>
   segmenter ? [...segmenter.segment(text)].map(({ segment }) => segment) : [text]
 
 // Writes a text like a hand does: no letter sits exactly on the line. The same text always comes out the same.
-export function ink(text: string): (Word | ' ')[] {
-  let seed = text.length * 7 + (text.codePointAt(0) ?? 0)
+// When a text `grows`, what's already there stays exactly as it is.
+export function ink(text: string, grows = false): (Word | ' ')[] {
+  let seed = (grows ? 0 : text.length * 7) + (text.codePointAt(0) ?? 0)
+  let length = grows ? 0 : text.length
   const off = (most: number) => {
     seed = (seed * 9301 + 49297) % 233280
     return (seed / 233280 - 0.5) * 2 * most
@@ -35,7 +37,8 @@ export function ink(text: string): (Word | ' ')[] {
   const write = (word: string): Word => {
     drift = drift * 0.6 + off(HOP * 1.3)
     const style = { transform: `translateY(${drift.toFixed(3)}em) rotate(${off(LEAN / 2).toFixed(2)}deg)` }
-    if (text.length > LONG) return { style, letters: [{ sign: word }] }
+    if (grows) length += word.length
+    if (length > LONG) return { style, letters: [{ sign: word }] }
 
     const letters = cut(signs, word).map((sign) => ({
       sign,

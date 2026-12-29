@@ -62,24 +62,6 @@ class ConversationService {
       throw error
     }
   }
-
-  // Add a message to a conversation
-  async addMessage(
-    conversationId: string,
-    content: string,
-    role: 'user' | 'assistant' = 'user'
-  ): Promise<Message> {
-    try {
-      const response = await api.post<Message>(
-        `/conversations/${conversationId}/messages`,
-        { content, role }
-      )
-      return response.data
-    } catch (error) {
-      console.error('Error adding message:', error)
-      throw error
-    }
-  }
 }
 
 export default new ConversationService()

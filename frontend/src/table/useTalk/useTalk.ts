@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import aiService from '../../services/ai.service'
+import { askAI } from '../../services/ai.service'
 import conversationService, { type Conversation, type Message } from '../../services/conversation.service'
 import { serverMessage } from '../../utils/serverMessage/serverMessage'
+import { followAnswer, NoAnswer, type Coming } from './followAnswer/followAnswer'
 
 const TITLE = 80 // letters
 
@@ -9,7 +10,7 @@ const TITLE = 80 // letters
 // paper back.
 export function useTalk() {
   const [talk, setTalk] = useState<Conversation | null>(null)
-  const [answering, setAnswering] = useState<string[]>([]) // The chats that wait for an answer
+  const [coming, setComing] = useState<Record<string, Coming | undefined>>({}) // Per chat, the answer that's being written
   const [trouble, setTrouble] = useState<{ talkId: string; reason: string } | null>(null)
   const [earlier, setEarlier] = useState<Conversation[]>([])
 
@@ -38,32 +39,31 @@ export function useTalk() {
   }, [])
 
   const say = useCallback(async (talkId: string, text: string) => {
-    // Not if they opened the chat again meanwhile and it came with this message
-    const add = (message: Message) =>
-      setTalk((now) =>
-        now?.id === talkId && !now.messages.some(({ id }) => id === message.id)
-          ? { ...now, messages: [...now.messages, message] }
-          : now,
-      )
+    const add = (role: Message['role'], said: Pick<Message, 'id' | 'content' | 'audioUrl'>) =>
+      setTalk((now) => {
+        if (now?.id !== talkId) return now
+        const last = now.messages.at(-1)
+        const isAskedAgain = role === 'user' && last?.role === 'user' && last.content === said.content
+        // Or they opened the chat again meanwhile, and it came with this message
+        if (isAskedAgain || now.messages.some(({ id }) => id === said.id)) return now
+        const message = { ...said, role, conversationId: talkId, createdAt: new Date().toISOString() }
+        return { ...now, messages: [...now.messages, message] }
+      })
+    const findSaved = async (id: string) =>
+      (await conversationService.getConversation(talkId)).messages.find((message) => message.id === id)
 
     setTrouble(null)
-    setAnswering((all) => [...all, talkId])
+    add('user', { id: `asked-${Date.now()}`, content: text })
     try {
-      add(await conversationService.addMessage(talkId, text))
-      const { messageId, content, audioUrl } = await aiService.sendMessage(talkId, text)
-      add({
-        id: messageId,
-        conversationId: talkId,
-        role: 'assistant',
-        content,
-        audioUrl: audioUrl ?? undefined,
-        createdAt: new Date().toISOString(),
-      })
+      const answer = await followAnswer(askAI(talkId, text), findSaved, (now) =>
+        setComing((all) => ({ ...all, [talkId]: now })),
+      )
+      add('assistant', answer)
     } catch (error) {
       console.error('Failed to get an answer:', error)
-      setTrouble({ talkId, reason: serverMessage(error) })
+      setTrouble({ talkId, reason: error instanceof NoAnswer ? error.message : serverMessage(error) })
     } finally {
-      setAnswering((all) => all.filter((id) => id !== talkId))
+      setComing((all) => ({ ...all, [talkId]: undefined }))
     }
   }, [])
 
@@ -78,5 +78,5 @@ export function useTalk() {
     [say],
   )
 
-  return { talk, answering, trouble, earlier, lookBack, throwAway, open, say, ask }
+  return { talk, coming, trouble, earlier, lookBack, throwAway, open, say, ask }
 }

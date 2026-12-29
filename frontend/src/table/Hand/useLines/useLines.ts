@@ -4,9 +4,9 @@ import { ink } from '../ink/ink'
 
 // Writes a text and leaves out the end if it takes more than `lines` lines. Without `lines` everything stays.
 // `box` is what it's written in, with the letters inside the words inside the box.
-export function useLines(text: string, lines?: number) {
+export function useLines(text: string, lines?: number, grows?: boolean) {
   const box = useRef<HTMLSpanElement>(null)
-  const all = useMemo(() => ink(text), [text])
+  const all = useMemo(() => ink(text, grows), [text, grows])
   const [cut, setCut] = useState<{ all: typeof all; most: number }>()
   const most = cut?.all === all ? cut.most : undefined // Forgets it when the text changes
   const written = useMemo(() => (most === undefined ? all : cutShort(all, most)), [all, most])

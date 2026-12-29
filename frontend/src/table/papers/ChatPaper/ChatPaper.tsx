@@ -7,11 +7,19 @@ import Sure from '../../Sure/Sure'
 import { useTable } from '../../TableContext/TableContext'
 import Tool from '../../Tool/Tool'
 import { usePapers } from '../../usePapers/usePapers'
+import type { Coming } from '../../useTalk/followAnswer/followAnswer'
 import { talkName } from '../AskPaper/talkName/talkName'
 import styles from '../wholeSheet.module.css'
 import Said from './Said/Said'
 
 const YES_A_CLIP = 'Yes, please make the audio.' // The answer it waits for after it offered one
+
+// What it's doing while there are no new words to read
+function doing({ content, isMakingPodcast, isCutOff }: Coming) {
+  if (isCutOff) return 'The connection dropped. Getting the rest'
+  if (isMakingPodcast) return 'Making the podcast. This can take a minute'
+  return content ? '' : 'Looking it up'
+}
 
 // One chat: what you asked and what it found
 export default function ChatPaper() {
@@ -38,7 +46,10 @@ export default function ChatPaper() {
     )
   }
 
-  const isAnswering = myTalk.answering.includes(id)
+  const coming = myTalk.coming[id]
+  const nowDoing = coming && doing(coming)
+  // The first question is already the title
+  const said = talk.messages.filter(({ content }, i) => i > 0 || content.trim() !== talk.title)
   const latest = talk.messages.at(-1)
   const canMakeClip = latest?.role === 'assistant' && !latest.audioUrl
 
@@ -64,24 +75,23 @@ export default function ChatPaper() {
   return (
     <div className={styles.sheet}>
       <Title>{talkName(talk)}</Title>
-      {talk.messages.map((message, i) => (
-        <Said
-          key={message.id}
-          message={message}
-          // The first question is already the title
-          isTitle={i === 0 && message.content.trim() === talk.title}
-        />
+      {/* In one list, so an answer stays the same thing on the paper when it's finished */}
+      {[
+        ...said.filter((message) => message.id !== coming?.id),
+        ...(coming?.content ? [{ ...coming, role: 'assistant' as const }] : []),
+      ].map((message) => (
+        <Said key={message.id} message={message} talkId={id} isComing={message.id === coming?.id} />
       ))}
       <div role="status">
-        {isAnswering && (
+        {nowDoing && (
           <div className="animate-appear motion-reduce:animate-none">
-            <Fact>Looking it up. This can take a minute</Fact>
+            <Fact>{nowDoing}</Fact>
           </div>
         )}
       </div>
       <Trouble>{wentWrong}</Trouble>
 
-      {!isAnswering && (
+      {!coming && (
         <div className={`${styles.bottom} animate-appear motion-reduce:animate-none`}>
           <form onSubmit={say}>
             <TextBox

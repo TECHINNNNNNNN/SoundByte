@@ -6,14 +6,14 @@ import { splitAnswer } from '../splitAnswer/splitAnswer'
 import styles from './Said.module.css'
 
 interface Props {
-  message: Message
-  /** Already on the paper as its title. */
-  isTitle: boolean
+  message: Pick<Message, 'id' | 'role' | 'content' | 'audioUrl'>
+  talkId: string
+  /** Still being written. */
+  isComing?: boolean
 }
 
 // One thing that was said: your question in pen, or the answer in pencil, with its clip if it has one
-export default function Said({ message: { id, conversationId, role, content, audioUrl }, isTitle }: Props) {
-  if (isTitle) return null
+export default function Said({ message: { id, role, content, audioUrl }, talkId, isComing }: Props) {
   if (role === 'user') {
     return (
       <h3 className={`${styles.question} ${pens.pen} animate-appear motion-reduce:animate-none`}>
@@ -23,8 +23,8 @@ export default function Said({ message: { id, conversationId, role, content, aud
   }
 
   return (
-    <div className={`${styles.answer} animate-appear motion-reduce:animate-none`}>
-      {splitAnswer(content).map((paragraph, i) => (
+    <div className={styles.answer}>
+      {splitAnswer(content, isComing).map((paragraph, i) => (
         <p key={i}>
           {paragraph.map(({ text, isBold, link }, n) =>
             link ? (
@@ -33,20 +33,22 @@ export default function Said({ message: { id, conversationId, role, content, aud
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${styles.link} ${pens.blue} ${pens.pen}`}
+                className={`${styles.link} ${pens.blue} ${pens.pen} animate-appear motion-reduce:animate-none`}
               >
                 <Hand>{text}</Hand>
               </a>
             ) : (
               <span key={n} className={`${pens.pencil} ${isBold ? styles.bold : ''}`}>
-                <Hand>{text}</Hand>
+                <Hand grows>{text}</Hand>
               </span>
             ),
           )}
         </p>
       ))}
       {audioUrl && (
-        <PlayRow track={{ id, from: conversationId, name: 'Your clip', src: audioUrl }}>Listen to the clip</PlayRow>
+        <div className="animate-appear motion-reduce:animate-none">
+          <PlayRow track={{ id, from: talkId, name: 'Your clip', src: audioUrl }}>Listen to the clip</PlayRow>
+        </div>
       )}
     </div>
   )

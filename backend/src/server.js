@@ -7,7 +7,6 @@ import authRoutes from "./routes/auth.js"
 import "./config/passport.js"
 import cookieParser from "cookie-parser"
 import conversationRoutes from "./routes/conversations.js"
-import messageRoutes from "./routes/messages.js"
 import aiRoutes from "./routes/ai.routes.js"
 import digestRoutes from "./routes/digests.js"
 import paymentRoutes from "./routes/payments.js"
@@ -93,7 +92,6 @@ app.use(passport.initialize())
 
 app.use("/api/auth", authRoutes)
 app.use("/api/conversations", conversationRoutes)
-app.use("/api/conversations", messageRoutes)
 app.use("/api/ai", aiRoutes)
 app.use("/api/digests", digestRoutes)
 app.use("/api/payments", paymentRoutes)

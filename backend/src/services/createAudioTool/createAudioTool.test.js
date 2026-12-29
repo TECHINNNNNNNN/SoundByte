@@ -7,30 +7,30 @@ const script = name => `Host: Hi ${name}\nGuest: Hello`
 
 test('two people asking at once each get their own audio', async () => {
   const saved = {}
-  const saveAudio = async (messageId, content) => {
-    await wait(messageId === 'message_a' ? 20 : 5)
-    saved[messageId] = content
+  const saveAs = (name, ms) => async text => {
+    await wait(ms)
+    saved[name] = text
   }
 
-  const a = createAudioTool('message_a', saveAudio)
-  const b = createAudioTool('message_b', saveAudio)
-  await Promise.all([a.execute({ content: script('A') }), b.execute({ content: script('B') })])
+  const a = createAudioTool(saveAs('a', 20))
+  const b = createAudioTool(saveAs('b', 5))
+  await Promise.all([a.execute({ script: script('A') }), b.execute({ script: script('B') })])
 
-  assert.deepEqual(saved, { message_a: script('A'), message_b: script('B') })
+  assert.deepEqual(saved, { a: script('A'), b: script('B') })
 })
 
 test('makes no audio when the text is not a dialogue', async () => {
   let called = false
-  const audioTool = createAudioTool('message_a', async () => { called = true })
+  const audioTool = createAudioTool(async () => { called = true })
 
-  assert.match(await audioTool.execute({ content: 'Just some text' }), /couldn't generate the audio/)
+  assert.match(await audioTool.execute({ script: 'Just some text' }), /couldn't be made/)
   assert.equal(called, false)
 })
 
 test('says it failed without showing the technical reason', async () => {
-  const audioTool = createAudioTool('message_a', async () => { throw new Error('S3 bucket secret-name denied') })
-  const reply = await audioTool.execute({ content: script('A') })
+  const audioTool = createAudioTool(async () => { throw new Error('S3 bucket secret-name denied') })
+  const reply = await audioTool.execute({ script: script('A') })
 
-  assert.match(reply, /couldn't generate the audio right now/)
+  assert.match(reply, /couldn't be recorded/)
   assert.doesNotMatch(reply, /S3/)
 })

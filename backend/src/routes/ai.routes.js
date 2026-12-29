@@ -5,7 +5,15 @@ import * as tokenUsage from '../services/tokenUsage.js'
 
 const router = express.Router()
 
-router.post('/message', authenticateToken, async (req, res) => {
+// The answer comes in pieces over one open reply, each on a line of its own:
+// {"id"}, then {"words"} many times, {"isMakingPodcast"} if there is one, and {"done"} or {"error"}
+router.post('/answer', authenticateToken, async (req, res) => {
+  const send = piece => {
+    if (res.destroyed) return // They left
+    if (!res.headersSent) res.set({ 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' })
+    res.write(`${JSON.stringify(piece)}\n`)
+  }
+
   try {
     const { conversationId, message } = req.body
     const userId = req.user.id
@@ -14,42 +22,25 @@ router.post('/message', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Missing conversationId or message' })
     }
 
-    const estimated = tokenUsage.estimateTokens(message)
-    const tokenCheck = await tokenUsage.checkTokensAvailable(userId, estimated)
-    if (!tokenCheck.allowed) {
-      return res.status(403).json({
-        error: tokenCheck.message,
-        remainingTokens: tokenCheck.remainingTokens
-      })
-    }
+    const question = message.trim()
+    const tokenCheck = await tokenUsage.checkTokensAvailable(userId, tokenUsage.estimateTokens(question))
+    if (!tokenCheck.allowed) return res.status(403).json({ error: tokenCheck.message })
 
-    const result = await aiService.processMessage(
-      conversationId,
-      message,
-      userId
-    )
+    const { content, audioUrl } = await aiService.answer({ conversationId, userId, question, send })
+    await tokenUsage.trackTokenUsage(userId, question, content, 'chat')
+      .catch(error => console.error("Couldn't count this answer:", error))
 
-    await tokenUsage.trackTokenUsage(
-      userId,
-      message,
-      result.text,
-      'chat'
-    )
-
-    return res.json({
-      content: result.text,
-      messageId: result.messageId,
-      audioUrl: result.audioUrl,
-      usedSearchTool: result.usedSearchTool,
-      remainingTokens: await tokenUsage.getUsageStats(userId).then(stats => stats.remaining)
-    })
-
+    send({ done: true, audioUrl })
+    res.end()
   } catch (error) {
     if (error.message === 'Conversation not found') {
-      return res.status(404).json({ error: "We couldn't find this chat" })
+      return res.status(404).json({ error: "This chat isn't here anymore." })
     }
     console.error('AI route error:', error)
-    res.status(500).json({ error: "We couldn't answer that, and it didn't cost you anything. Please try again." })
+    const problem = { error: "We couldn't answer that, and it didn't cost you anything. Please try again." }
+    if (!res.headersSent) return res.status(500).json(problem)
+    send(problem)
+    res.end()
   }
 })
 
