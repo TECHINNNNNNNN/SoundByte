@@ -34,3 +34,8 @@ test('starts 30 new days when the last month is over', async () => {
   const db = fakeDb({ months: [month('2026-11-20', '2026-12-20')] })
   assert.deepEqual(await billingPeriod(db, 'ann', now), month('2026-12-26', '2027-01-25'))
 })
+
+test('a new month starts at midnight, so two first uses at once get the same one', async () => {
+  const later = new Date('2026-12-26T15:30:00.123Z')
+  assert.deepEqual(await billingPeriod(fakeDb({}), 'ann', later), month('2026-12-26', '2027-01-25'))
+})

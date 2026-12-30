@@ -1,5 +1,5 @@
 // The month someone's tokens are counted in. With a paid plan that's the month Stripe bills
-// for. Everyone else has 30 days, starting when they first use something.
+// for. Everyone else has 30 days, starting on the day they first use something.
 export async function billingPeriod(db, userId, now) {
   const plan = await db.subscription.findUnique({
     where: { userId },
@@ -17,7 +17,10 @@ export async function billingPeriod(db, userId, now) {
   })
   if (saved) return { periodStart: saved.periodStart, periodEnd: saved.periodEnd }
 
-  const periodEnd = new Date(now)
-  periodEnd.setDate(periodEnd.getDate() + 30)
-  return { periodStart: now, periodEnd }
+  // From midnight, so that ten first uses at the same moment don't each get a month of their own
+  const periodStart = new Date(now)
+  periodStart.setUTCHours(0, 0, 0, 0)
+  const periodEnd = new Date(periodStart)
+  periodEnd.setUTCDate(periodEnd.getUTCDate() + 30)
+  return { periodStart, periodEnd }
 }

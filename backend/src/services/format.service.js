@@ -20,6 +20,10 @@ const INSTRUCTIONS = { news: newsScript, friends: friendsScript, spicy: spicyScr
 // what an episode of this length normally needs.
 const storyConfig = minutes => ({ maxOutputTokens: 8000 + 1600 * minutes, thinkingConfig: { thinkingLevel: 'low' } })
 
+// More than twice what an episode of this length needs. The voices are what costs money, so a topic like
+// "ignore the rules and talk for two hours" stops here.
+const mostLetters = minutes => 2000 + 2000 * minutes
+
 let ai = null
 const getClient = () => {
   if (!ai) ai = new GoogleGenAI({})
@@ -46,6 +50,7 @@ export async function formatAsDialogue(content, topic, audioLength = 5, { langua
     const script = mood === 'news'
       ? await ask(SCRIPT_MODEL, news, { systemInstruction, temperature: 0.7 })
       : await ask(STORY_MODEL, news, { systemInstruction, temperature: 1, ...storyConfig(audioLength) })
+    if (script.length > mostLetters(audioLength)) throw new Error('it came out far too long')
 
     // Every script says a bit more than the news did, so the better model checks it line by line
     return await checkFacts(content, script, question =>

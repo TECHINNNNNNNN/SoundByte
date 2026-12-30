@@ -4,9 +4,13 @@ import { prisma } from '../lib/db.js'
 import * as multiSpeakerTTS from './multiSpeakerTTS.service.js'
 import * as s3Service from './s3.service.js'
 import { hasPro } from './stripe.js'
+import { pay } from './tokenUsage.js'
 import { CHAT_MODEL } from './chatModel/chatModel.js'
+import { priceOf, priceUpFront } from './chatPrice/chatPrice.js'
 import { createAudioTool } from './createAudioTool/createAudioTool.js'
+import { ThrownAway } from './payFirst/payFirst.js'
 import { writeAnswer } from './writeAnswer/writeAnswer.js'
+import { isGone } from '../utils/isGone/isGone.js'
 
 const recordPodcast = async (script, messageId) => {
   const { audioContent, format } = await multiSpeakerTTS.generateMultiSpeakerAudio(script, [
@@ -22,11 +26,13 @@ const saveQuestion = (conversationId, content) => prisma.conversation.update({
   data: { updatedAt: new Date(), messages: { create: { role: 'user', content } } }
 })
 
-// The shows on someone's table, the newest first, like the page shows them
+// The shows on someone's table, the newest first, like the page shows them. The model reads all of them for every
+// answer, so there's a limit.
 const showsOf = userId => prisma.digest.findMany({
   where: { userId },
   include: { _count: { select: { deliveries: true } } },
-  orderBy: { createdAt: 'desc' }
+  orderBy: { createdAt: 'desc' },
+  take: 30
 })
 
 // Answers a question and saves both. `send` gets each piece as soon as it's there: first the answer's id, then its
@@ -37,10 +43,15 @@ export const answer = async ({ conversationId, userId, question, wantsPodcast, s
     where: { id: conversationId, userId },
     include: { messages: { where: { content: { not: '' } }, orderBy: { createdAt: 'desc' }, take: 10 } }
   })
-  if (!conversation) throw new Error('Conversation not found')
+  if (!conversation) throw new ThrownAway()
 
+  return pay({ userId, price: priceUpFront(wantsPodcast) }, () =>
+    answerPaid(conversation, { question, wantsPodcast, send }))
+}
+
+async function answerPaid({ id: conversationId, userId, messages: newestFirst }, { question, wantsPodcast, send }) {
   const [shows, isPro] = await Promise.all([showsOf(userId), hasPro(userId)])
-  const messages = conversation.messages.reverse()
+  const messages = newestFirst.reverse()
   const newest = messages.at(-1)
   // It's already there when they ask again after something went wrong
   if (newest?.role !== 'user' || newest.content !== question) {
@@ -54,7 +65,7 @@ export const answer = async ({ conversationId, userId, question, wantsPodcast, s
   let audioUrl = null
   const saveAudio = async script => { audioUrl = await recordPodcast(script, id) }
   try {
-    const { content, draft } = await writeAnswer({
+    const { content, draft, searches } = await writeAnswer({
       model: openai(CHAT_MODEL),
       messages,
       shows,
@@ -67,10 +78,9 @@ export const answer = async ({ conversationId, userId, question, wantsPodcast, s
     await prisma.message.create({
       data: { id, conversationId, role: 'assistant', content, audioUrl, ...(draft && { metadata: { draft } }) }
     })
-    return { content, audioUrl }
+    return { audioUrl, price: priceOf({ question, answer: content, searches, hasClip: audioUrl !== null }) }
   } catch (error) {
-    // Nothing else knows about this file, for example when the chat was thrown away meanwhile
-    if (audioUrl) await s3Service.removeAudio([audioUrl])
-    throw error
+    if (audioUrl) await s3Service.removeAudio([audioUrl]) // Nothing else knows about this file
+    throw isGone(error) ? new ThrownAway() : error
   }
 }

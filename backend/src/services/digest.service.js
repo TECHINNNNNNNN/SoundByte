@@ -12,8 +12,9 @@ import { outOfTokensUntil } from './outOfTokensUntil/outOfTokensUntil.js'
 import { episodesInProgress } from './episodesInProgress/episodesInProgress.js'
 import { usualStepTimes } from './usualStepTimes/usualStepTimes.js'
 import * as stripeService from './stripe.js';
-import { getUsageStats } from './tokenUsage.js'
-import { canAffordEpisode } from './canAffordEpisode/canAffordEpisode.js'
+import { getUsageStats, pay } from './tokenUsage.js'
+import { ThrownAway } from './payFirst/payFirst.js'
+import { paidEpisodes } from './paidEpisodes/paidEpisodes.js'
 import { planNextEpisode } from './planNextEpisode/planNextEpisode.js'
 import { isLate } from './isLate/isLate.js'
 import { takeDueDigest } from './takeDueDigest/takeDueDigest.js'
@@ -21,6 +22,7 @@ import { workThrough } from './workThrough/workThrough.js'
 import { episodeHandover } from './episodeHandover/episodeHandover.js'
 import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
 import { HOSTS } from './showStyles/showStyles.js'
+import { isGone } from '../utils/isGone/isGone.js'
 import { lastRunAt } from '../utils/lastRunAt/lastRunAt.js'
 import { plainTranscript } from '../utils/plainTranscript/plainTranscript.js'
 
@@ -60,7 +62,7 @@ export async function generateDigest(digestId, options) {
   return { delivery, emailError }
 }
 
-// basically: research -> format -> audio -> store
+// basically: pay -> research -> format -> audio -> store
 async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) {
   const digest = await prisma.digest.findUnique({
     where: { id: digestId },
@@ -73,16 +75,20 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
 
   // An extra episode leaves the schedule alone, unless it takes the place of a late one
   const isScheduledOne = onSchedule || isLate(digest, new Date())
+  const order = { userId: digest.userId, price: costOf(digest), digestId: isScheduledOne ? digestId : undefined }
 
-  // Checked before any AI runs, so an episode nobody can pay for costs nothing
-  const tokenCost = costOf(digest)
-  if (onSchedule) {
-    const { setAside, remaining } = await getUsageStats(digest.userId)
-    if (!canAffordEpisode(tokenCost, setAside[digestId] ?? 0, remaining)) {
-      throw new Error('Out of tokens')
+  return pay(order, async () => {
+    if (isScheduledOne) paidEpisodes.add(digest)
+    try {
+      return await makePaidOne(digest, { isScheduledOne, beforeSaving })
+    } finally {
+      paidEpisodes.delete(digest)
     }
-  }
+  })
+}
 
+async function makePaidOne(digest, { isScheduledOne, beforeSaving }) {
+  const digestId = digest.id
   inProgress.setUsualTimes(digestId, await usualStepTimes(prisma, digest))
 
   const period = digest.frequency === 'daily' ? 'day' : digest.frequency === 'weekly' ? 'week' : 'month'
@@ -132,16 +138,9 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
     }),
     ...(isScheduledOne ? [planNextEpisode(prisma, digest, new Date())] : [])
   ]).catch(async error => {
-    // The digest was deleted meanwhile, and nothing else knows about this file
-    await removeAudio([audioUrl])
-    throw error
+    await removeAudio([audioUrl]) // Nothing else knows about this file
+    throw isGone(error) ? new ThrownAway() : error
   })
-
-
-  // Track token usage for this generation
-  await stripeService.trackUsage(digest.userId, tokenCost);
-  
-  console.log(`📊 Digest generated - ${tokenCost} tokens tracked for user ${digest.userId}`);
 
   return { digest, delivery }
 }

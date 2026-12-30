@@ -1,67 +1,26 @@
-import * as stripeService from './stripe.js';
+import { prisma } from '../lib/db.js'
+import * as stripeService from './stripe.js'
+import { payFirst } from './payFirst/payFirst.js'
+import { takePayment } from './takePayment/takePayment.js'
+import { dailyCount } from '../utils/dailyCount/dailyCount.js'
 
-// Simple token estimation (1 token ≈ 4 characters)
-export function estimateTokens(text) {
-  return Math.ceil(text.length / 4);
+// `digestId` is only for a planned episode, because that's what we kept tokens for
+async function take({ userId, price, digestId }) {
+  const usage = await stripeService.getUsage(userId)
+  const setAside = usage.fitting.find(({ id }) => id === digestId)?.left
+  const taken = await takePayment(prisma, { usage, price, setAside })
+  return taken ? { userId, periodStart: usage.periodStart } : null
 }
 
-/**
- * Check if user has tokens available before making AI call
- *
- * @param userId - The user's database ID
- * @param estimatedTokens - Estimated tokens needed for the operation
- * @returns Object with allowed status, remaining tokens, and a message if it's not allowed
- */
-export async function checkTokensAvailable(userId, estimatedTokens = 0) {
-  const remainingTokens = await stripeService.getRemainingTokens(userId);
+const change = ({ month }, more) =>
+  prisma.usage.updateMany({ where: month, data: { tokens: { increment: more } } })
 
-  if (remainingTokens > 0 && estimatedTokens <= remainingTokens) {
-    return { allowed: true, remainingTokens };
-  }
-
-  const problem = remainingTokens > 0
-    ? "There isn't enough left this month for such a long message."
-    : "There's nothing left this month.";
-
-  return {
-    allowed: false,
-    remainingTokens,
-    message: `${problem} ${await stripeService.tokenHint(userId)}`
-  };
-}
-
-/**
- * Track token usage after AI call completes
- */
-export async function trackTokenUsage(
-  userId,
-  promptText,
-  responseText,
-  service = 'chat'
-) {
-  const promptTokens = estimateTokens(promptText);
-  const responseTokens = estimateTokens(responseText);
-  const totalTokens = promptTokens + responseTokens;
-
-  console.log(`📊 Token usage for ${service}:`, {
-    prompt: promptTokens,
-    response: responseTokens,
-    total: totalTokens
-  });
-
-  // Track the usage
-  const allowed = await stripeService.trackUsage(userId, totalTokens);
-
-  if (!allowed) {
-    console.warn(`⚠️ User ${userId} exceeded token limit`);
-  }
-
-  return totalTokens;
-}
+// Everything that costs us money goes through pay. Three daily shows that fail all day are 9 failures.
+export const { pay, giveBackAll } = payFirst({ take, change, failures: dailyCount(15) })
 
 /**
  * Get current usage stats for user
- * 
+ *
  * Returns detailed breakdown of token usage including:
  * - Tokens consumed
  * - Tokens allocated to digests

@@ -77,7 +77,7 @@ test('passes on a show field by field, and stops there, because only a person ca
   const model = pretend(writesDown(json, json.match(/.{1,7}/g)))
   const { answer, drafts, words } = ask(model)
 
-  assert.deepEqual(await answer, { content: 'Serie A', draft: SHOW })
+  assert.deepEqual(await answer, { content: 'Serie A', draft: SHOW, searches: 0 })
   assert.deepEqual(drafts[0], { title: 'Serie A' })
   assert.deepEqual(drafts.map(fields => Object.keys(fields).length), [1, 2, 3, 4, 5, 8, 9])
   assert.deepEqual(words, [])
@@ -89,7 +89,7 @@ test('a change only says what is different, and about which show', async () => {
   const { answer, drafts } = ask(model)
 
   const change = { showId: 'show-a', audioLength: 2, isActive: false }
-  assert.deepEqual(await answer, { content: 'Gold', draft: change })
+  assert.deepEqual(await answer, { content: 'Gold', draft: change, searches: 0 })
   assert.deepEqual(drafts, [{ showId: 'show-a', audioLength: 2 }, change])
   assert.equal(model.asked.length, 1)
 })
@@ -111,7 +111,7 @@ test('when it wrote nothing down, asks again with nothing left but the search', 
   for (const first of pointless) {
     const model = pretend(first, [...says(["I can't do that."]), ends('stop')])
     const { answer, drafts } = ask(model)
-    assert.deepEqual(await answer, { content: "I can't do that.", draft: null })
+    assert.deepEqual(await answer, { content: "I can't do that.", draft: null, searches: 0 })
     assert.deepEqual(drafts, [])
 
     assert.deepEqual(model.asked.map(toolsOf), [['web_search', 'draftShow', 'changeShow'], ['web_search']])
@@ -131,13 +131,25 @@ test('never passes off a show that makes no sense as a finished one', async () =
     writesDown(JSON.stringify({ ...SHOW, audioLength: 60 }), []),
     [...says(['That is too long.']), ends('stop')]
   )
-  assert.deepEqual(await ask(model).answer, { content: 'That is too long.', draft: null })
+  assert.deepEqual(await ask(model).answer, { content: 'That is too long.', draft: null, searches: 0 })
 })
 
 test('passes on the words as they come, and gives back the whole answer', async () => {
   const { answer, words } = ask(pretend([...says(['Not ', 'much.']), ends('stop')]))
-  assert.deepEqual(await answer, { content: 'Not much.', draft: null })
+  assert.deepEqual(await answer, { content: 'Not much.', draft: null, searches: 0 })
   assert.deepEqual(words, ['Not ', 'much.'])
+})
+
+test('counts every search, also when it had to ask twice', async () => {
+  const search = id => [
+    { type: 'tool-call', toolCallId: id, toolName: 'web_search', input: '{}', providerExecuted: true },
+    { type: 'tool-result', toolCallId: id, toolName: 'web_search', result: { sources: [] }, providerExecuted: true }
+  ]
+  const once = pretend([...search('a'), ...search('b'), ...says(['Not much.']), ends('stop')])
+  assert.equal((await ask(once).answer).searches, 2)
+
+  const twice = pretend([...search('a'), ...changes({})], [...search('b'), ...says(['Not much.']), ends('stop')])
+  assert.equal((await ask(twice).answer).searches, 2)
 })
 
 test('after a press, makes one podcast and nothing else, and then says that it is ready', async () => {

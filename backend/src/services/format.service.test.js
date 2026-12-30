@@ -72,6 +72,12 @@ test("fails when the script is cut off, so half an episode doesn't go out", asyn
   await assert.rejects(formatAsDialogue('some research', 'space', 5, { mood: 'spicy' }), /cut off halfway/)
 })
 
+test("fails when the script is far too long, before anyone records it", async t => {
+  const asked = googleAnswers(t, `HOST: ${'blah '.repeat(1300)}`)
+  await assert.rejects(formatAsDialogue('some research', 'space', 2), /far too long/)
+  assert.equal(asked.length, 1)
+})
+
 test('fails when Google does, instead of reading out the research', async t => {
   googleSays(t, 503, { error: { code: 503, message: 'overloaded' } })
   await assert.rejects(formatAsDialogue('some research', 'space'), /Script failed: .*overloaded/)

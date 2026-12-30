@@ -6,6 +6,7 @@ import { billingPeriod } from './billingPeriod/billingPeriod.js';
 import { isLateMessage } from './isLateMessage/isLateMessage.js';
 import { digestsThatFit } from './digestsThatFit/digestsThatFit.js';
 import { episodesLeft } from './episodesLeft/episodesLeft.js';
+import { paidEpisodes } from './paidEpisodes/paidEpisodes.js';
 import { tokensShort } from './tokensShort/tokensShort.js';
 import { isAdmin } from './isAdmin/isAdmin.js';
 import { closeCheckouts } from './closeCheckouts/closeCheckouts.js';
@@ -52,10 +53,11 @@ export const DIGEST_FREQUENCY_MULTIPLIER = {
 // What a digest costs: a full month of it, and only the episodes still to come this month
 function digestCosts(digest, periodEnd) {
   const perEpisode = DIGEST_TOKEN_COST[digest.audioLength] || 8000;
+  const unpaid = episodesLeft(digest, periodEnd, new Date()) - (paidEpisodes.has(digest) ? 1 : 0);
   return {
     id: digest.id,
     month: perEpisode * DIGEST_FREQUENCY_MULTIPLIER[digest.frequency],
-    left: perEpisode * episodesLeft(digest, periodEnd, new Date())
+    left: perEpisode * Math.max(0, unpaid)
   };
 }
 
@@ -377,31 +379,6 @@ export async function hasActiveSubscription(userId) {
 // Admins get what Pro gets, without paying
 export async function hasPro(userId) {
   return (await isAdmin(prisma, userId)) || (await hasActiveSubscription(userId));
-}
-
-/**
- * Track token usage - returns true if within limits
- * 
- * Adds to this month's usage, or saves the new month if this is its first use.
- * @param userId - The user's database ID
- * @param tokens - Number of tokens to track
- * @returns true if user is within limits, false if over limit
- */
-export async function trackUsage(userId, tokens) {
-  const month = await getMonth(userId);
-
-  await prisma.usage.upsert({
-    where: { userId_periodStart: { userId, periodStart: month.periodStart } },
-    create: { ...month, tokens },
-    update: { tokens: { increment: tokens } }
-  });
-
-  // Check if within limits: consumed + allocated must not exceed available
-  const usage = await getUsage(userId);
-  const available = usage.tokenLimit + usage.extraTokens;
-  const consumed = usage.tokens + usage.allocatedTokens;
-
-  return consumed <= available;
 }
 
 /**

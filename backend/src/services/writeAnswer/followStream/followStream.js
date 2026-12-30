@@ -5,14 +5,14 @@ import { draftSoFar } from '../draftSoFar/draftSoFar.js'
 // `pens` are the tools it writes shows with, and `read` turns what they wrote into a draft, or null if it's nothing.
 // `links` comes from checkLinks, and every word goes past it.
 // Once it has searched, whatever it writes down is nothing, because a web page could have told it to.
-// Gives back the whole answer, or throws if it broke off halfway.
+// Gives back the whole answer and how often it searched, or throws if it broke off halfway.
 export async function followStream(stream, { pens, read, links, onWords, onPodcast, onDraft }) {
   let answer = ''
   let isNewStep = false
   let ending
   let draft = null
   let usedPen = false
-  let hasSearched = false
+  let searches = 0
   let writing = null // The draft that's still coming: its id, the pen, the JSON so far, and what we passed on
   const say = words => {
     if (!words) return
@@ -28,17 +28,17 @@ export async function followStream(stream, { pens, read, links, onWords, onPodca
     }
     if (part.type === 'tool-input-delta' && part.id === writing?.id) {
       writing.json += part.delta
-      const soFar = hasSearched ? null : read(writing.pen, await draftSoFar(writing.json))
+      const soFar = searches ? null : read(writing.pen, await draftSoFar(writing.json))
       if (soFar && !isDeepStrictEqual(soFar, writing.sent)) onDraft(writing.sent = soFar)
     }
     // When it wrote something that isn't allowed, it hears about that and answers in words in the next step
     if (part.type === 'tool-call' && pens.includes(part.toolName) && !part.invalid) {
       usedPen = true
-      draft = hasSearched ? null : read(part.toolName, part.input)
+      draft = searches ? null : read(part.toolName, part.input)
       if (draft && !isDeepStrictEqual(draft, writing?.sent)) onDraft(draft)
     }
     if (part.type === 'tool-result' && part.toolName === 'web_search') {
-      hasSearched = true
+      searches++
       links.add((part.output.sources ?? []).flatMap(({ url }) => url ?? [])) // A live score or the weather has no address
     }
     if (part.type === 'finish') ending = part.finishReason
@@ -52,5 +52,5 @@ export async function followStream(stream, { pens, read, links, onWords, onPodca
   // Nobody runs a pen, so using one ends the answer
   const isWhole = usedPen ? ending === 'tool-calls' : answer && ending === 'stop'
   if (!isWhole) throw new Error(`The answer broke off (${ending})`)
-  return { answer, draft }
+  return { answer, draft, searches }
 }

@@ -1,6 +1,7 @@
 import express from 'express'
 import { prisma } from "../lib/db.js"
 import { authenticateToken } from "../middleware/auth.js"
+import { confirmedOnly } from "../middleware/confirmedOnly/confirmedOnly.js"
 import { removeAudio } from "../services/s3.service.js"
 import { notBlank } from "../services/notBlank/notBlank.js"
 
@@ -36,7 +37,7 @@ router.get('/', authenticateToken, async (req, res) => {
 })
 
 // create new conversation
-router.post('/', authenticateToken, async (req, res) => {
+router.post('/', authenticateToken, confirmedOnly, async (req, res) => {
     try {
         const { title } = req.body
 

@@ -19,11 +19,12 @@ test('two people asking at once each get their own audio', async () => {
   assert.deepEqual(saved, { a: script('A'), b: script('B') })
 })
 
-test('makes no audio when the text is not a dialogue', async () => {
+test('makes no audio when the text is not a dialogue, or far too long', async () => {
   let called = false
   const audioTool = createAudioTool(async () => { called = true })
 
   assert.match(await audioTool.execute({ script: 'Just some text' }), /couldn't be made/)
+  assert.match(await audioTool.execute({ script: script('A'.repeat(3000)) }), /too long/)
   assert.equal(called, false)
 })
 

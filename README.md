@@ -50,7 +50,7 @@ If a step before the email fails, the run stops and costs the user nothing. It's
 
 **Answers stream over a normal HTTP response.** A chat is one question and one answer, so it doesn't need a WebSocket. If the connection drops, the server still finishes the answer and saves it.
 
-**A monthly budget per account.** Every model call costs money. Tokens for scheduled episodes are set aside first, so chatting can't use them up.
+**A monthly budget per account.** Every model call costs money. Tokens for scheduled episodes are set aside first, so chatting can't use them up. Everything is paid for before the work starts, in one database update, so a hundred requests at the same moment can't spend the same tokens. When we fail, you get them back.
 
 **Stripe events only say "look again".** They can arrive twice or in the wrong order, so the server handles each one once and asks Stripe for the plan's current status.
 

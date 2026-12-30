@@ -18,6 +18,9 @@ import { removeAudio } from '../services/s3.service.js';
 import { resetAlarm } from '../services/scheduler.service.js';
 import { inProgress } from '../services/digest.service.js';
 import { isWaiting } from '../services/isWaiting/isWaiting.js';
+import { NotEnough, ThrownAway, TooManyFailures } from '../services/payFirst/payFirst.js';
+import { paidEpisodes } from '../services/paidEpisodes/paidEpisodes.js';
+import { recordingTurn } from '../services/recordingTurn/recordingTurn.js';
 import { nextRunAt } from '../utils/schedule.js';
 import { weekdayIn } from '../utils/weekdayIn/weekdayIn.js';
 
@@ -63,7 +66,9 @@ router.get('/', authenticateToken, async (req, res) => {
     const usage = await getUsageStats(req.user.id);
     const now = new Date();
     res.json(digests.map(digest => {
-      const until = outOfTokensUntil(digest, stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000, usage);
+      const until = paidEpisodes.has(digest)
+        ? null
+        : outOfTokensUntil(digest, stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000, usage);
       const waiting = !until && isWaiting(digest, req.user, now);
       return {
         ...digest,
@@ -256,7 +261,8 @@ router.put('/:id', authenticateToken, async (req, res) => {
       updates.nextGenerationAt = nextAfterPause({ ...edited, ...updates }, now);
     }
 
-    if (costMayChange) {
+    // An earlier day can mean one more episode this month
+    if (costMayChange || updates.nextGenerationAt) {
       const noRoom = await stripeService.noRoomFor(req.user.id, { ...digest, ...updates }, digest);
       if (noRoom) return res.status(403).json(noRoom);
     }
@@ -275,8 +281,9 @@ router.put('/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Generate digest manually (for testing)
+// "Make one now"
 router.post('/:id/generate', authenticateToken, async (req, res) => {
+  let done;
   try {
     const digest = await prisma.digest.findFirst({
       where: { id: req.params.id, userId: req.user.id }
@@ -294,14 +301,9 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'This show is paused. Start it again first.' });
     }
 
-    // Check if user has enough tokens for this generation
-    const estimatedCost = stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000;
-    const remainingTokens = await stripeService.getRemainingTokens(req.user.id);
-    
-    if (remainingTokens < estimatedCost) {
-      return res.status(403).json({
-        error: `There isn't enough left this month for another episode. ${await stripeService.tokenHint(req.user.id)}`
-      });
+    done = recordingTurn(req.user.id);
+    if (!done) {
+      return res.status(409).json({ error: "We're still making one for you. Please wait until it's ready." });
     }
 
     // Import dynamically to avoid circular dependencies
@@ -312,17 +314,29 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
       message: 'Digest generated successfully',
       audioUrl: delivery.audioUrl,
       deliveryId: delivery.id,
-      emailed: !emailError,
-      tokensUsed: estimatedCost
+      emailed: !emailError
     });
   } catch (error) {
     if (error.message === 'Already being made') {
       return res.status(409).json({ error: 'This episode is already being made.' });
     }
+    if (error instanceof NotEnough) {
+      return res.status(403).json({
+        error: `There isn't enough left this month for another episode. ${await stripeService.tokenHint(req.user.id)}`
+      });
+    }
+    if (error instanceof ThrownAway) {
+      return res.status(404).json({ error: "This show isn't here anymore." });
+    }
+    if (error instanceof TooManyFailures) {
+      return res.status(429).json({ error: "This didn't work many times today. Please try again tomorrow." });
+    }
 
     // The reason only goes in the log, because it can be raw text from Google
     console.error('Generate digest error:', error);
     res.status(500).json({ error: "We couldn't make this episode, and it didn't cost you anything. Please try again in a few minutes." });
+  } finally {
+    done?.();
   }
 });
 
