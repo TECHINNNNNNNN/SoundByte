@@ -24,6 +24,9 @@ import { stripe } from "../services/stripe.js"
 import { resend } from "../services/email.service.js"
 import { resetAlarm } from "../services/scheduler.service.js"
 import { verifyToken } from "../utils/jwt.js"
+import { dailyCount } from "../utils/dailyCount/dailyCount.js"
+import { inboxKey } from "../utils/inboxKey/inboxKey.js"
+import { isEmail } from "../utils/isEmail/isEmail.js"
 import { tidyName } from "../utils/tidyName/tidyName.js"
 import { loginCode } from "../utils/loginCode/loginCode.js"
 import { dropTicket, readTicket } from "../utils/loginTicket/loginTicket.js"
@@ -37,7 +40,13 @@ const SITE_URL = process.env.CLIENT_URL || 'http://localhost:5173'
 // Signing up sends a confirm email too, so both routes share one count
 const limitConfirmEmails = limitEmails()
 
-router.post('/register', limitSignUps(), limitTakenEmails(), limitConfirmEmails, async (req, res) => {
+// Goes before the limits, because they count by address
+const needsRealEmail = (req, res, next) => {
+    if (isEmail(req.body?.email)) return next()
+    res.status(400).json({ message: "Please check your email address." })
+}
+
+router.post('/register', needsRealEmail, limitSignUps(), limitTakenEmails(), limitConfirmEmails, async (req, res) => {
     try {
         const { email, password } = req.body
 
@@ -169,7 +178,12 @@ router.post('/login', limitLogins(), async (req, res) => {
     }
 })
 
-router.post('/forgot-password', limitResetEmails(), limitEmails(), async (req, res) => {
+// 5 reset emails a day for each account. Accounts that never confirmed their email share the 5 of their inbox,
+// or someone could sign up as ann+1 and ann+2 and flood Ann.
+const resetEmails = dailyCount(5)
+const countedFor = user => user.emailVerified ? user.id : inboxKey(user.email)
+
+router.post('/forgot-password', limitResetEmails(), async (req, res) => {
     const email = req.body?.email
     if (!email || typeof email !== 'string') {
         return res.status(400).json({ message: "Email is required" })
@@ -180,7 +194,9 @@ router.post('/forgot-password', limitResetEmails(), limitEmails(), async (req, r
 
     try {
         const user = await prisma.user.findUnique({ where: { email } })
-        if (user) await sendResetEmail(resend, user)
+        if (!user || resetEmails.isFull(countedFor(user))) return
+        resetEmails.add(countedFor(user))
+        await sendResetEmail(resend, user)
     } catch (error) {
         console.error("Error sending reset email:", error)
     }
