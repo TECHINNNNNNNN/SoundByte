@@ -6,18 +6,20 @@ import styles from './Lines.module.css'
 
 // What the papers are written with: a title, paragraphs, facts, what went wrong, and a row of tools.
 
-export function Title({ children }: { children: string }) {
+const byHand = (text: ReactNode) => (typeof text === 'string' ? <Hand>{text}</Hand> : text)
+
+export function Title({ children }: { children: ReactNode }) {
   return (
     <h2 id={useContext(TitleId)} className={`${styles.title} ${pens.pen}`}>
-      <Hand>{children}</Hand>
+      {byHand(children)}
     </h2>
   )
 }
 
-export function About({ children }: { children: string }) {
+export function About({ children }: { children: ReactNode }) {
   return (
     <p className={`${styles.about} ${pens.pencil}`}>
-      <Hand>{children}</Hand>
+      {byHand(children)}
     </p>
   )
 }

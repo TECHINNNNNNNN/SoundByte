@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { serverMessage } from '../../../utils/serverMessage/serverMessage'
 import { Send, TextBox } from '../../Form/Form'
+import Hand from '../../Hand/Hand'
+import pens from '../../Hand/Hand.module.css'
 import { Fact, Title, Tools, Trouble } from '../../Lines/Lines'
 import Sure from '../../Sure/Sure'
 import { useTable } from '../../TableContext/TableContext'
@@ -9,22 +11,27 @@ import Tool from '../../Tool/Tool'
 import { usePapers } from '../../usePapers/usePapers'
 import type { Coming } from '../../useTalk/followAnswer/followAnswer'
 import { talkName } from '../AskPaper/talkName/talkName'
-import styles from '../wholeSheet.module.css'
+import sheet from '../wholeSheet.module.css'
+import styles from './ChatPaper.module.css'
+import Corrected from './DraftShow/Corrected/Corrected'
+import DraftShow from './DraftShow/DraftShow'
+import { onPaper } from './onPaper/onPaper'
+import { readTalk } from './readTalk/readTalk'
 import Said from './Said/Said'
 
-const YES_A_CLIP = 'Yes, please make the audio.' // The answer it waits for after it offered one
+const PODCAST = 'Make it a podcast'
 
 // What it's doing while there are no new words to read
-function doing({ content, isMakingPodcast, isCutOff }: Coming) {
+function doing({ content, draft, isMakingPodcast, isCutOff }: Coming) {
   if (isCutOff) return 'The connection dropped. Getting the rest'
   if (isMakingPodcast) return 'Making the podcast. This can take a minute'
-  return content ? '' : 'Looking it up'
+  return content || draft ? '' : 'One moment'
 }
 
 // One chat: what you asked and what it found
 export default function ChatPaper() {
   const { conversationId: id = '' } = useParams()
-  const { myTalk, player } = useTable()
+  const { myShows, myTalk, player } = useTable()
   const { turnBack } = usePapers()
   const [isThrowing, setIsThrowing] = useState(false)
   const [trouble, setTrouble] = useState('')
@@ -40,7 +47,7 @@ export default function ChatPaper() {
   if (!talk) {
     const named = myTalk.earlier.find((one) => one.id === id)
     return (
-      <div className={styles.sheet}>
+      <div className={sheet.sheet}>
         <Title>{wentWrong || (named ? talkName(named) : 'One moment')}</Title>
       </div>
     )
@@ -48,10 +55,17 @@ export default function ChatPaper() {
 
   const coming = myTalk.coming[id]
   const nowDoing = coming && doing(coming)
+  const { said, draft, before } = readTalk(talk.messages, coming)
   // The first question is already the title
-  const said = talk.messages.filter(({ content }, i) => i > 0 || content.trim() !== talk.title)
-  const latest = talk.messages.at(-1)
-  const canMakeClip = latest?.role === 'assistant' && !latest.audioUrl
+  if (said[0]?.id === talk.messages[0]?.id && said[0]?.content.trim() === talk.title) said.shift()
+  const paper = draft && onPaper(draft, before, myShows.shows ?? [])
+  const isGone = paper === null && myShows.shows
+  const name = paper?.now.title && <Corrected was={paper.was?.title} now={paper.now.title} />
+  // With nothing else on it, the paper is the show's own
+  const isAllShow = name && said.length === 0
+  // If a podcast didn't work, they can press for it again
+  const latest = talk.messages.filter(({ role, content }) => role !== 'user' || content !== PODCAST).at(-1)
+  const canMakeClip = latest?.role === 'assistant' && !latest.audioUrl && !latest.metadata?.draft
 
   const say = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -73,15 +87,15 @@ export default function ChatPaper() {
   }
 
   return (
-    <div className={styles.sheet}>
-      <Title>{talkName(talk)}</Title>
+    <div className={sheet.sheet}>
+      <Title>{isAllShow ? name : talkName(talk)}</Title>
       {/* In one list, so an answer stays the same thing on the paper when it's finished */}
-      {[
-        ...said.filter((message) => message.id !== coming?.id),
-        ...(coming?.content ? [{ ...coming, role: 'assistant' as const }] : []),
-      ].map((message) => (
+      {said.map((message) => (
         <Said key={message.id} message={message} talkId={id} isComing={message.id === coming?.id} />
       ))}
+      {paper && !isAllShow && <h3 className={`${styles.show} ${pens.pen}`}>{name}</h3>}
+      {paper && <DraftShow {...paper} isWhole={!coming} />}
+      {isGone && <Fact>This show isn't on your table anymore.</Fact>}
       <div role="status">
         {nowDoing && (
           <div className="animate-appear motion-reduce:animate-none">
@@ -92,17 +106,24 @@ export default function ChatPaper() {
       <Trouble>{wentWrong}</Trouble>
 
       {!coming && (
-        <div className={`${styles.bottom} animate-appear motion-reduce:animate-none`}>
+        <div className={`${sheet.bottom} animate-appear motion-reduce:animate-none`}>
           <form onSubmit={say}>
             <TextBox
-              label="Ask more about it"
+              label={paper ? 'What should be different?' : 'Ask more about it'}
               hideLabel
               name="text"
               maxLength={1000}
               autoComplete="off"
-              placeholder="Ask more about it"
+              placeholder={paper ? 'Make it shorter' : 'Ask more about it'}
             />
-            <Send isBusy={false}>Ask</Send>
+            {/* A paper has one red thing to press, and with a show on it that's ordering it */}
+            {paper ? (
+              <button type="submit" className={`${styles.change} ${pens.blue} ${pens.pen} ${pens.underlined}`}>
+                <Hand>Change it</Hand>
+              </button>
+            ) : (
+              <Send isBusy={false}>Ask</Send>
+            )}
           </form>
 
           {isThrowing ? (
@@ -110,15 +131,15 @@ export default function ChatPaper() {
           ) : (
             <Tools>
               {canMakeClip && (
-                <Tool drawing="headphones" onClick={() => myTalk.say(id, YES_A_CLIP)}>
-                  Make it a podcast
+                <Tool drawing="headphones" onClick={() => myTalk.say(id, PODCAST, { wantsPodcast: true })}>
+                  {PODCAST}
                 </Tool>
               )}
               <Tool drawing="back" onClick={() => turnBack('/playground')}>
                 Ask something else
               </Tool>
               <Tool drawing="bin" onClick={() => setIsThrowing(true)}>
-                Throw away
+                {paper ? 'Throw the chat away' : 'Throw away'}
               </Tool>
             </Tools>
           )}

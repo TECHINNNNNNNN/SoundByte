@@ -38,7 +38,7 @@ export function useTalk() {
     }
   }, [])
 
-  const say = useCallback(async (talkId: string, text: string) => {
+  const say = useCallback(async (talkId: string, text: string, { wantsPodcast = false } = {}) => {
     const add = (role: Message['role'], said: Pick<Message, 'id' | 'content' | 'audioUrl'>) =>
       setTalk((now) => {
         if (now?.id !== talkId) return now
@@ -55,7 +55,7 @@ export function useTalk() {
     setTrouble(null)
     add('user', { id: `asked-${Date.now()}`, content: text })
     try {
-      const answer = await followAnswer(askAI(talkId, text), findSaved, (now) =>
+      const answer = await followAnswer(askAI(talkId, text, wantsPodcast), findSaved, (now) =>
         setComing((all) => ({ ...all, [talkId]: now })),
       )
       add('assistant', answer)

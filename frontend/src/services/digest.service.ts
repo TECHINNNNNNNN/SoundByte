@@ -48,6 +48,21 @@ export interface CreateDigestDto extends ShowChoices {
   rightAway: boolean // Make the first episode now, instead of at the chosen time
   preferredHour: number
   preferredMinute: number
+  weekday?: Weekday | null // The day a weekly show comes. Without it, the first one is today or tomorrow
+}
+
+export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'
+
+// A show that the chat wrote down. There is no show yet, only this, until they order it.
+export interface Draft extends ShowChoices {
+  weekday: Weekday | null
+  time: string | null // "07:00", or null to get the first one right away
+}
+
+// A change to a show that's already there: only what's different. It stays on paper until they save it.
+export interface ShowChange extends Partial<Draft> {
+  showId: string
+  isActive?: boolean
 }
 
 interface GeneratedEpisode {
@@ -73,7 +88,7 @@ class DigestService {
     return data
   }
 
-  async updateDigest(id: string, updates: Partial<Digest>): Promise<Digest> {
+  async updateDigest(id: string, updates: Partial<CreateDigestDto & Pick<Digest, 'isActive'>>): Promise<Digest> {
     const { data } = await api.put<Digest>(`/digests/${id}`, updates)
     return data
   }

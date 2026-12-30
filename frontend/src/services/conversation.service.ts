@@ -1,4 +1,5 @@
 import api from './api'
+import type { Draft, ShowChange } from './digest.service'
 
 export interface Conversation {
   id: string
@@ -16,6 +17,7 @@ export interface Message {
   content: string
   audioUrl?: string
   audioDuration?: number
+  metadata?: { draft?: Draft | ShowChange } | null
   createdAt: string
 }
 

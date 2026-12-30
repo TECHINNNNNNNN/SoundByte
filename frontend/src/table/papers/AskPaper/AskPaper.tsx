@@ -44,7 +44,7 @@ export default function AskPaper() {
   return (
     <div className={sheet.sheet}>
       <Title>Ask me anything</Title>
-      <About>Ask about the news. I can make the answer a short podcast.</About>
+      <About>Ask about the news, or tell me what show you want and I'll write it down.</About>
       <form onSubmit={ask}>
         <TextBox
           label="Your question"
@@ -52,7 +52,7 @@ export default function AskPaper() {
           name="question"
           maxLength={1000}
           autoComplete="off"
-          placeholder="What happened in space this week?"
+          placeholder="Serie A gossip, every Monday at 7"
         />
         <Trouble>{trouble}</Trouble>
         <Send isBusy={isBusy}>Ask</Send>

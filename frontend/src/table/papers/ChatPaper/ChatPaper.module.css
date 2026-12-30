@@ -1,0 +1,13 @@
+/* The name of a show that came up in the middle of a chat. */
+.show {
+  padding: 10px 0 0;
+  font-size: 1.15em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--name);
+  -webkit-text-stroke: var(--firm) currentColor;
+}
+
+.change {
+  margin: 8px 0 4px;
+}

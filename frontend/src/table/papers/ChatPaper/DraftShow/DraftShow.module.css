@@ -1,0 +1,10 @@
+/* The empty ones wait for their words, so nothing on the paper moves while it's being written. */
+.line {
+  min-height: calc(1.4em + 4px);
+  padding: 2px 0;
+  line-height: 1.4;
+}
+
+.ordered {
+  margin-top: 14px;
+}

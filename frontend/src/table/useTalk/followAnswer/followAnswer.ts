@@ -1,13 +1,12 @@
 import type { Piece } from '../../../services/ai.service'
+import type { Message } from '../../../services/conversation.service'
+import type { Draft, ShowChange } from '../../../services/digest.service'
 
-export interface Answer {
-  id: string
-  content: string
-  audioUrl?: string
-}
+export type Answer = Pick<Message, 'id' | 'content' | 'audioUrl' | 'metadata'>
 
 /** An answer that's still being written. */
-export interface Coming extends Answer {
+export interface Coming extends Omit<Answer, 'metadata'> {
+  draft?: Partial<Draft> | ShowChange
   isMakingPodcast: boolean
   isCutOff: boolean
 }
@@ -30,10 +29,18 @@ export async function followAnswer(
   change({})
 
   try {
-    for await (const { id, words, isMakingPodcast, done, audioUrl, error } of pieces) {
+    for await (const { id, words, draft, isMakingPodcast, done, audioUrl, error } of pieces) {
       if (error) throw new NoAnswer(error)
-      if (done) return { id: coming.id, content: coming.content, audioUrl: audioUrl ?? undefined }
+      if (done) {
+        return {
+          id: coming.id,
+          content: coming.content,
+          audioUrl: audioUrl ?? undefined,
+          ...(coming.draft && { metadata: { draft: coming.draft as Draft | ShowChange } }), // The server only says it's done when it's whole
+        }
+      }
       if (id) change({ id })
+      if (draft) change({ draft })
       if (isMakingPodcast) change({ isMakingPodcast })
       if (words) change({ content: coming.content + words, isMakingPodcast: false })
     }
