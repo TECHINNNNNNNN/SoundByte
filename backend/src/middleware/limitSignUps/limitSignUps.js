@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
 import { visitorKey } from '../../utils/visitorKey/visitorKey.js'
 
 // 20 new accounts per 15 minutes from one connection, because each one sends an email to an

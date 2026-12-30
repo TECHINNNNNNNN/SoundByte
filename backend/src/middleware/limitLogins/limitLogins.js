@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
 import { visitorKey } from '../../utils/visitorKey/visitorKey.js'
 
 // 10 wrong passwords per 15 minutes from one connection. Logins that work don't count.

@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
 import { inboxKey } from '../../utils/inboxKey/inboxKey.js'
 
 const addressIn = req => req.user?.email ?? req.body?.email

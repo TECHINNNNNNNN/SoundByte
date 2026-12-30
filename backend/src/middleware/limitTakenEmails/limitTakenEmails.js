@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
 import { visitorKey } from '../../utils/visitorKey/visitorKey.js'
 
 // 20 "This email already has an account" answers (409) per 15 minutes from one connection, so nobody can use

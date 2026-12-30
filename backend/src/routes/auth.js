@@ -1,6 +1,7 @@
 import express from "express"
 import { prisma } from "../lib/db.js"
 import { authenticateToken } from "../middleware/auth.js"
+import { limitAllLogins } from "../middleware/limitAllLogins/limitAllLogins.js"
 import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
 import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmails.js"
 import { limitEmails } from "../middleware/limitEmails/limitEmails.js"
@@ -27,6 +28,7 @@ import { resetAlarm } from "../services/scheduler.service.js"
 import { dailyCount } from "../utils/dailyCount/dailyCount.js"
 import { inboxKey } from "../utils/inboxKey/inboxKey.js"
 import { isEmail } from "../utils/isEmail/isEmail.js"
+import { passwordProblem } from "../utils/passwordProblem/passwordProblem.js"
 import { tidyName } from "../utils/tidyName/tidyName.js"
 import { dropLogin, giveLogin, readRefreshToken } from "../utils/loginCookies/loginCookies.js"
 import { dropTicket } from "../utils/loginTicket/loginTicket.js"
@@ -61,9 +63,8 @@ router.post('/register', needsRealEmail, limitSignUps(), limitTakenEmails(), lim
             return res.status(400).json({ message: "Your name needs 1 to 50 characters." })
         }
 
-        if (password.length < 8) {
-            return res.status(400).json({ message: "Password must be at least 8 characters long" })
-        }
+        const problem = passwordProblem(password)
+        if (problem) return res.status(400).json({ message: problem })
 
         const existingUser = await prisma.user.findUnique({
             where: { email }
@@ -88,7 +89,7 @@ router.post('/register', needsRealEmail, limitSignUps(), limitTakenEmails(), lim
 })
 
 
-router.post('/login', limitLogins(), async (req, res) => {
+router.post('/login', limitAllLogins(), limitLogins(), async (req, res) => {
     try {
         const { email, password } = req.body
 
@@ -142,16 +143,12 @@ router.post('/reset-password', async (req, res) => {
             return res.status(400).json({ message: "All fields are required" })
         }
 
-        if (password.length < 8) {
-            return res.status(400).json({ message: "Password must be at least 8 characters long" })
-        }
+        const problem = passwordProblem(password)
+        if (problem) return res.status(400).json({ message: problem })
 
         if (!(await resetPassword(prisma, token, password))) {
             return res.status(400).json({ message: "This link has expired or was already used. Please ask for a new one." })
         }
-
-        // The link also proved the email is theirs, so an episode may be waiting
-        await resetAlarm()
 
         res.json({ message: "Password changed" })
     } catch (error) {
@@ -261,9 +258,6 @@ router.delete('/me', authenticateToken, async (req, res) => {
 // After Google or GitHub: opens a session and brings them back to the site
 async function bringBackToSite(req, res) {
     try {
-        // Signing in may have just confirmed their email, so an episode may be waiting
-        await resetAlarm()
-
         giveLogin(res, await openSession(prisma, req.user.id))
         dropTicket(res)
         res.redirect(`${SITE_URL}/auth/callback?success=true`)

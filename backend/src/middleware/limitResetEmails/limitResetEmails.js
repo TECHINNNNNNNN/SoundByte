@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
 import { visitorKey } from '../../utils/visitorKey/visitorKey.js'
 
 // 5 reset emails per 15 minutes from one connection, so nobody can use us to spam people.
