@@ -1,8 +1,10 @@
-# SoundByte
+# Patongko
+
+Formerly SoundByte.
 
 Pick a topic and get a short podcast about it, with two hosts, in your inbox every day, week or month.
 
-**Live:** [sound-byte-kappa.vercel.app](https://sound-byte-kappa.vercel.app)
+**Live:** [patongko.app](https://patongko.app)
 
 ![The landing page: a bored cat in old headphones next to a radio you can switch on](docs/screenshots/landing.jpg)
 
@@ -67,9 +69,9 @@ If a step before the email fails, the run stops and costs the user nothing. It's
 You need Node 22.18 or newer, a PostgreSQL database, and keys for OpenAI, Google AI Studio, AWS S3, Resend and Stripe.
 
 ```bash
-git clone https://github.com/TECHINNNNNNNN/SoundByte.git
+git clone https://github.com/TECHINNNNNNNN/Patongko.git
 
-cd SoundByte/backend
+cd Patongko/backend
 npm install
 cp .env.example .env      # then fill in your keys
 npx prisma migrate dev
