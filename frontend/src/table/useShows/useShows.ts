@@ -8,7 +8,7 @@ import { dayAndTime } from '../when/when'
 const EVERY = 5000 // ms
 
 // Someone's shows, and what happens to them while the table is open
-export function useShows() {
+export function useShows(isLoggedIn: boolean) {
   const [shows, setShows] = useState<Digest[] | null>(null) // Null until we've had an answer
   const [cantLoad, setCantLoad] = useState(false)
   const [failed, setFailed] = useState<{ showId: string; reason: string } | null>(null)
@@ -41,8 +41,8 @@ export function useShows() {
   }, [put])
 
   useEffect(() => {
-    look()
-  }, [look])
+    if (isLoggedIn) look()
+  }, [isLoggedIn, look])
 
   // See every 5 seconds if there may be news. The server is only asked when there is.
   useEffect(() => {

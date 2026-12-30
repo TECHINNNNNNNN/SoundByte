@@ -8,7 +8,7 @@ const TITLE = 80 // letters
 
 // The chat you're having, and the ones before. It lives on the table, so an answer keeps coming when you put the
 // paper back.
-export function useTalk() {
+export function useTalk(isLoggedIn: boolean) {
   const [talk, setTalk] = useState<Conversation | null>(null)
   const [coming, setComing] = useState<Record<string, Coming | undefined>>({}) // Per chat, the answer that's being written
   const [trouble, setTrouble] = useState<{ talkId: string; reason: string } | null>(null)
@@ -21,8 +21,8 @@ export function useTalk() {
 
   // So the names of your chats are already on the paper when you pick it up
   useEffect(() => {
-    lookBack().catch(() => {}) // The paper asks again, and says what's wrong
-  }, [lookBack])
+    if (isLoggedIn) lookBack().catch(() => {}) // The paper asks again, and says what's wrong
+  }, [isLoggedIn, lookBack])
 
   const throwAway = useCallback(async (talkId: string) => {
     await conversationService.deleteConversation(talkId)

@@ -4,10 +4,16 @@ import api, { type User, type AuthResponse, type UserResponse, type AxiosError }
 import { API_URL } from '../config/api'
 import { tokenManager } from '../services/tokenManager'
 
+// Without tokens there's nobody to check, unless the API is on this same address and cookies can log them in
+const mayBeLoggedIn = () => {
+    const { origin } = window.location
+    return tokenManager.hasTokens() || new URL(API_URL, origin).origin === origin
+}
+
 // Keeps track of who is logged in. Pages read it with useAuth.
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<User | null>(null)
-    const [isLoading, setIsLoading] = useState(true)
+    const [isLoading, setIsLoading] = useState(mayBeLoggedIn)
     const [isAuthenticated, setIsAuthenticated] = useState(false)
 
     const checkAuth = async () => {
@@ -24,17 +30,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     useEffect(() => {
-        const initAuth = async () => {
-            // Only check cookies when same-origin; otherwise require tokens first
-            const { origin } = window.location
-            const sameOrigin = new URL(API_URL, origin).origin === origin
-
-            if (sameOrigin || tokenManager.hasTokens()) {
-                await checkAuth()
-            }
-            setIsLoading(false)
-        }
-        initAuth()
+        if (mayBeLoggedIn()) checkAuth().then(() => setIsLoading(false))
     }, [])
 
     // Follow what happens in other tabs: a logout there is a logout here too

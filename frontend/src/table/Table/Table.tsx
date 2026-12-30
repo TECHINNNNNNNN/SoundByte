@@ -1,7 +1,9 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react'
 import { preload } from 'react-dom'
 import { useLocation } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
 import Bills from '../Bills/Bills'
+import EmptyTable from '../EmptyTable/EmptyTable'
 import { newestOf } from '../episodes/episodes'
 import InHand from '../InHand/InHand'
 import { useSheets } from '../InHand/useSheets/useSheets'
@@ -35,19 +37,22 @@ import styles from './Table.module.css'
 // Only one thing moves here: a paper that you pick up comes from its place on the table. Everything else fades.
 export default function Table() {
   const { pathname } = useLocation()
+  const { isAuthenticated: isLoggedIn } = useAuth()
   const pageRef = useRef<HTMLElement>(null)
   const windowRef = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLDivElement>(null)
+  const thingsRef = useRef<HTMLDivElement>(null)
   const scene = useFit(windowRef)
-  const myShows = useShows()
-  const myPlan = usePlan()
-  const myTalk = useTalk()
+  const myShows = useShows(isLoggedIn)
+  const myPlan = usePlan(isLoggedIn)
+  const myTalk = useTalk(isLoggedIn)
   const player = usePlayer()
   const { shows, cantLoad } = myShows
   // For someone new, the order book also says what's free
   const isNew = shows?.length === 0
   const hasPlan = myPlan.plan !== null || myPlan.cantLoad
-  const { canWrite, canShow } = useReady(pageRef, cantLoad || (isNew ? hasPlan : shows !== null))
+  const hasShows = cantLoad || (isNew ? hasPlan : shows !== null)
+  const { isOpen, canWrite, isLaid } = useReady(pageRef, thingsRef, { isLoggedIn, hasShows })
   preload(paperPicture, { as: 'image' })
 
   const isUp = !isBare(pathname)
@@ -72,7 +77,7 @@ export default function Table() {
       <SceneContext value={scene}>
         <main
           ref={pageRef}
-          className={`${styles.page} ${canShow ? styles.open : ''}`}
+          className={`${styles.page} ${isOpen ? styles.open : ''}`}
           style={{ height, '--unit': `${scale}px` } as CSSProperties}
         >
           <div ref={windowRef} className={measured.window} />
@@ -92,17 +97,23 @@ export default function Table() {
               fetchPriority="high"
             />
             {top > 0 && name === 'tall' && <img className={styles.moreWall} src={wallTall} alt="" />}
-            {canWrite && (
-              <>
-                <Slip />
-                <Telephone newest={shows ? newestOf(shows) : undefined} />
-                <Teapot />
-                <Bills shows={shows ?? []} />
-                <OrderBook count={shows?.length} />
-              </>
-            )}
+            <div ref={thingsRef} inert={!isLaid}>
+              {canWrite && (
+                <>
+                  <Slip />
+                  <Telephone newest={shows ? newestOf(shows) : undefined} canRing={isLaid} />
+                  <Teapot />
+                  <Bills shows={shows ?? []} />
+                  <OrderBook count={shows?.length} />
+                </>
+              )}
+            </div>
+            <EmptyTable photo={photo} isGone={isLaid} />
           </div>
-          {canWrite && <InHand sheets={sheets} placeOf={(path) => whereItLies(tableRef.current!, path)} />}
+          <p role="status" className="sr-only">
+            {!isLaid && 'One moment'}
+          </p>
+          {isLaid && <InHand sheets={sheets} placeOf={(path) => whereItLies(tableRef.current!, path)} />}
         </main>
       </SceneContext>
     </TableContext>

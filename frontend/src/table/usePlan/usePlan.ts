@@ -4,7 +4,7 @@ import { getSubscriptionStatus, getUsageStats } from '../../services/stripe'
 type Plan = Awaited<ReturnType<typeof getSubscriptionStatus>> & Awaited<ReturnType<typeof getUsageStats>>
 
 // Someone's plan and how much of this month they've used
-export function usePlan() {
+export function usePlan(isLoggedIn: boolean) {
   const [plan, setPlan] = useState<Plan | null>(null) // Null until we've had an answer
   const [cantLoad, setCantLoad] = useState(false)
 
@@ -20,8 +20,8 @@ export function usePlan() {
   }, [])
 
   useEffect(() => {
-    lookUp()
-  }, [lookUp])
+    if (isLoggedIn) lookUp()
+  }, [isLoggedIn, lookUp])
 
   return { plan, cantLoad, lookUp }
 }
