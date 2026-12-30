@@ -91,17 +91,15 @@ router.get('/usage', authenticateToken, async (req, res) => {
     const { id: userId } = req.user;
     
     const usage = await stripeService.getUsage(userId);
-    const totalLimit = usage.tokenLimit + usage.extraTokens;
-    const totalUsed = usage.tokens + usage.allocatedTokens;
-    const percentageUsed = totalLimit > 0 ? (totalUsed / totalLimit) * 100 : 0;
+    const { periodStart, periodEnd, tokens, allocated, limit } = usage;
 
     res.json({
-      periodStart: usage.periodStart,
-      periodEnd: usage.periodEnd,
-      tokensUsed: usage.tokens,
-      tokensAllocated: usage.allocatedTokens,
-      tokenLimit: totalLimit,
-      percentageUsed: Math.round(percentageUsed)
+      periodStart,
+      periodEnd,
+      tokensUsed: tokens,
+      tokensAllocated: allocated,
+      tokenLimit: limit,
+      percentageUsed: Math.round((tokens + allocated) / limit * 100)
     });
   } catch (error) {
     console.error('Error getting usage:', error);

@@ -8,12 +8,12 @@ import { dailyCount } from '../utils/dailyCount/dailyCount.js'
 async function take({ userId, price, digestId }) {
   const usage = await stripeService.getUsage(userId)
   const setAside = usage.fitting.find(({ id }) => id === digestId)?.left
-  const taken = await takePayment(prisma, { usage, price, setAside })
-  return taken ? { userId, periodStart: usage.periodStart } : null
+  const taken = await takePayment(prisma, { usage, price, setAside }, new Date())
+  return taken ? { table: usage.table, key: usage.key } : null
 }
 
-const change = ({ month }, more) =>
-  prisma.usage.updateMany({ where: month, data: { tokens: { increment: more } } })
+const change = ({ month: { table, key } }, more) =>
+  prisma[table].updateMany({ where: key, data: { tokens: { increment: more } } })
 
 // Everything that costs us money goes through pay. Three daily shows that fail all day are 9 failures.
 export const { pay, giveBackAll } = payFirst({ take, change, failures: dailyCount(15) })
@@ -28,20 +28,16 @@ export const { pay, giveBackAll } = payFirst({ take, change, failures: dailyCoun
  * - Remaining available tokens
  */
 export async function getUsageStats(userId) {
-  const usage = await stripeService.getUsage(userId);
-  const total = usage.tokenLimit + usage.extraTokens;
-  const used = usage.tokens + usage.allocatedTokens;
-  const remaining = Math.max(0, total - used);
-  const percentage = total > 0 ? (used / total) * 100 : 0;
+  const { tokens, allocated, limit, fitting, periodStart, periodEnd } = await stripeService.getUsage(userId);
 
   return {
-    used: usage.tokens,
-    allocated: usage.allocatedTokens,
-    setAside: Object.fromEntries(usage.fitting.map(({ id, left }) => [id, left])), // Per digest
-    limit: total,
-    remaining,
-    percentage: Math.round(percentage),
-    periodStart: usage.periodStart,
-    periodEnd: usage.periodEnd
+    used: tokens,
+    allocated,
+    setAside: Object.fromEntries(fitting.map(({ id, left }) => [id, left])), // Per digest
+    limit,
+    remaining: Math.max(0, limit - tokens - allocated),
+    percentage: Math.round((tokens + allocated) / limit * 100),
+    periodStart,
+    periodEnd
   };
 }

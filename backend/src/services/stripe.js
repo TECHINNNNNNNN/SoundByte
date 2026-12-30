@@ -2,7 +2,8 @@ import Stripe from 'stripe';
 import { prisma } from '../lib/db.js';
 import { getPeriodStart } from './getPeriodStart/getPeriodStart.js';
 import { getPeriodEnd } from './getPeriodEnd/getPeriodEnd.js';
-import { billingPeriod } from './billingPeriod/billingPeriod.js';
+import { proMonth } from './proMonth/proMonth.js';
+import { freeMonth } from './freeMonth/freeMonth.js';
 import { isLateMessage } from './isLateMessage/isLateMessage.js';
 import { digestsThatFit } from './digestsThatFit/digestsThatFit.js';
 import { episodesLeft } from './episodesLeft/episodesLeft.js';
@@ -13,7 +14,6 @@ import { closeCheckouts } from './closeCheckouts/closeCheckouts.js';
 import { customerFor } from './customerFor/customerFor.js';
 import { keepNewestCheckout } from './keepNewestCheckout/keepNewestCheckout.js';
 import { hasOpenPlan } from './hasOpenPlan/hasOpenPlan.js';
-import { lowerLimit } from './lowerLimit/lowerLimit.js';
 import { planJustEnded } from './planJustEnded/planJustEnded.js';
 import { currentPlan } from './currentPlan/currentPlan.js';
 import { findPlanOwner } from './findPlanOwner/findPlanOwner.js';
@@ -76,7 +76,7 @@ export async function noRoomFor(userId, digest, before) {
     after: costs(digest),
     others: usage.fitting.filter(({ id }) => id !== digest.id),
     used: usage.tokens,
-    limit: usage.tokenLimit + usage.extraTokens
+    limit: usage.limit
   });
   if (!short) return null;
 
@@ -86,18 +86,12 @@ export async function noRoomFor(userId, digest, before) {
   return { error: `${problem} ${await tokenHint(userId, short.wholeMonth)}` };
 }
 
-// This month's row. A new month isn't saved until something is spent, so until then this
-// returns what it starts with.
+// What someone used this month, and their limit. A new month isn't saved until something is spent.
 async function getMonth(userId) {
-  const { periodStart, periodEnd, tokens = 0 } = await billingPeriod(prisma, userId, new Date());
-
-  const saved = await prisma.usage.findUnique({
-    where: { userId_periodStart: { userId, periodStart } }
-  });
-  if (saved) return saved;
-
-  const tokenLimit = (await hasPro(userId)) ? TIER_LIMITS.pro : TIER_LIMITS.free;
-  return { userId, periodStart, periodEnd, tokens, tokenLimit, extraTokens: 0 };
+  const now = new Date();
+  const pro = await proMonth(prisma, userId, now);
+  if (pro) return { ...pro, limit: TIER_LIMITS.pro };
+  return { ...await freeMonth(prisma, userId, now), limit: TIER_LIMITS.free };
 }
 
 /**
@@ -111,12 +105,12 @@ export async function getUsage(userId) {
     orderBy: { createdAt: 'asc' }
   });
   const costs = digests.map(digest => digestCosts(digest, month.periodEnd));
-  const fitting = digestsThatFit(costs, month.tokenLimit + month.extraTokens);
+  const fitting = digestsThatFit(costs, month.limit);
 
   return {
     ...month,
     fitting,
-    allocatedTokens: fitting.reduce((sum, { left }) => sum + left, 0)
+    allocated: fitting.reduce((sum, { left }) => sum + left, 0)
   };
 }
 
@@ -238,25 +232,14 @@ export async function handleSubscriptionUpdate(message) {
     update: details
   });
 
-  // Initialize usage tracking for active subscriptions
-  if (subscription.status === 'active') {
-    const month = await getMonth(userId);
-    await prisma.usage.upsert({
-      where: { userId_periodStart: { userId, periodStart: month.periodStart } },
-      create: { ...month, tokenLimit: TIER_LIMITS.pro },
-      update: {
-        // Upgrade to Pro tier limits (keeps existing token consumption)
-        tokenLimit: TIER_LIMITS.pro
-      }
-    });
-  }
-
-  // Not paying means the free limit, unless they have Pro anyway
+  // Without a paid plan they go on with their free month, unless they have Pro anyway
   const stoppedPaying = ['past_due', 'unpaid', 'canceled'].includes(subscription.status);
   if (stoppedPaying && !(await hasPro(userId))) {
-    await lowerLimit(prisma, userId, TIER_LIMITS.free, new Date());
-    // While it's past_due Stripe still tries the card, so only an ended plan starts over
-    if (planJustEnded(saved?.status, subscription.status)) await resetToFreeTier(userId);
+    // While it's past_due Stripe still tries the card, so their digests only stop when the plan has ended.
+    // All of them, because together they may not fit the free plan. They can switch one that fits back on.
+    if (planJustEnded(saved?.status, subscription.status)) {
+      await prisma.digest.updateMany({ where: { userId, isActive: true }, data: { isActive: false } });
+    }
 
     // One email per missed payment: Stripe can send more news while it's past_due.
     // Not awaited, because Stripe is waiting for our answer.
@@ -264,51 +247,6 @@ export async function handleSubscriptionUpdate(message) {
       emailPaymentFailed(prisma, resend, { userId, planId: subscription.id });
     }
   }
-}
-
-/**
- * Reset user to free tier when subscription ends
- * Creates a fresh 30-day billing period with free tier limits
- * Also deactivates digests that exceed free tier limits
- */
-export async function resetToFreeTier(userId) {
-  console.log(`Resetting user ${userId} to free tier`);
-
-  // Create new 30-day period starting now
-  const periodStart = new Date();
-  const periodEnd = new Date(periodStart);
-  periodEnd.setDate(periodEnd.getDate() + 30);
-
-  // Use upsert to handle case where usage record already exists for this period
-  await prisma.usage.upsert({
-    where: { userId_periodStart: { userId, periodStart } },
-    create: {
-      userId,
-      periodStart,
-      periodEnd,
-      tokens: 0,
-      tokenLimit: TIER_LIMITS.free,
-      extraTokens: 0
-    },
-    update: {
-      // Reset to free tier limits
-      tokens: 0,
-      tokenLimit: TIER_LIMITS.free
-    }
-  });
-
-  // Pause every digest, because together they may not fit the free plan.
-  // They can switch one that fits back on.
-  const deactivatedDigests = await prisma.digest.updateMany({
-    where: { userId, isActive: true },
-    data: { isActive: false }
-  });
-
-  if (deactivatedDigests.count > 0) {
-    console.log(`Deactivated ${deactivatedDigests.count} digest(s) for user ${userId} due to subscription cancellation`);
-  }
-
-  console.log(`Created fresh free tier period for user ${userId}: ${periodStart.toISOString()} - ${periodEnd.toISOString()}`);
 }
 
 /**
@@ -331,22 +269,17 @@ export async function hasPro(userId) {
 /**
  * Get remaining tokens for user
  *
- * Returns available tokens = (limit + extra) - (consumed + allocated)
+ * Returns available tokens = limit - (consumed + allocated)
  * Allocated tokens are reserved for recurring digests
  */
 export async function getRemainingTokens(userId) {
-  const usage = await getUsage(userId);
-
-  // Calculate: available - (consumed + allocated)
-  const available = usage.tokenLimit + usage.extraTokens;
-  const used = usage.tokens + usage.allocatedTokens;
-  
-  return Math.max(0, available - used);
+  const { limit, tokens, allocated } = await getUsage(userId);
+  return Math.max(0, limit - tokens - allocated);
 }
 
 // For the messages that say there aren't enough tokens
 export async function tokenHint(userId, tooBig) {
-  const { periodEnd } = await billingPeriod(prisma, userId, new Date());
+  const { periodEnd } = await getMonth(userId);
   return moreTokens({
     hasPro: await hasPro(userId),
     paymentFailed: await paymentFailed(prisma, userId),
