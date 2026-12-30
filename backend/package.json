@@ -19,6 +19,7 @@
     "@ai-sdk/openai": "^2.0.116",
     "@aws-sdk/client-s3": "^3.864.0",
     "@google/genai": "^1.52.0",
+    "@napi-rs/canvas": "1.2.1",
     "@prisma/client": "^6.19.3",
     "ai": "^5.0.222",
     "bcryptjs": "^3.0.2",

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 process.env.GOOGLE_API_KEY = 'test'
-const { formatAsDialogue } = await import('./format.service.js')
+const { formatAsDialogue, hookFor } = await import('./format.service.js')
 
 // Answers in Google's place, so nothing leaves this computer
 function googleSays(t, status, body) {
@@ -80,4 +80,17 @@ test('fails when Google does, instead of reading out the research', async t => {
 test('fails when the model writes nothing', async t => {
   googleSays(t, 200, { candidates: [{ content: { parts: [{ text: '' }] } }] })
   await assert.rejects(formatAsDialogue('some research', 'space'), /Script failed: the model returned no text/)
+})
+
+test('lets the better model write the hook from the finished script', async t => {
+  const asked = googleAnswers(t, 'A moon that hums')
+  assert.equal(await hookFor('HOST: The moon hums', 'english'), 'A moon that hums')
+  assert.match(asked[0].url, /3\.8-flash/)
+  assert.match(asked[0].body, /The moon hums/)
+})
+
+test("doesn't stop the episode when Google can't write a hook", async t => {
+  t.mock.method(console, 'error', () => {})
+  googleSays(t, 503, { error: { code: 503, message: 'overloaded' } })
+  assert.equal(await hookFor('HOST: The moon hums', 'english'), null)
 })

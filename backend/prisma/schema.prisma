@@ -142,6 +142,7 @@ model DigestDelivery {
   digestId      String
   audioUrl      String // S3 URL for the generated audio
   transcript    String    @db.Text // Full text transcript
+  hook          String? // The line in its email that makes you want to listen. Null for older ones, or if writing it failed
   searchResults Json // Raw research result (text and sources)
   researchMs    Int? // How long each step took. Null for episodes made before we timed them
   scriptMs      Int?

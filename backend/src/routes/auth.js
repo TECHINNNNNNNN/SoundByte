@@ -205,7 +205,7 @@ router.post('/reset-password', async (req, res) => {
         res.json({ message: "Password changed" })
     } catch (error) {
         console.error("Error resetting password:", error)
-        res.status(500).json({ message: "Internal server error" })
+        res.status(500).json({ message: "That didn't work. Please try again in a few minutes." })
     }
 })
 
@@ -240,7 +240,7 @@ router.post('/confirm-email', authenticateToken, async (req, res) => {
         res.json({ message: "Email confirmed" })
     } catch (error) {
         console.error("Error confirming email:", error)
-        res.status(500).json({ message: "Internal server error" })
+        res.status(500).json({ message: "That didn't work. Please try again in a few minutes." })
     }
 })
 

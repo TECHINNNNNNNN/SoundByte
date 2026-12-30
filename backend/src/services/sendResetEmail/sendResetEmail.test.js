@@ -18,6 +18,7 @@ test('emails the owner a link that lasts an hour', async () => {
   const { userId, iat, exp } = jwt.verify(token, resetSecret(user))
   assert.equal(userId, 'u1')
   assert.equal(exp - iat, 60 * 60)
+  assert.ok(sent.text.includes(`https://site.test/reset-password#${token}\n`))
 })
 
 test('fails loudly when the email is refused', async () => {

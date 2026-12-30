@@ -9,18 +9,21 @@ function storage(reply = {}) {
   return { requests, s3: { send: async ({ input }) => { requests.push(input); return reply } } }
 }
 
-test('erases the files behind the links', async () => {
+test('erases the files behind the links, and their pictures', async () => {
   const { requests, s3 } = storage()
   await deleteAudio(s3, 'bucket', [link('one'), link('two')])
   assert.equal(requests.length, 1)
   assert.equal(requests[0].Bucket, 'bucket')
-  assert.deepEqual(requests[0].Delete.Objects, [{ Key: 'audio/one.wav' }, { Key: 'audio/two.wav' }])
+  assert.deepEqual(requests[0].Delete.Objects, [
+    { Key: 'audio/one.wav' }, { Key: 'audio/one.jpg' },
+    { Key: 'audio/two.wav' }, { Key: 'audio/two.jpg' }
+  ])
 })
 
 test('asks for 1,000 at a time', async () => {
   const { requests, s3 } = storage()
-  await deleteAudio(s3, 'bucket', Array.from({ length: 2001 }, (_, i) => link(i)))
-  assert.deepEqual(requests.map(r => r.Delete.Objects.length), [1000, 1000, 1])
+  await deleteAudio(s3, 'bucket', Array.from({ length: 1001 }, (_, i) => link(i)))
+  assert.deepEqual(requests.map(r => r.Delete.Objects.length), [1000, 1000, 2])
 })
 
 test('asks for nothing when there are no files', async () => {

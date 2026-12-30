@@ -8,7 +8,7 @@ const delivery = { id: 'e1', audioUrl: 'https://audio.test/1.wav', transcript: '
 // The mail service fails this many times first. The digest can be stopped after a failure.
 function setUp(t, { failures = 0, stopAfterFailure = false } = {}) {
   t.mock.method(console, 'error', () => {})
-  const state = { sent: [], tries: 0, isActive: true, delivered: false }
+  const state = { sent: [], tries: 0, pictures: 0, isActive: true, delivered: false }
   const db = {
     digest: { findUnique: async () => ({ isActive: state.isActive }) },
     digestDelivery: { update: async ({ data }) => { state.delivered = data.delivered } }
@@ -21,25 +21,22 @@ function setUp(t, { failures = 0, stopAfterFailure = false } = {}) {
     }
     state.sent.push(email)
   }
-  return { state, send: () => emailEpisode(db, sendEmail, digest, delivery, [1, 1]) }
+  const makePicture = async () => `picture ${++state.pictures}`
+  return { state, send: () => emailEpisode(db, { makePicture, sendEmail }, digest, delivery, [1, 1]) }
 }
 
 test('sends it once and marks it as delivered', async t => {
   const { state, send } = setUp(t)
   assert.equal(await send(), null)
-  assert.deepEqual(state.sent, [[
-    'ann@x.co',
-    { id: 'd1', title: 'Space', transcript: 'HOST: Hi' },
-    'https://audio.test/1.wav',
-    'episode-e1'
-  ]])
+  assert.deepEqual(state.sent, [['ann@x.co', { digest, delivery, picture: 'picture 1' }, 'episode-e1']])
   assert.equal(state.delivered, true)
 })
 
-test('still gets through when the first two tries fail', async t => {
+test('still gets through when the first two tries fail, with the same picture', async t => {
   const { state, send } = setUp(t, { failures: 2 })
   assert.equal(await send(), null)
   assert.equal(state.sent.length, 1)
+  assert.equal(state.pictures, 1)
   assert.equal(state.delivered, true)
 })
 

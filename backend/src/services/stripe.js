@@ -312,7 +312,7 @@ export async function handleSubscriptionUpdate(message) {
     // One email per missed payment: Stripe can send more news while it's past_due.
     // Not awaited, because Stripe is waiting for our answer.
     if (subscription.status === 'past_due' && saved?.status === 'active') {
-      emailPaymentFailed(prisma, resend, { userId, planId: subscription.id, tokenLimit: TIER_LIMITS.free });
+      emailPaymentFailed(prisma, resend, { userId, planId: subscription.id });
     }
   }
 }

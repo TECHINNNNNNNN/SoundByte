@@ -2,6 +2,7 @@
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import dotenv from 'dotenv'
 import { deleteAudio } from './deleteAudio/deleteAudio.js'
+import { pictureUrl } from '../utils/pictureUrl/pictureUrl.js'
 
 dotenv.config()
 
@@ -52,4 +53,17 @@ export const uploadAudio = async (audioBuffer, messageId, format = 'wav') => {
     console.error('S3 upload error:', error)
     throw new Error(`Failed to upload audio: ${error.message}`)
   }
+}
+
+// Puts an episode's picture next to its audio, and returns the link
+export async function uploadPicture(picture, audioUrl) {
+  const url = pictureUrl(audioUrl)
+  await s3Client.send(new PutObjectCommand({
+    Bucket: process.env.S3_BUCKET_NAME,
+    Key: new URL(url).pathname.slice(1),
+    Body: picture,
+    ContentType: 'image/jpeg',
+    CacheControl: 'max-age=31536000'
+  }))
+  return url
 }

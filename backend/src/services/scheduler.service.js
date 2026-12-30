@@ -1,12 +1,11 @@
 import { prisma } from '../lib/db.js'
-import { processPendingDigests } from './digest.service.js'
+import { processPendingDigests, sendEpisode } from './digest.service.js'
 import { episodeAlarm } from './episodeAlarm/episodeAlarm.js'
 import { failureAlert } from './failureAlert/failureAlert.js'
 import { sendFailureEmail } from './sendFailureEmail/sendFailureEmail.js'
 import { startWaitingDigests } from './startWaitingDigests/startWaitingDigests.js'
-import { emailEpisode } from './emailEpisode/emailEpisode.js'
 import { emailUnsent } from './emailUnsent/emailUnsent.js'
-import { resend, sendDigestEmail } from './email.service.js'
+import { resend } from './email.service.js'
 
 const tellOwner = failureAlert(failure => sendFailureEmail(resend, process.env.ALERT_EMAIL, failure))
 
@@ -41,7 +40,6 @@ const ONE_MINUTE = 60 * 1000
 async function takeOver() {
   resetAlarm()
   try {
-    const sendEpisode = (digest, delivery) => emailEpisode(prisma, sendDigestEmail, digest, delivery)
     await tellOwner(await emailUnsent(prisma, sendEpisode, new Date()))
   } catch (error) {
     console.error('Could not look for unsent emails:', error.message)

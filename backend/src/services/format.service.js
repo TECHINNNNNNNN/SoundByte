@@ -6,6 +6,7 @@ import { newsScript } from './newsScript/newsScript.js'
 import { friendsScript } from './friendsScript/friendsScript.js'
 import { spicyScript } from './spicyScript/spicyScript.js'
 import { checkFacts } from './checkFacts/checkFacts.js'
+import { writeHook } from './writeHook/writeHook.js'
 
 dotenv.config()
 
@@ -53,3 +54,14 @@ export async function formatAsDialogue(content, topic, audioLength = 5, { langua
     throw new Error(`Script failed: ${error.message}`)
   }
 }
+
+const TWENTY_SECONDS = 20 * 1000 // It normally takes two
+
+// The line for the email that makes people want to listen, or null if that didn't work
+export const hookFor = (script, language) => writeHook(script, language, (systemInstruction, contents) =>
+  ask(STORY_MODEL, contents, {
+    systemInstruction,
+    maxOutputTokens: 2000,
+    thinkingConfig: { thinkingLevel: 'low' },
+    abortSignal: AbortSignal.timeout(TWENTY_SECONDS)
+  }))

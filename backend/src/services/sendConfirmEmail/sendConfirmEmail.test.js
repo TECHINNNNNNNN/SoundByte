@@ -14,11 +14,12 @@ test('emails a link that lasts a day, without the name they typed', async () => 
   await sendConfirmEmail({ emails: { send: async email => { sent = email; return {} } } }, user)
 
   assert.deepEqual(sent.to, ['a@x.co'])
-  assert.doesNotMatch(sent.html, /pills/)
+  assert.doesNotMatch(sent.html + sent.text + sent.subject, /pills/)
   const token = sent.html.match(/https:\/\/site\.test\/confirm-email#([\w.-]+)"/)[1]
   const { userId, iat, exp } = jwt.verify(token, confirmSecret(user))
   assert.equal(userId, 'u1')
   assert.equal(exp - iat, 24 * 60 * 60)
+  assert.ok(sent.text.includes(`https://site.test/confirm-email#${token}\n`))
 })
 
 test('fails loudly when the email is refused', async () => {

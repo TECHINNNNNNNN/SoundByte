@@ -1,11 +1,14 @@
 import { prisma } from '../lib/db.js';
 import { researchNews, researchStory } from './research.service.js'
 import { storiesTold } from './storiesTold/storiesTold.js'
-import { formatAsDialogue } from './format.service.js'
+import { formatAsDialogue, hookFor } from './format.service.js'
 import { generateMultiSpeakerAudio } from './multiSpeakerTTS.service.js'
-import { uploadAudio, removeAudio } from './s3.service.js'
+import { uploadAudio, uploadPicture, removeAudio } from './s3.service.js'
 import { sendDigestEmail } from './email.service.js'
 import { emailEpisode } from './emailEpisode/emailEpisode.js'
+import { episodePicture } from './episodePicture/episodePicture.js'
+import { drawBill } from './drawBill/drawBill.js'
+import { outOfTokensUntil } from './outOfTokensUntil/outOfTokensUntil.js'
 import { episodesInProgress } from './episodesInProgress/episodesInProgress.js'
 import { usualStepTimes } from './usualStepTimes/usualStepTimes.js'
 import * as stripeService from './stripe.js';
@@ -26,6 +29,19 @@ export const inProgress = episodesInProgress()
 const handover = episodeHandover(prisma)
 export const handBackEpisodes = handover.stop
 
+const costOf = digest => stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000
+
+const makePicture = (digest, delivery) => episodePicture(prisma, {
+  nextDate: async show => outOfTokensUntil(show, costOf(show), await getUsageStats(show.userId)) ?? show.nextGenerationAt,
+  draw: drawBill,
+  upload: uploadPicture,
+  remove: removeAudio
+}, digest, delivery)
+
+// Draws the bill for a finished episode and emails it to its owner
+export const sendEpisode = (digest, delivery) =>
+  emailEpisode(prisma, { makePicture, sendEmail: sendDigestEmail }, digest, delivery)
+
 // Makes an episode and emails it
 export async function generateDigest(digestId, options) {
   if (!inProgress.start(digestId)) throw new Error('Already being made')
@@ -40,7 +56,7 @@ export async function generateDigest(digestId, options) {
   // Last, because it can take over a minute. If the server restarts while it's trying,
   // the episode is already saved and doesn't get made twice.
   const { digest, delivery } = episode
-  const emailError = await emailEpisode(prisma, sendDigestEmail, digest, delivery)
+  const emailError = await sendEpisode(digest, delivery)
   return { delivery, emailError }
 }
 
@@ -59,7 +75,7 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
   const isScheduledOne = onSchedule || isLate(digest, new Date())
 
   // Checked before any AI runs, so an episode nobody can pay for costs nothing
-  const tokenCost = stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000;
+  const tokenCost = costOf(digest)
   if (onSchedule) {
     const { setAside, remaining } = await getUsageStats(digest.userId)
     if (!canAffordEpisode(tokenCost, setAside[digestId] ?? 0, remaining)) {
@@ -81,8 +97,13 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
   const dialogue = await formatAsDialogue(research.content, digest.title, digest.audioLength, digest)
   inProgress.stepDone(digestId)
 
+  // The hook is for the email. It's written while the voices are recorded, so nobody waits for it.
+  const transcript = plainTranscript(dialogue)
   const { speakers, ownVoices } = HOSTS[digest.hosts]
-  const audio = await generateMultiSpeakerAudio(dialogue, speakers, { ownVoices })
+  const [audio, hook] = await Promise.all([
+    generateMultiSpeakerAudio(dialogue, speakers, { ownVoices }),
+    hookFor(transcript, digest.language)
+  ])
 
   await beforeSaving?.()
   const filename = `digest-${digestId}-${Date.now()}`
@@ -97,7 +118,8 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
       data: {
         digestId,
         audioUrl: typeof audioUrl === 'string' ? audioUrl : audioUrl.url,
-        transcript: plainTranscript(dialogue),
+        transcript,
+        hook,
         searchResults: research,
         researchMs,
         scriptMs,
