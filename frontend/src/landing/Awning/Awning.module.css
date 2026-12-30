@@ -39,11 +39,11 @@
   transform: skewX(var(--swing, 0deg));
 }
 
-/* It hangs from the pipe, 40 above its own top edge. */
+/* It starts at the pipe, so the whole name swings as one piece. */
 .canvas {
-  top: calc(272 * var(--pixel));
-  height: calc(305 * var(--pixel));
-  transform-origin: 50% calc(-40 * var(--pixel));
+  top: calc(232 * var(--pixel));
+  height: calc(345 * var(--pixel));
+  transform-origin: top;
   animation: wind 7s ease-in-out infinite;
 }
 
