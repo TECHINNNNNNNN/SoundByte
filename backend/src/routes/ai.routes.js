@@ -15,7 +15,7 @@ router.post('/answer', authenticateToken, async (req, res) => {
   }
 
   try {
-    const { conversationId, message } = req.body
+    const { conversationId, message, wantsPodcast } = req.body
     const userId = req.user.id
 
     if (typeof conversationId !== 'string' || typeof message !== 'string' || !message.trim()) {
@@ -26,7 +26,9 @@ router.post('/answer', authenticateToken, async (req, res) => {
     const tokenCheck = await tokenUsage.checkTokensAvailable(userId, tokenUsage.estimateTokens(question))
     if (!tokenCheck.allowed) return res.status(403).json({ error: tokenCheck.message })
 
-    const { content, audioUrl } = await aiService.answer({ conversationId, userId, question, send })
+    const { content, audioUrl } = await aiService.answer({
+      conversationId, userId, question, wantsPodcast: wantsPodcast === true, send
+    })
     await tokenUsage.trackTokenUsage(userId, question, content, 'chat')
       .catch(error => console.error("Couldn't count this answer:", error))
 

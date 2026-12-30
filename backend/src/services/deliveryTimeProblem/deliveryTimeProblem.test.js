@@ -18,3 +18,9 @@ test('refuses anything else', () => {
     assert.match(problem(7, wrong), /between 00:00 and 23:59/)
   }
 })
+
+test('knows the days of the week, and that a show can do without one', () => {
+  const on = weekday => deliveryTimeProblem({ preferredHour: 7, preferredMinute: 0, weekday })
+  for (const fine of ['monday', 'sunday', null, undefined]) assert.equal(on(fine), null)
+  for (const wrong of ['Monday', 'someday', '', 1, ['monday'], {}]) assert.match(on(wrong), /day of the week/)
+})

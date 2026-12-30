@@ -9,6 +9,7 @@ import { deliveryTimeProblem } from '../services/deliveryTimeProblem/deliveryTim
 import { paymentFailed } from '../services/paymentFailed/paymentFailed.js';
 import { firstEpisode } from '../services/firstEpisode/firstEpisode.js';
 import { nextAtNewTime } from '../services/nextAtNewTime/nextAtNewTime.js';
+import { nextOnDay } from '../services/nextOnDay/nextOnDay.js';
 import { nextAfterPause } from '../services/nextAfterPause/nextAfterPause.js';
 import { stopDigest } from '../services/stopDigest/stopDigest.js';
 import { outOfTokensUntil } from '../services/outOfTokensUntil/outOfTokensUntil.js';
@@ -18,6 +19,7 @@ import { resetAlarm } from '../services/scheduler.service.js';
 import { inProgress } from '../services/digest.service.js';
 import { isWaiting } from '../services/isWaiting/isWaiting.js';
 import { nextRunAt } from '../utils/schedule.js';
+import { weekdayIn } from '../utils/weekdayIn/weekdayIn.js';
 
 const router = express.Router();
 
@@ -122,7 +124,7 @@ router.post('/', authenticateToken, async (req, res) => {
   try {
     const {
       title, searchQuery, frequency, audioLength, timezone, rightAway, preferredHour = 8, preferredMinute = 0,
-      language = 'english', mood = 'news', hosts = 'classic'
+      weekday, language = 'english', mood = 'news', hosts = 'classic'
     } = req.body;
 
     // Validate required fields
@@ -132,7 +134,7 @@ router.post('/', authenticateToken, async (req, res) => {
 
     const wrong = digestTextProblem({ title, searchQuery })
       ?? showStyleProblem({ language, mood, hosts })
-      ?? deliveryTimeProblem({ preferredHour, preferredMinute });
+      ?? deliveryTimeProblem({ preferredHour, preferredMinute, weekday });
     if (wrong) return res.status(400).json({ error: wrong });
 
     const isPro = await stripeService.hasPro(req.user.id);
@@ -150,7 +152,10 @@ router.post('/', authenticateToken, async (req, res) => {
     }
 
     const tz = timezone || 'UTC';
-    const first = firstEpisode({ rightAway: rightAway === true, timezone: tz, preferredHour, preferredMinute }, new Date());
+    const first = firstEpisode({
+      rightAway: rightAway === true, timezone: tz, preferredHour, preferredMinute,
+      weekday: frequency === 'weekly' ? weekday : null
+    }, new Date());
     // No date yet: startWaitingDigests sets it when they confirm their email
     if (rightAway === true && !req.user.emailVerified) first.nextGenerationAt = null;
 
@@ -209,10 +214,13 @@ router.put('/:id', authenticateToken, async (req, res) => {
     });
 
     const edited = { ...digest, ...updates };
-    const wrong = digestTextProblem(edited) ?? showStyleProblem(edited) ?? deliveryTimeProblem(edited);
+    const { weekday } = req.body; // We only keep the date of the next episode, and later ones come 7 days after it
+    const wrong = digestTextProblem(edited) ?? showStyleProblem(edited) ?? deliveryTimeProblem({ ...edited, weekday });
     if (wrong) return res.status(400).json({ error: wrong });
 
     const changed = (...names) => names.some(name => edited[name] !== digest[name]);
+    const newDay = edited.frequency === 'weekly' && weekday && digest.nextGenerationAt
+      && (changed('frequency') || weekday !== weekdayIn(digest.nextGenerationAt, digest.timezone));
 
     // Changing any of these changes what the digest costs, so check the limits again
     const costMayChange = changed('frequency', 'audioLength', 'isActive');
@@ -234,7 +242,9 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
     // Plan the next episode again. One without a date still waits for a confirmed email.
     const now = new Date();
-    if (digest.nextGenerationAt && changed('frequency')) {
+    if (newDay) {
+      updates.nextGenerationAt = nextOnDay({ ...edited, weekday }, now);
+    } else if (digest.nextGenerationAt && changed('frequency')) {
       updates.nextGenerationAt = nextRunAt(edited, now);
     } else if (digest.nextGenerationAt && changed('preferredHour', 'preferredMinute')) {
       const isBeingMade = inProgress.progress(digest.id) !== null;

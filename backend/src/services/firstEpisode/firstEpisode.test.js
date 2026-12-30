@@ -39,3 +39,12 @@ test('a chosen time is tomorrow if it has passed today, and so is the date', () 
   assert.deepEqual(nextGenerationAt, new Date('2027-01-05T00:00:00Z'))
   assert.equal(preferredDay, 5)
 })
+
+test('a weekly show on Friday starts on Friday and stays there', () => {
+  const show = { ...chosen, weekday: 'friday' }
+  const { nextGenerationAt } = firstEpisode(show, now)
+  assert.deepEqual(nextGenerationAt, new Date('2027-01-08T07:30:00Z'))
+
+  const finished = new Date('2027-01-08T07:34:00Z')
+  assert.deepEqual(nextEpisodeAt({ ...show, frequency: 'weekly' }, finished), new Date('2027-01-15T07:30:00Z'))
+})
