@@ -89,6 +89,8 @@ router.get('/:id', authenticateToken, async (req, res) => {
         }
       }
     })
+    if (!digest) return res.status(404).json({ error: 'Digest not found' });
+
     res.json(digest);
   } catch (error) {
     console.error('Get digest error:', error);
