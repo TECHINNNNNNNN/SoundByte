@@ -49,6 +49,29 @@ test('strange brackets leave no wrong link behind, wherever the text is cut', ()
   }
 })
 
+test('a loose bracket in front of a link does not spoil it', () => {
+  const text = `[Tesla [Gold Daily](${STORY})`
+  for (const pieces of [[text], [...text]]) assert.equal(write('', { pieces }).all, text)
+  assert.equal(write('[Tesla [Win](https://evil.example)').all, '[Tesla Win')
+})
+
+test("thousands of brackets don't keep the server busy", () => {
+  for (const piece of ['[', '[a ', '[a](https://', '(b)']) {
+    const pieces = ['[a](https://x', ...Array(4000).fill(piece)]
+    const start = performance.now()
+    assert.equal(write('', { pieces }).all.replaceAll('( h', '(h'), pieces.join(''))
+    assert.ok(performance.now() - start < 2000, `${piece} took ${Math.round(performance.now() - start)} ms`)
+  }
+})
+
+test('a name or an address that never ends is no way around the check', () => {
+  for (const text of [`[${'a'.repeat(400)}](https://evil.example)`, `[a](https://evil.example/${'b'.repeat(3000)})`]) {
+    for (const pieces of [[text], [...text]]) {
+      assert.doesNotMatch(write('', { pieces }).all, /\]\(https/)
+    }
+  }
+})
+
 test('an address with round brackets in it stays one link', () => {
   const text = '([Wiki](https://wiki.example/Gold_(metal))) More.'
   for (const pieces of [[text], [...text]]) {

@@ -1,7 +1,9 @@
 import { knownPages } from './knownPages/knownPages.js'
 
-const LINK = /\[([^\]\n]+)\]\((https?:\/\/(?:\([^\s()]*\)|[^\s()])+)\)/g // Like [Name](https://...), and (these) may be in it
-const UNFINISHED = /\[[^\]\n]*(\](\((h(?:\([^\s()]*\)|[^\s()])*(\([^\s()]*)?)?)?)?$/
+// A name has no "[" in it and at most 300 letters, and an address has at most 2,000 pieces. Without those limits
+// each "[" looked through everything behind it, and a few thousand of them kept the whole server busy for 10 seconds.
+const LINK = /\[([^[\]\n]{1,300})\]\((https?:\/\/(?:\([^\s()]{0,300}\)|[^\s()]){1,2000})\)/g // Like [Name](https://...), and (these) may be in it
+const UNFINISHED = /\[[^[\]\n]{0,300}(\](\((h(?:\([^\s()]{0,300}\)|[^\s()]){0,2000}(\([^\s()]{0,300})?)?)?)?$/
 
 // Where a link starts that's still coming. It only looks behind the last whole one, because an odd bracket inside
 // that could look like a start too.
