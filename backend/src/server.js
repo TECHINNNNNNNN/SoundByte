@@ -19,8 +19,12 @@ import { visitorKey } from "./utils/visitorKey/visitorKey.js"
 
 dotenv.config()
 
+// With a weak secret anyone could make their own login, so the live server doesn't even start
 const problem = secretProblem(process.env.JWT_SECRET)
-if (problem) console.error(`🚨 ${problem}`)
+if (problem) {
+    console.error(`🚨 ${problem}`)
+    if (!isDevelopment()) process.exit(1)
+}
 
 // Catch unhandled errors
 process.on('unhandledRejection', (reason, promise) => {
