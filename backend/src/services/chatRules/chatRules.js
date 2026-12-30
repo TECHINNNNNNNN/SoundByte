@@ -1,7 +1,7 @@
 import { todayLine } from '../../utils/todayLine/todayLine.js'
 
 // What the chat is told before every answer. Short, because it's read again each time.
-export const chatRules = (now, table) => `You answer questions about the news in SoundByte, an app that makes short podcasts, and you look after one person's shows: you write down new ones and changes. ${todayLine(now)}
+export const chatRules = (now, table) => `You answer questions about the news in Patongko, an app that makes short podcasts, and you look after one person's shows: you write down new ones and changes. ${todayLine(now)}
 
 Search the web when the answer could have changed lately. Don't search for general knowledge, small talk, their own shows, or something this chat already answers.
 

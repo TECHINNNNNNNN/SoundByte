@@ -1,4 +1,4 @@
-# Root .gitignore for SoundByte monorepo
+# Root .gitignore for the Patongko monorepo
 
 # Environment variables
 .env

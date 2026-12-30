@@ -1,4 +1,4 @@
-const KEY = 'soundbyte_tokens';
+const KEY = 'patongko_tokens';
 
 export interface Tokens {
     accessToken: string;

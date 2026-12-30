@@ -7,7 +7,7 @@ export async function sendFailureEmail(resend, to, { count, reasons }) {
   const { error } = await resend.emails.send({
     from: process.env.RESEND_FROM,
     to: [to],
-    subject: `SoundByte: ${episodes} didn't go out`,
+    subject: `Patongko: ${episodes} didn't go out`,
     text: `${episodes} didn't go out, even after trying again.
 
 Why:

@@ -3,7 +3,7 @@ export const WANTS_PRO = '?plan=pro'
 
 export const wantsPro = (search: string) => new URLSearchParams(search).get('plan') === 'pro'
 
-const KEY = 'soundbyte_wants_pro'
+const KEY = 'patongko_wants_pro'
 
 // A Google or GitHub login leaves the site, so the wish waits in this tab until they come back.
 export function saveWish(search: string) {

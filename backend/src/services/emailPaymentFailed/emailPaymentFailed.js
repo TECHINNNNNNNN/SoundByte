@@ -17,7 +17,7 @@ export async function emailPaymentFailed(db, resend, { userId, planId }, waits =
       const { error } = await resend.emails.send({
         from: process.env.RESEND_FROM,
         to: [email],
-        subject: "Your SoundByte payment didn't go through",
+        subject: "Your Patongko payment didn't go through",
         html: emailPage({
           title: 'Your card said no.',
           background: PAPER,

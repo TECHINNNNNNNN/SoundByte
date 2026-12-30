@@ -17,7 +17,7 @@ export async function sendConfirmEmail(resend, user) {
   const { error } = await resend.emails.send({
     from: process.env.RESEND_FROM,
     to: [user.email],
-    subject: 'Confirm your email for SoundByte',
+    subject: 'Confirm your email for Patongko',
     headers: ownThread(),
     html: emailPage({
       title: 'Is this your email?',

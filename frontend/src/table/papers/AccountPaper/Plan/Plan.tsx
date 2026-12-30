@@ -64,7 +64,7 @@ export default function Plan({ firstTrouble = '' }: { firstTrouble?: string }) {
           <Send isBusy={isLeaving} onClick={() => goTo(createPortalSession)}>
             Update card
           </Send>
-          <Fact>On the next page, open SoundByte Pro and choose Update payment method</Fact>
+          <Fact>On the next page, open Patongko Pro and choose Update payment method</Fact>
         </>
       ) : hasSubscription ? (
         <button

@@ -16,7 +16,7 @@ export async function sendResetEmail(resend, user) {
   const { error } = await resend.emails.send({
     from: process.env.RESEND_FROM,
     to: [user.email],
-    subject: 'Reset your SoundByte password',
+    subject: 'Reset your Patongko password',
     headers: ownThread(),
     html: emailPage({
       title: 'Forgot it again?',

@@ -99,7 +99,7 @@ app.use("/api/payments", paymentRoutes)
 
 app.use((err, _req, res, _next) => {
     console.error("Error:", err)
-    res.status(500).json({ message: "SoundByte API is currently experiencing issues. Please try again later." })
+    res.status(500).json({ message: "The Patongko API is currently experiencing issues. Please try again later." })
 })
 
 app.use((_req, res) => {
@@ -111,7 +111,7 @@ import { handBackEpisodes } from './services/digest.service.js'
 
 // Start the server (and keep a reference to prevent accidental GC)
 const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 SoundByte API running on port ${PORT}`);
+    console.log(`🚀 Patongko API running on port ${PORT}`);
     console.log(`📱 Frontend URL: ${process.env.CLIENT_URL || 'http://localhost:5173'}`);
     console.log(`🏥 Health check: http://localhost:${PORT}/health`);
     
