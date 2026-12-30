@@ -7,6 +7,7 @@ import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmail
 import { limitEmails } from "../middleware/limitEmails/limitEmails.js"
 import { limitSignUps } from "../middleware/limitSignUps/limitSignUps.js"
 import { limitTakenEmails } from "../middleware/limitTakenEmails/limitTakenEmails.js"
+import { startLogin } from "../middleware/startLogin/startLogin.js"
 import { socialLogin } from "../middleware/socialLogin/socialLogin.js"
 import { createAccount } from "../services/createAccount/createAccount.js"
 import { checkLogin } from "../services/checkLogin/checkLogin.js"
@@ -25,6 +26,8 @@ import { resetAlarm } from "../services/scheduler.service.js"
 import { verifyToken } from "../utils/jwt.js"
 import { tidyName } from "../utils/tidyName/tidyName.js"
 import { loginCode } from "../utils/loginCode/loginCode.js"
+import { dropTicket, readTicket } from "../utils/loginTicket/loginTicket.js"
+import { ticketedCode } from "../utils/ticketedCode/ticketedCode.js"
 import passport from "passport"
 
 const router = express.Router()
@@ -375,123 +378,59 @@ router.delete('/me', authenticateToken, async (req, res) => {
 })
 
 
-router.get('/google', passport.authenticate("google", { scope: ["profile", "email"] }))
+// After Google or GitHub: opens a session, and brings them back to the site with a code to swap for it
+async function bringBackToSite(req, res) {
+    try {
+        // Signing in may have just confirmed their email, so an episode may be waiting
+        await resetAlarm()
 
-router.get('/google/callback',
-    socialLogin(passport, 'google', SITE_URL),
-    async (req, res) => {
-        try {
-            // Signing in may have just confirmed their email, so an episode may be waiting
-            await resetAlarm()
+        const { accessToken, refreshToken } = generateToken(req.user.id)
+        await prisma.session.create({
+            data: {
+                sessionToken: refreshToken,
+                userId: req.user.id,
+                expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+            }
+        })
 
-            const { accessToken, refreshToken } = generateToken(req.user.id)
-            // store refresh token in database
-            await prisma.session.create({
-                data: {
-                    sessionToken: refreshToken,
-                    userId: req.user.id,
-                    expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-                }
-            })
+        // Set both tokens as cookies
+        res.cookie("refreshToken", refreshToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+        })
 
-            // Set both tokens as cookies
-            res.cookie("refreshToken", refreshToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-                maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-            })
+        res.cookie("accessToken", accessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+            maxAge: 15 * 60 * 1000 // 15 minutes
+        })
 
-            res.cookie("accessToken", accessToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-                maxAge: 15 * 60 * 1000 // 15 minutes
-            })
+        const code = loginCode()
+        await prisma.authCode.create({
+            data: {
+                code: ticketedCode(code, readTicket(req)),
+                userId: req.user.id,
+                accessToken,
+                refreshToken,
+                expires: new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
+            }
+        })
 
-            // Redirect with temporary auth code
-            // Create temporary auth code
-            const authCode = loginCode();
-            
-            // Store in database instead of memory
-            await prisma.authCode.create({
-                data: {
-                    code: authCode,
-                    userId: req.user.id,
-                    accessToken: accessToken,
-                    refreshToken: refreshToken,
-                    expires: new Date(Date.now() + 300000) // 5 minutes
-                }
-            });
-            
-            console.log('OAuth: Created auth code for exchange');
-            res.redirect(`${SITE_URL}/auth/callback?success=true&code=${encodeURIComponent(authCode)}`)
-
-        } catch (error) {
-            console.error("Error in Google login callback:", error)
-            res.redirect(`${SITE_URL}/auth/callback?error=failed`)
-        }
+        res.redirect(`${SITE_URL}/auth/callback?success=true&code=${encodeURIComponent(code)}`)
+    } catch (error) {
+        console.error("Error finishing a Google or GitHub login:", error)
+        res.redirect(`${SITE_URL}/auth/callback?error=failed`)
     }
-)
+}
 
-router.get('/github', passport.authenticate("github", { scope: ["user:email"] }))
+router.get('/google', startLogin(passport, 'google', ['profile', 'email']))
+router.get('/google/callback', socialLogin(passport, 'google', SITE_URL), bringBackToSite)
 
-router.get('/github/callback',
-    socialLogin(passport, 'github', SITE_URL),
-    async (req, res) => {
-        try {
-            // Signing in may have just confirmed their email, so an episode may be waiting
-            await resetAlarm()
-
-            const { accessToken, refreshToken } = generateToken(req.user.id)
-            // store refresh token in database
-            await prisma.session.create({
-                data: {
-                    sessionToken: refreshToken,
-                    userId: req.user.id,
-                    expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-                }
-            })
-
-            // Set both tokens as cookies
-            res.cookie("refreshToken", refreshToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-                maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-            })
-
-            res.cookie("accessToken", accessToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-                maxAge: 15 * 60 * 1000 // 15 minutes
-            })
-
-            // Redirect with temporary auth code
-            // Create temporary auth code
-            const authCode = loginCode();
-            
-            // Store in database instead of memory
-            await prisma.authCode.create({
-                data: {
-                    code: authCode,
-                    userId: req.user.id,
-                    accessToken: accessToken,
-                    refreshToken: refreshToken,
-                    expires: new Date(Date.now() + 300000) // 5 minutes
-                }
-            });
-            
-            console.log('OAuth: Created auth code for exchange');
-            res.redirect(`${SITE_URL}/auth/callback?success=true&code=${encodeURIComponent(authCode)}`)
-
-        } catch (error) {
-            console.error("Error in Github login callback:", error)
-            res.redirect(`${SITE_URL}/auth/callback?error=failed`)
-        }
-    }
-)
+router.get('/github', startLogin(passport, 'github', ['user:email']))
+router.get('/github/callback', socialLogin(passport, 'github', SITE_URL), bringBackToSite)
 
 // Exchange auth code for tokens (for OAuth flow)
 router.post('/exchange', async (req, res) => {
@@ -515,10 +454,10 @@ router.post('/exchange', async (req, res) => {
         });
         console.log('Exchange: Cleaned up expired auth codes');
         
-        // Get auth code from database
+        // Only the browser that started the login has the ticket that belongs to this code
         const authCodeRecord = await prisma.authCode.findUnique({
             where: {
-                code: code
+                code: ticketedCode(code, readTicket(req))
             }
         });
         
@@ -546,7 +485,8 @@ router.post('/exchange', async (req, res) => {
         }
 
         console.log('Exchange: Successfully exchanged auth code for tokens');
-        
+        dropTicket(res);
+
         // Return tokens
         res.json({
             accessToken: authCodeRecord.accessToken,
