@@ -5,7 +5,7 @@ import { tokenManager, type Tokens } from "../services/tokenManager";
 import api from "../services/api";
 import { useEnter } from "../hooks/useEnter/useEnter";
 import { loginProblem } from "../utils/loginProblem/loginProblem";
-import { savedWish } from "../utils/proWish/proWish";
+import { savedWish, saveWish } from "../utils/proWish/proWish";
 
 const AuthCallback = () => {
     const [searchParams] = useSearchParams();
@@ -47,7 +47,10 @@ const AuthCallback = () => {
                     }
 
                     if (await checkAuth()) {
-                        await enter(savedWish());
+                        // The wish counts once, or their next login would open the payment page again
+                        const wish = savedWish();
+                        saveWish('');
+                        await enter(wish);
                     } else {
                         tryAgain('failed');
                     }
