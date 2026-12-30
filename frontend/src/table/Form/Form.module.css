@@ -78,16 +78,10 @@ input.box:focus {
   transform: rotate(40deg) translate(-1px, -2px);
 }
 
+/* A box that's only as wide as a time. */
 .time {
-  font-size: max(16px, 1em);
-  color: #12286a;
-  background: none;
-  border-bottom: 1.5px solid rgb(29 58 138 / 0.3);
-  border-radius: 0;
-}
-
-input.time:focus {
-  border-color: #1d3a8a;
+  width: auto;
+  padding: 0;
 }
 
 /* Chrome's little clock is a black picture, and this turns it into our blue. */

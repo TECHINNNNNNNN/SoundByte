@@ -36,7 +36,7 @@ export function TimeBox({ label, defaultValue, timeZone }: TimeBoxProps) {
           name="time"
           required
           defaultValue={defaultValue}
-          className={`${styles.time} ${pens.pen}`}
+          className={`${styles.box} ${styles.time} ${pens.pen}`}
         />
         <span className={pens.pencil}>{city} time</span>
       </span>
