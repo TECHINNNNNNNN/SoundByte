@@ -7,7 +7,6 @@ export async function claimAccount(db, user) {
   const where = { userId: user.id }
   const results = await db.$transaction([
     db.session.deleteMany({ where }),
-    db.authCode.deleteMany({ where }),
     db.account.deleteMany({ where }),
     db.user.update({ where: { id: user.id }, data: { emailVerified: true, password: null } })
   ])

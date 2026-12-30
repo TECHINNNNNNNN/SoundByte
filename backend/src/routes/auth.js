@@ -1,6 +1,5 @@
 import express from "express"
 import { prisma } from "../lib/db.js"
-import { generateToken } from "../utils/jwt.js"
 import { authenticateToken } from "../middleware/auth.js"
 import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
 import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmails.js"
@@ -11,7 +10,9 @@ import { startLogin } from "../middleware/startLogin/startLogin.js"
 import { socialLogin } from "../middleware/socialLogin/socialLogin.js"
 import { createAccount } from "../services/createAccount/createAccount.js"
 import { checkLogin } from "../services/checkLogin/checkLogin.js"
-import { cancelSessions } from "../services/cancelSessions/cancelSessions.js"
+import { openSession } from "../services/openSession/openSession.js"
+import { renewSession } from "../services/renewSession/renewSession.js"
+import { cancelSession } from "../services/cancelSession/cancelSession.js"
 import { sendResetEmail } from "../services/sendResetEmail/sendResetEmail.js"
 import { resetPassword } from "../services/resetPassword/resetPassword.js"
 import { sendConfirmEmail } from "../services/sendConfirmEmail/sendConfirmEmail.js"
@@ -23,19 +24,20 @@ import { removeAudio } from "../services/s3.service.js"
 import { stripe } from "../services/stripe.js"
 import { resend } from "../services/email.service.js"
 import { resetAlarm } from "../services/scheduler.service.js"
-import { verifyToken } from "../utils/jwt.js"
 import { dailyCount } from "../utils/dailyCount/dailyCount.js"
 import { inboxKey } from "../utils/inboxKey/inboxKey.js"
 import { isEmail } from "../utils/isEmail/isEmail.js"
 import { tidyName } from "../utils/tidyName/tidyName.js"
-import { loginCode } from "../utils/loginCode/loginCode.js"
-import { dropTicket, readTicket } from "../utils/loginTicket/loginTicket.js"
-import { ticketedCode } from "../utils/ticketedCode/ticketedCode.js"
+import { dropLogin, giveLogin, readRefreshToken } from "../utils/loginCookies/loginCookies.js"
+import { dropTicket } from "../utils/loginTicket/loginTicket.js"
 import passport from "passport"
 
 const router = express.Router()
 
 const SITE_URL = process.env.CLIENT_URL || 'http://localhost:5173'
+
+// What the site may know about someone. Never the password, not even its hash.
+const whoTheyAre = ({ id, name, email, avatar, emailVerified }) => ({ id, name, email, avatar, emailVerified })
 
 // Signing up sends a confirm email too, so both routes share one count
 const limitConfirmEmails = limitEmails()
@@ -73,43 +75,8 @@ router.post('/register', needsRealEmail, limitSignUps(), limitTakenEmails(), lim
 
         const user = await createAccount(prisma, { name, email, password })
 
-        const { accessToken, refreshToken } = generateToken(user.id)
-
-        await prisma.session.create({
-            data: {
-                sessionToken: refreshToken,
-                userId: user.id,
-                expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-            }
-        })
-
-        // Store both tokens in cookies
-        res.cookie("refreshToken", refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        })
-
-        res.cookie("accessToken", accessToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 15 * 60 * 1000 // 15 minutes
-        })
-
-        res.status(201).json({
-            message: "User registered successfully",
-            user: {
-                id: user.id,
-                name: user.name,
-                email: user.email,
-                avatar: user.avatar,
-                emailVerified: user.emailVerified,
-            },
-            accessToken: accessToken,
-            refreshToken: refreshToken
-        })
+        giveLogin(res, await openSession(prisma, user.id))
+        res.status(201).json({ user: whoTheyAre(user) })
 
         // Doesn't hold up the sign-up. If it fails, they can ask for another link.
         sendConfirmEmail(resend, user).catch(error => console.error("Error sending confirm email:", error))
@@ -135,43 +102,8 @@ router.post('/login', limitLogins(), async (req, res) => {
             return res.status(401).json({ message: "Wrong email or password" })
         }
 
-        const { accessToken, refreshToken } = generateToken(user.id)
-
-        await prisma.session.create({
-            data: {
-                sessionToken: refreshToken,
-                userId: user.id,
-                expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-            }
-        })
-
-        // Store both tokens in cookies
-        res.cookie("refreshToken", refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        })
-
-        res.cookie("accessToken", accessToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 15 * 60 * 1000 // 15 minutes
-        })
-
-        res.status(200).json({
-            message: "Login successful",
-            user: {
-                id: user.id,
-                name: user.name,
-                email: user.email,
-                avatar: user.avatar,
-                emailVerified: user.emailVerified,
-            },
-            accessToken: accessToken,
-            refreshToken: refreshToken
-        })
+        giveLogin(res, await openSession(prisma, user.id))
+        res.json({ user: whoTheyAre(user) })
     } catch (error) {
         console.error("Error logging in:", error)
         res.status(500).json({ message: "Something went wrong. Please try again." })
@@ -263,72 +195,14 @@ router.post('/confirm-email', authenticateToken, async (req, res) => {
     }
 })
 
+// The access token ran out, so the refresh token gets them a new one. The site only logs them out on a 401.
 router.post('/refresh', async (req, res) => {
     try {
-        // The one the site sends comes first. A cookie can be older, which would log people out.
-        const refreshToken = req.headers.authorization?.split(' ')[1] || req.cookies.refreshToken
+        const tokens = await renewSession(prisma, readRefreshToken(req))
+        if (!tokens) return res.status(401).json({ message: "Please log in again" })
 
-        if (!refreshToken) {
-            return res.status(401).json({ message: "Refresh token is required" })
-        }
-
-        // Verify the refresh token is valid JWT
-        try {
-            verifyToken(refreshToken)
-        } catch (error) {
-            return res.status(401).json({ message: "Invalid refresh token format" })
-        }
-
-        // check if refresh token is valid in database
-        const session = await prisma.session.findUnique({
-            where: {
-                sessionToken: refreshToken
-            },
-            include: { user: true }
-        })
-
-        if (!session || session.expires < new Date()) {
-            return res.status(401).json({ message: "Invalid or expired refresh token" })
-        }
-
-        const { accessToken, refreshToken: newRefreshToken } = generateToken(session.user.id)
-
-        // Delete old session and create new one (token rotation)
-        await prisma.$transaction([
-            // Delete the old session
-            prisma.session.delete({
-                where: { id: session.id }
-            }),
-            // Create new session with new refresh token
-            prisma.session.create({
-                data: {
-                    sessionToken: newRefreshToken,
-                    userId: session.user.id,
-                    expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-                }
-            })
-        ])
-
-        // Store both new tokens in cookies
-        res.cookie("refreshToken", newRefreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        })
-
-        res.cookie("accessToken", accessToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 15 * 60 * 1000 // 15 minutes
-        })
-
-        res.status(200).json({
-            message: "Tokens refreshed successfully",
-            accessToken: accessToken,
-            refreshToken: newRefreshToken
-        })
+        giveLogin(res, tokens)
+        res.json({ message: "Tokens refreshed" })
     } catch (error) {
         console.error("Error refreshing token:", error)
         res.status(500).json({ message: "Internal server error in refresh token process" })
@@ -338,19 +212,9 @@ router.post('/refresh', async (req, res) => {
 // No login check here, so logging out still works after the access token has run out
 router.post('/logout', async (req, res) => {
     try {
-        // Safari and others can block our cookie, so the site sends the token as well
-        await cancelSessions(prisma, [req.body?.refreshToken, req.cookies.refreshToken])
-
-        const cookieOptions = {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-        }
-        res.clearCookie("refreshToken", cookieOptions)
-        res.clearCookie("accessToken", cookieOptions)
-
+        await cancelSession(prisma, readRefreshToken(req))
+        dropLogin(res)
         res.json({ message: "Logged out successfully" })
-
     } catch (error) {
         console.error("Error logging out:", error)
         res.status(500).json({ message: "Internal server error in logout process" })
@@ -394,48 +258,15 @@ router.delete('/me', authenticateToken, async (req, res) => {
 })
 
 
-// After Google or GitHub: opens a session, and brings them back to the site with a code to swap for it
+// After Google or GitHub: opens a session and brings them back to the site
 async function bringBackToSite(req, res) {
     try {
         // Signing in may have just confirmed their email, so an episode may be waiting
         await resetAlarm()
 
-        const { accessToken, refreshToken } = generateToken(req.user.id)
-        await prisma.session.create({
-            data: {
-                sessionToken: refreshToken,
-                userId: req.user.id,
-                expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-            }
-        })
-
-        // Set both tokens as cookies
-        res.cookie("refreshToken", refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        })
-
-        res.cookie("accessToken", accessToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-            maxAge: 15 * 60 * 1000 // 15 minutes
-        })
-
-        const code = loginCode()
-        await prisma.authCode.create({
-            data: {
-                code: ticketedCode(code, readTicket(req)),
-                userId: req.user.id,
-                accessToken,
-                refreshToken,
-                expires: new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
-            }
-        })
-
-        res.redirect(`${SITE_URL}/auth/callback?success=true&code=${encodeURIComponent(code)}`)
+        giveLogin(res, await openSession(prisma, req.user.id))
+        dropTicket(res)
+        res.redirect(`${SITE_URL}/auth/callback?success=true`)
     } catch (error) {
         console.error("Error finishing a Google or GitHub login:", error)
         res.redirect(`${SITE_URL}/auth/callback?error=failed`)
@@ -447,72 +278,5 @@ router.get('/google/callback', socialLogin(passport, 'google', SITE_URL), bringB
 
 router.get('/github', startLogin(passport, 'github', ['user:email']))
 router.get('/github/callback', socialLogin(passport, 'github', SITE_URL), bringBackToSite)
-
-// Exchange auth code for tokens (for OAuth flow)
-router.post('/exchange', async (req, res) => {
-    try {
-        const { code } = req.body;
-        
-        console.log('Exchange: Attempting to exchange auth code');
-        
-        if (!code || typeof code !== 'string') {
-            console.log('Exchange: No auth code provided');
-            return res.status(400).json({ message: "Auth code is required" });
-        }
-        
-        // Clean up expired codes from database
-        await prisma.authCode.deleteMany({
-            where: {
-                expires: {
-                    lt: new Date()
-                }
-            }
-        });
-        console.log('Exchange: Cleaned up expired auth codes');
-        
-        // Only the browser that started the login has the ticket that belongs to this code
-        const authCodeRecord = await prisma.authCode.findUnique({
-            where: {
-                code: ticketedCode(code, readTicket(req))
-            }
-        });
-        
-        if (!authCodeRecord) {
-            console.log('Exchange: Auth code not found or expired');
-            return res.status(401).json({ message: "Invalid or expired auth code" });
-        }
-        
-        // Check if code is expired
-        if (authCodeRecord.expires < new Date()) {
-            console.log('Exchange: Auth code expired');
-            // Delete expired code
-            await prisma.authCode.delete({
-                where: { id: authCodeRecord.id }
-            });
-            return res.status(401).json({ message: "Auth code expired" });
-        }
-        
-        // One-time use: if the same code comes in twice at once, only one of them gets to delete it
-        const { count } = await prisma.authCode.deleteMany({
-            where: { id: authCodeRecord.id }
-        });
-        if (count === 0) {
-            return res.status(401).json({ message: "Invalid or expired auth code" });
-        }
-
-        console.log('Exchange: Successfully exchanged auth code for tokens');
-        dropTicket(res);
-
-        // Return tokens
-        res.json({
-            accessToken: authCodeRecord.accessToken,
-            refreshToken: authCodeRecord.refreshToken
-        });
-        
-    } catch (error) {
-        console.error("Error exchanging auth code:", error);
-        res.status(500).json({ message: "Internal server error" });
-    }
-});
 
 export default router

@@ -1,49 +1,52 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AuthContext } from './AuthContext'
-import api, { type User, type AuthResponse, type UserResponse, type AxiosError } from '../services/api'
-import { API_URL } from '../config/api'
-import { tokenManager } from '../services/tokenManager'
+import api, { type User, type UserResponse, type AxiosError } from '../services/api'
+import { endLogin } from '../services/endLogin/endLogin'
+import { isLeaving, noteLogin, onOtherTabChange, seemsLoggedIn } from '../services/loginNote/loginNote'
+import { takeTurns } from '../services/takeTurns/takeTurns'
 import { askAgain } from '../utils/askAgain/askAgain'
 
-// Without tokens there's nobody to check, unless the API is on this same address and cookies can log them in
-const mayBeLoggedIn = () => {
-    const { origin } = window.location
-    return tokenManager.hasTokens() || new URL(API_URL, origin).origin === origin
-}
+const askToLogOut = () => api.post("/auth/logout")
 
 // Keeps track of who is logged in. Pages read it with useAuth.
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<User | null>(null)
-    const [isLoading, setIsLoading] = useState(mayBeLoggedIn)
+    const [isLoading, setIsLoading] = useState(seemsLoggedIn)
     const [isAuthenticated, setIsAuthenticated] = useState(false)
 
-    const checkAuth = async () => {
+    const forget = useCallback(() => {
+        setUser(null)
+        setIsAuthenticated(false)
+    }, [])
+
+    const checkAuth = useCallback(async () => {
         try {
-            // When the login is really over, the tokens are gone after the first time
-            const response = await askAgain(() => api.get<UserResponse>("/auth/me"), tokenManager.hasTokens)
+            // When the login is really over, the note is gone after the first time
+            const response = await askAgain(() => api.get<UserResponse>("/auth/me"), seemsLoggedIn)
             setUser(response.data.user)
             setIsAuthenticated(true)
             return true
         } catch {
-            setUser(null)
-            setIsAuthenticated(false)
+            forget()
             return false
         }
-    }
+    }, [forget])
+
+    // They changed their password on another device, for example, so this login has ended too
+    useEffect(() => {
+        api.onLoginOver = forget
+    }, [forget])
 
     useEffect(() => {
-        if (mayBeLoggedIn()) checkAuth().then(() => setIsLoading(false))
-    }, [])
+        if (isLeaving()) endLogin(askToLogOut) // The server couldn't be reached last time
+        if (isLoading) checkAuth().then(() => setIsLoading(false))
+    }, [isLoading, checkAuth])
 
     // Follow what happens in other tabs: a logout there is a logout here too
-    useEffect(() => tokenManager.onOtherTabChange(async () => {
+    useEffect(() => onOtherTabChange(async () => {
         if (isLoading) return // Still checking the login itself
 
-        if (!tokenManager.hasTokens()) {
-            setUser(null)
-            setIsAuthenticated(false)
-            return
-        }
+        if (!seemsLoggedIn()) return forget()
 
         try {
             const { data } = await api.get<UserResponse>("/auth/me")
@@ -52,18 +55,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         } catch (error) {
             console.error('Could not check the login from another tab:', error)
         }
-    }), [user?.id, isLoading])
+    }), [user?.id, isLoading, forget])
 
-    const signIn = ({ user, accessToken, refreshToken }: AuthResponse) => {
-        tokenManager.setTokens(accessToken, refreshToken)
-        setUser(user)
+    const signIn = (url: string, details: object) => takeTurns(async () => {
+        const { data } = await api.post<UserResponse>(url, details)
+        noteLogin()
+        setUser(data.user)
         setIsAuthenticated(true)
-    }
+    })
 
     const login = async (email: string, password: string) => {
         try {
-            const { data } = await api.post<AuthResponse>("/auth/login", { email, password })
-            signIn(data)
+            await signIn("/auth/login", { email, password })
             return { success: true }
         } catch (error) {
             return { success: false, error: (error as AxiosError).response?.data?.message || "Login failed" }
@@ -72,8 +75,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const register = async (name: string, email: string, password: string) => {
         try {
-            const { data } = await api.post<AuthResponse>('/auth/register', { name, email, password })
-            signIn(data)
+            await signIn("/auth/register", { name, email, password })
             return { success: true }
         } catch (error) {
             return { success: false, error: (error as AxiosError).response?.data?.message }
@@ -91,15 +93,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     const logout = async () => {
-        try {
-            await api.post("/auth/logout", { refreshToken: tokenManager.getRefreshToken() })
-        } catch {
-            // They still get logged out here when the server can't be reached
-        } finally {
-            tokenManager.clearTokens()
-            setIsAuthenticated(false)
-            setUser(null)
-        }
+        await endLogin(askToLogOut)
+        forget()
     }
 
     const value = {

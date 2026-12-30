@@ -13,7 +13,7 @@ function fakeDb(user) {
   db.user.findUnique = async ({ where }) => (where.id === user.id ? { ...user } : null)
   db.user.update = async ({ data }) => Object.assign(user, data)
   db.session = { deleteMany: async () => { db.loggedOut++ } }
-  db.authCode = db.account = { deleteMany: async () => {} }
+  db.account = { deleteMany: async () => {} }
   return db
 }
 

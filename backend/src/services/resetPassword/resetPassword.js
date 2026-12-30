@@ -20,12 +20,10 @@ export async function resetPassword(db, token, newPassword) {
   // Opening the link proved the email is theirs
   await claimAccount(db, user)
 
-  const where = { userId: user.id }
   const password = await hashPassword(newPassword)
   await db.$transaction([
     db.user.update({ where: { id: user.id }, data: { password } }),
-    db.session.deleteMany({ where }),
-    db.authCode.deleteMany({ where })
+    db.session.deleteMany({ where: { userId: user.id } })
   ])
   return true
 }

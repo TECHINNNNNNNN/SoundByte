@@ -28,8 +28,17 @@ test('the browser keeps the ticket it was given, until it is dropped', () => {
   assert.equal(readTicket(ann), undefined)
 })
 
-test('every login gets its own ticket', () => {
-  assert.notEqual(giveTicket(browser()), giveTicket(browser()))
+test('every login gets its own ticket, and nobody can guess it from the clock or Math.random', t => {
+  t.mock.method(Date, 'now', () => 0)
+  t.mock.method(Math, 'random', () => 0.5)
+  const tickets = Array.from({ length: 1000 }, () => giveTicket(browser()))
+  assert.equal(new Set(tickets).size, 1000)
+})
+
+test('a ticket is long, and fits in a link as it is', () => {
+  const ticket = giveTicket(browser())
+  assert.equal(Buffer.from(ticket, 'base64url').length, 32)
+  assert.equal(encodeURIComponent(ticket), ticket)
 })
 
 test("scripts on the page can't read it, and it runs out after 15 minutes", () => {

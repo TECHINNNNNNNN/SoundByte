@@ -19,9 +19,7 @@ function setUp({ stripeCustomerId = 'cus_ann', numberLater = stripeCustomerId, f
       }
     },
     digestDelivery: { findMany: async ({ where }) => { assert.equal(where.digest.userId, 'ann'); return [{ audioUrl: 'episode' }] } },
-    message: { findMany: async ({ where }) => { assert.equal(where.conversation.userId, 'ann'); return [{ audioUrl: 'chat' }] } },
-    authCode: { deleteMany: ({ where }) => step('codes')(where.userId) },
-    $transaction: steps => Promise.all(steps)
+    message: { findMany: async ({ where }) => { assert.equal(where.conversation.userId, 'ann'); return [{ audioUrl: 'chat' }] } }
   }
   const run = () => deleteAccount(db, { deleteCustomer: step('payments'), deleteAudio: step('audio') }, 'ann')
   return { done, run }
@@ -30,13 +28,13 @@ function setUp({ stripeCustomerId = 'cus_ann', numberLater = stripeCustomerId, f
 test('ends payments, then erases the audio, then the account', async () => {
   const { done, run } = setUp()
   await run()
-  assert.deepEqual(done, ['payments cus_ann', 'audio episode,chat', 'codes ann', 'account ann'])
+  assert.deepEqual(done, ['payments cus_ann', 'audio episode,chat', 'account ann'])
 })
 
 test('skips Stripe for someone who never went there', async () => {
   const { done, run } = setUp({ stripeCustomerId: null })
   await run()
-  assert.deepEqual(done, ['audio episode,chat', 'codes ann', 'account ann'])
+  assert.deepEqual(done, ['audio episode,chat', 'account ann'])
 })
 
 test('keeps the account when another tab opened the payment page meanwhile', async () => {

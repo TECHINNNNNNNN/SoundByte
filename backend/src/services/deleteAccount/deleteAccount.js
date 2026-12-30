@@ -17,12 +17,9 @@ export async function deleteAccount(db, { deleteCustomer, deleteAudio }, userId)
   })
   await deleteAudio([...episodes, ...messages].map(({ audioUrl }) => audioUrl))
 
-  // Everything else they have goes with the account. Login codes aren't linked to it.
+  // Everything else they have goes with the account.
   // If another tab just opened the payment page, they have a new customer number, and the account has to stay:
   // otherwise they could still pay there for an account that's gone.
-  const [, { count }] = await db.$transaction([
-    db.authCode.deleteMany({ where: { userId } }),
-    db.user.deleteMany({ where: { id: userId, stripeCustomerId } })
-  ])
+  const { count } = await db.user.deleteMany({ where: { id: userId, stripeCustomerId } })
   if (count === 0) throw new Error('They opened the payment page meanwhile')
 }
