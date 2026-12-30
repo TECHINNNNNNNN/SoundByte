@@ -1,7 +1,7 @@
 import { hashToken } from '../../utils/hashToken/hashToken.js'
 import { openSession } from '../openSession/openSession.js'
 
-const THIRTY_SECONDS = 30 * 1000
+export const THIRTY_SECONDS = 30 * 1000
 
 // Swaps a refresh token for two new tokens, or gives back null if it's no longer good.
 // The old one keeps working for 30 seconds: if they reload the page right now, the new ones never reach the browser.

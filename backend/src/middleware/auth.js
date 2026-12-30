@@ -1,34 +1,12 @@
-import { verifyToken } from "../utils/jwt.js";
-import { isAccessToken } from "../utils/isAccessToken/isAccessToken.js";
 import { readAccessToken } from "../utils/loginCookies/loginCookies.js";
+import { findLogin } from "../services/findLogin/findLogin.js";
 import { prisma } from "../lib/db.js";
 
+// Only lets someone through who is logged in. On a 401 the site gets new tokens and tries again by itself.
 export const authenticateToken = async (req, res, next) => {
-    const token = readAccessToken(req)
+    const user = await findLogin(prisma, readAccessToken(req))
+    if (!user) return res.status(401).json({ message: "Please log in again" })
 
-    if (!token) {
-        return res.status(401).json({ message: "Access Token is required" })
-    }
-
-    try {
-        const decoded = verifyToken(token)
-        if (!isAccessToken(decoded)) {
-            return res.status(401).json({ message: "Invalid token" })
-        }
-
-        const user = await prisma.user.findUnique({
-            where: { id: decoded.userId },
-            select: { id: true, email: true, name: true, avatar: true, emailVerified: true }
-        })
-
-        if (!user) {
-            return res.status(401).json({ message: "Invalid token" })
-        }
-
-        req.user = user
-        next()
-    } catch (error) {
-        // 401, so the web app refreshes the token and retries instead of logging the user out
-        return res.status(401).json({ message: "Invalid token or expired" })
-    }
+    req.user = user
+    next()
 }

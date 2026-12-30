@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { openSession } from './openSession.js'
 import { hashToken } from '../../utils/hashToken/hashToken.js'
-import { verifyToken } from '../../utils/jwt.js'
+import { sessionOf } from '../../utils/accessToken/accessToken.js'
 
 process.env.JWT_SECRET = 'test'
 
@@ -18,13 +18,19 @@ test('gives back both tokens, and the database never sees them', async t => {
   const db = fakeDb()
   const { accessToken, refreshToken } = await openSession(db, 'ann')
 
-  assert.equal(verifyToken(accessToken).userId, 'ann')
   assert.deepEqual(db.saved, {
+    id: sessionOf(accessToken),
     sessionToken: hashToken(refreshToken),
     userId: 'ann',
     expires: new Date('2027-01-06T09:00:00Z')
   })
   assert.ok(![accessToken, refreshToken].some(token => JSON.stringify(db.saved).includes(token)))
+})
+
+test('two logins never share a token', async () => {
+  const [phone, laptop] = [await openSession(fakeDb(), 'ann'), await openSession(fakeDb(), 'ann')]
+  assert.notEqual(phone.refreshToken, laptop.refreshToken)
+  assert.notEqual(sessionOf(phone.accessToken), sessionOf(laptop.accessToken))
 })
 
 test('gives no login when something alongside it fails', async () => {
