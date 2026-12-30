@@ -23,6 +23,11 @@ test('knows the long and the short address of the same story', () => {
   assert.equal(find(short, `https://evil.example/article/${ID}`), undefined)
 })
 
+test("half an address isn't a page", () => {
+  assert.equal(find('https://a.example/the-op...', 'https://a.example/the-op...'), undefined)
+  assert.equal(find('https://a.example/the-op…', 'https://a.example/the-op…'), undefined)
+})
+
 test("doesn't mix up two pages", () => {
   const both = ['https://a.example/story?id=1', 'https://a.example/story?id=2']
   assert.equal(find(both, 'https://a.example/story?id=2'), both[1])

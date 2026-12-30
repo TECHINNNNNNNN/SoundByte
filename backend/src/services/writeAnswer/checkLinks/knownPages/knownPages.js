@@ -13,12 +13,14 @@ const read = url => {
   }
 }
 
+const isWhole = url => !/(\.\.\.|…)$/.test(url) // Sometimes the search gives us half an address: https://a.example/the-op...
+
 // Remembers the pages that the search found, and finds one back by an address that's a bit different. The model often
 // leaves something out or uses the longer form. `find` gives the address we know, so nothing can hide in the difference.
 export function knownPages() {
   const pages = []
   return {
-    add: urls => pages.push(...urls.map(url => ({ url, ...read(url) }))),
+    add: urls => pages.push(...urls.filter(isWhole).map(url => ({ url, ...read(url) }))),
     find(url) {
       const asked = read(url)
       if (!asked) return undefined
