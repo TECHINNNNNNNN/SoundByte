@@ -78,6 +78,23 @@ input.box:focus {
   transform: rotate(40deg) translate(-1px, -2px);
 }
 
+.time {
+  font-size: max(16px, 1em);
+  color: #12286a;
+  background: none;
+  border-bottom: 1.5px solid rgb(29 58 138 / 0.3);
+  border-radius: 0;
+}
+
+input.time:focus {
+  border-color: #1d3a8a;
+}
+
+/* Chrome's little clock is a black picture, and this turns it into our blue. */
+.time::-webkit-calendar-picker-indicator {
+  filter: invert(17%) sepia(60%) saturate(2600%) hue-rotate(213deg);
+}
+
 /* Small writing needs a firmer pencil. */
 .hint {
   --pencil-width: 0.032em;

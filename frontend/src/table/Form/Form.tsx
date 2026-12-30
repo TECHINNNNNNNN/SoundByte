@@ -17,6 +17,33 @@ export function TextBox({ label, hideLabel, ...box }: TextBoxProps) {
   )
 }
 
+interface TimeBoxProps {
+  label: string
+  /** Like "09:00". */
+  defaultValue: string
+  timeZone: string
+}
+
+// A time to pick, and whose clock it's on
+export function TimeBox({ label, defaultValue, timeZone }: TimeBoxProps) {
+  const city = timeZone.split('/').pop()!.replaceAll('_', ' ')
+  return (
+    <label className={`${styles.field} ${styles.choice}`}>
+      <span className={`${styles.label} ${pens.pen}`}>{label}</span>
+      <span className={styles.options}>
+        <input
+          type="time"
+          name="time"
+          required
+          defaultValue={defaultValue}
+          className={`${styles.time} ${pens.pen}`}
+        />
+        <span className={pens.pencil}>{city} time</span>
+      </span>
+    </label>
+  )
+}
+
 interface ChoiceProps<Key extends string> {
   label: string
   name: string

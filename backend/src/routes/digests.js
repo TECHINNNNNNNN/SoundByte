@@ -5,8 +5,10 @@ import * as stripeService from '../services/stripe.js';
 import { digestProblem } from '../services/digestProblem/digestProblem.js';
 import { digestTextProblem } from '../services/digestTextProblem/digestTextProblem.js';
 import { showStyleProblem } from '../services/showStyleProblem/showStyleProblem.js';
+import { deliveryTimeProblem } from '../services/deliveryTimeProblem/deliveryTimeProblem.js';
 import { paymentFailed } from '../services/paymentFailed/paymentFailed.js';
 import { firstEpisode } from '../services/firstEpisode/firstEpisode.js';
+import { nextAtNewTime } from '../services/nextAtNewTime/nextAtNewTime.js';
 import { nextAfterPause } from '../services/nextAfterPause/nextAfterPause.js';
 import { stopDigest } from '../services/stopDigest/stopDigest.js';
 import { outOfTokensUntil } from '../services/outOfTokensUntil/outOfTokensUntil.js';
@@ -128,13 +130,10 @@ router.post('/', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const wrong = digestTextProblem({ title, searchQuery }) ?? showStyleProblem({ language, mood, hosts });
+    const wrong = digestTextProblem({ title, searchQuery })
+      ?? showStyleProblem({ language, mood, hosts })
+      ?? deliveryTimeProblem({ preferredHour, preferredMinute });
     if (wrong) return res.status(400).json({ error: wrong });
-
-    const isWhole = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
-    if (!isWhole(preferredHour, 23) || !isWhole(preferredMinute, 59)) {
-      return res.status(400).json({ error: 'Delivery time must be between 00:00 and 23:59' });
-    }
 
     const isPro = await stripeService.hasPro(req.user.id);
     const otherActive = await prisma.digest.count({
@@ -198,7 +197,10 @@ router.put('/:id', authenticateToken, async (req, res) => {
     }
 
     const updates = {};
-    const fields = ['title', 'searchQuery', 'frequency', 'audioLength', 'language', 'mood', 'hosts', 'isActive'];
+    const fields = [
+      'title', 'searchQuery', 'frequency', 'audioLength', 'language', 'mood', 'hosts', 'isActive',
+      'preferredHour', 'preferredMinute'
+    ];
 
     fields.forEach(field => {
       if (req.body[field] !== undefined) {
@@ -206,12 +208,14 @@ router.put('/:id', authenticateToken, async (req, res) => {
       }
     });
 
-    // Changing any of these changes what the digest costs, so check the limits again
     const edited = { ...digest, ...updates };
-    const wrong = digestTextProblem(edited) ?? showStyleProblem(edited);
+    const wrong = digestTextProblem(edited) ?? showStyleProblem(edited) ?? deliveryTimeProblem(edited);
     if (wrong) return res.status(400).json({ error: wrong });
 
-    const costMayChange = ['frequency', 'audioLength', 'isActive'].some(field => edited[field] !== digest[field]);
+    const changed = (...names) => names.some(name => edited[name] !== digest[name]);
+
+    // Changing any of these changes what the digest costs, so check the limits again
+    const costMayChange = changed('frequency', 'audioLength', 'isActive');
 
     if (costMayChange) {
       const isPro = await stripeService.hasPro(req.user.id);
@@ -228,11 +232,16 @@ router.put('/:id', authenticateToken, async (req, res) => {
       }
     }
 
-    // Recalculate next generation if frequency changed. One without a date still waits for a confirmed email.
-    if (edited.frequency !== digest.frequency && digest.nextGenerationAt) {
-      updates.nextGenerationAt = nextRunAt(edited);
-    } else if (edited.isActive && !digest.isActive) {
-      updates.nextGenerationAt = nextAfterPause(digest, new Date());
+    // Plan the next episode again. One without a date still waits for a confirmed email.
+    const now = new Date();
+    if (digest.nextGenerationAt && changed('frequency')) {
+      updates.nextGenerationAt = nextRunAt(edited, now);
+    } else if (digest.nextGenerationAt && changed('preferredHour', 'preferredMinute')) {
+      const isBeingMade = inProgress.progress(digest.id) !== null;
+      updates.nextGenerationAt = nextAtNewTime(digest, edited, { isBeingMade, now });
+    }
+    if (edited.isActive && !digest.isActive) {
+      updates.nextGenerationAt = nextAfterPause({ ...edited, ...updates }, now);
     }
 
     if (costMayChange) {
