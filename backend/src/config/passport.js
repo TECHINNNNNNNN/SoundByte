@@ -3,16 +3,18 @@ import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as GithubStrategy } from "passport-github2";
 import { prisma } from "../lib/db.js";
 import { confirmedEmail } from "../utils/confirmedEmail/confirmedEmail.js";
+import { isDevelopment } from "../utils/isDevelopment/isDevelopment.js";
 import { claimAccount } from "../services/claimAccount/claimAccount.js";
 
+// Google and GitHub also give us tokens to read more of someone's account. We don't need them, so we don't keep them.
 
 passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    callbackURL: process.env.NODE_ENV === 'production' 
-        ? `${process.env.BACKEND_URL}/api/auth/google/callback`
-        : "/api/auth/google/callback"
-}, async (accessToken, refreshToken, profile, done) => {
+    callbackURL: isDevelopment()
+        ? "/api/auth/google/callback"
+        : `${process.env.BACKEND_URL}/api/auth/google/callback`
+}, async (_accessToken, _refreshToken, profile, done) => {
     try {
         // check if user already exists in this Google account Id
         const account = await prisma.account.findUnique({
@@ -63,8 +65,6 @@ passport.use(new GoogleStrategy({
                     type: "oauth",
                     provider: "google",
                     providerAccountId: profile.id,
-                    access_token: accessToken,
-                    refresh_token: refreshToken,
                 }
             });
 
@@ -83,13 +83,13 @@ passport.use(new GoogleStrategy({
 passport.use(new GithubStrategy({
     clientID: process.env.GITHUB_CLIENT_ID,
     clientSecret: process.env.GITHUB_CLIENT_SECRET,
-    callbackURL: process.env.NODE_ENV === 'production' 
-        ? `${process.env.BACKEND_URL}/api/auth/github/callback`
-        : "/api/auth/github/callback",
+    callbackURL: isDevelopment()
+        ? "/api/auth/github/callback"
+        : `${process.env.BACKEND_URL}/api/auth/github/callback`,
     // Both are needed to see whether GitHub confirmed the email
     scope: ["user:email"],
     allRawEmails: true
-}, async (accessToken, refreshToken, profile, done) => {
+}, async (_accessToken, _refreshToken, profile, done) => {
     try {
         // check if user already exists in this Github account id
         let account = await prisma.account.findUnique({
@@ -144,8 +144,6 @@ passport.use(new GithubStrategy({
                 type: "oauth",
                 provider: "github",
                 providerAccountId: profile.id,
-                access_token: accessToken,
-                refresh_token: refreshToken,
             }
         })
 
