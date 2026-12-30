@@ -11,7 +11,8 @@ function stripeWith(sessions, justPaid) {
     if (id === justPaid) throw new Error('Only open sessions can be expired')
     closed.push(id)
   }
-  return { closed, checkout: { sessions: { list, expire } } }
+  const retrieve = async id => ({ id, status: id === justPaid ? 'complete' : 'expired' })
+  return { closed, checkout: { sessions: { list, expire, retrieve } } }
 }
 
 const sessions = [
@@ -28,5 +29,5 @@ test("closes all of this customer's open pages and nothing else", async () => {
 })
 
 test('passes the error on when a page was just paid', async () => {
-  await assert.rejects(closeCheckouts(stripeWith(sessions, 'a2'), 'cus_ann'))
+  await assert.rejects(closeCheckouts(stripeWith(sessions, 'a2'), 'cus_ann'), /Only open sessions/)
 })

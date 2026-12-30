@@ -1,6 +1,7 @@
-// Closes payment pages this customer left open, so they can't pay on two of them.
-// Stripe refuses to close one that was just paid. That error should stop the new checkout too.
+import { closeCheckout } from '../closeCheckout/closeCheckout.js'
+
+// Closes all payment pages this customer left open, for when they shouldn't pay at all
 export async function closeCheckouts(stripe, customerId) {
   const { data } = await stripe.checkout.sessions.list({ customer: customerId, status: 'open', limit: 100 })
-  for (const { id } of data) await stripe.checkout.sessions.expire(id)
+  for (const { id } of data) await closeCheckout(stripe, id)
 }

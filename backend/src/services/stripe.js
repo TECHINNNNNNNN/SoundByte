@@ -10,6 +10,8 @@ import { paidEpisodes } from './paidEpisodes/paidEpisodes.js';
 import { tokensShort } from './tokensShort/tokensShort.js';
 import { isAdmin } from './isAdmin/isAdmin.js';
 import { closeCheckouts } from './closeCheckouts/closeCheckouts.js';
+import { customerFor } from './customerFor/customerFor.js';
+import { keepNewestCheckout } from './keepNewestCheckout/keepNewestCheckout.js';
 import { hasOpenPlan } from './hasOpenPlan/hasOpenPlan.js';
 import { lowerLimit } from './lowerLimit/lowerLimit.js';
 import { planJustEnded } from './planJustEnded/planJustEnded.js';
@@ -119,67 +121,6 @@ export async function getUsage(userId) {
 }
 
 /**
- * Create or retrieve Stripe customer
- * 
- * This function ensures that the Stripe customer ID stored in our database
- * actually exists in Stripe. If it doesn't exist (e.g., from test mode data),
- * it will clear the invalid ID and create a new customer.
- * 
- * @param userId - The user's database ID
- * @param email - The user's email address
- * @param name - Optional user name
- * @returns The valid Stripe customer ID
- */
-export async function getOrCreateCustomer(userId, email, name) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { stripeCustomerId: true }
-  });
-
-  // If we have a customer ID stored, verify it exists in Stripe
-  if (user?.stripeCustomerId) {
-    try {
-      // Attempt to retrieve the customer from Stripe to verify it exists
-      await stripe.customers.retrieve(user.stripeCustomerId);
-      console.log(`✓ Valid Stripe customer found: ${user.stripeCustomerId}`);
-      return user.stripeCustomerId;
-    } catch (error) {
-      // Customer doesn't exist in Stripe (common when switching from test to live mode)
-      if (error.code === 'resource_missing') {
-        console.warn(`⚠️  Invalid customer ID ${user.stripeCustomerId} for user ${userId}. Clearing and creating new customer.`);
-        
-        // Clear the invalid customer ID from database
-        await prisma.user.update({
-          where: { id: userId },
-          data: { stripeCustomerId: null }
-        });
-      } else {
-        // Some other Stripe error - log and rethrow
-        console.error('Error retrieving Stripe customer:', error);
-        throw error;
-      }
-    }
-  }
-
-  // Create new Stripe customer
-  console.log(`Creating new Stripe customer for user ${userId}`);
-  const customer = await stripe.customers.create({
-    email,
-    name: name || undefined,
-    metadata: { userId }
-  });
-
-  // Save to database
-  await prisma.user.update({
-    where: { id: userId },
-    data: { stripeCustomerId: customer.id }
-  });
-
-  console.log(`✓ New Stripe customer created: ${customer.id}`);
-  return customer.id;
-}
-
-/**
  * Create checkout session for subscription, or null if they already have a plan
  */
 export async function createCheckoutSession(
@@ -188,14 +129,10 @@ export async function createCheckoutSession(
   successUrl,
   cancelUrl
 ) {
-  const customerId = await getOrCreateCustomer(userId, email);
+  const customer = await customerFor(prisma, stripe, { userId, email });
 
-  // Close first, then look, so a page paid in between still counts as a plan
-  await closeCheckouts(stripe, customerId);
-  if (await hasOpenPlan(stripe, customerId)) return null;
-
-  return await stripe.checkout.sessions.create({
-    customer: customerId,
+  await stripe.checkout.sessions.create({
+    customer,
     payment_method_types: ['card'],
     line_items: [{
       price: PRICE_IDS.pro,
@@ -210,6 +147,16 @@ export async function createCheckoutSession(
     },
     client_reference_id: userId  // Backup reference
   });
+
+  // Two tabs can do this at the same moment, so the order matters: make a page, close all others, then look for
+  // a plan. Whoever comes last sees what the other one made, so there's never a second page to pay on.
+  const page = await keepNewestCheckout(stripe, customer);
+  if (await hasOpenPlan(stripe, customer)) {
+    await closeCheckouts(stripe, customer);
+    return null;
+  }
+  if (!page) throw new Error('Another tab closed the payment page');
+  return page;
 }
 
 /**
