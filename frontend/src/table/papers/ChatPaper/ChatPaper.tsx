@@ -15,6 +15,7 @@ import sheet from '../wholeSheet.module.css'
 import styles from './ChatPaper.module.css'
 import Corrected from './DraftShow/Corrected/Corrected'
 import DraftShow from './DraftShow/DraftShow'
+import { namedAfter } from './namedAfter/namedAfter'
 import { onPaper } from './onPaper/onPaper'
 import { readTalk } from './readTalk/readTalk'
 import Said from './Said/Said'
@@ -56,8 +57,9 @@ export default function ChatPaper() {
   const coming = myTalk.coming[id]
   const nowDoing = coming && doing(coming)
   const { said, draft, before } = readTalk(talk.messages, coming)
-  // The first question is already the title
-  if (said[0]?.id === talk.messages[0]?.id && said[0]?.content.trim() === talk.title) said.shift()
+  // The first question is the title, so it isn't said again
+  const question = namedAfter(talk)
+  if (question && said[0]?.id === question.id) said.shift()
   const paper = draft && onPaper(draft, before, myShows.shows ?? [])
   const isGone = paper === null && myShows.shows
   const name = paper?.now.title && <Corrected was={paper.was?.title} now={paper.now.title} />
@@ -88,7 +90,7 @@ export default function ChatPaper() {
 
   return (
     <div className={sheet.sheet}>
-      <Title>{isAllShow ? name : talkName(talk)}</Title>
+      <Title>{isAllShow ? name : (question?.text ?? talkName(talk))}</Title>
       {/* In one list, so an answer stays the same thing on the paper when it's finished */}
       {said.map((message) => (
         <Said key={message.id} message={message} talkId={id} isComing={message.id === coming?.id} />
