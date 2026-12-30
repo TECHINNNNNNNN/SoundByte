@@ -1,8 +1,8 @@
 // Emails the owner of the site that episodes didn't go out.
-export async function sendFailureEmail(resend, to, { count, reasons }) {
+export async function sendFailureEmail(resend, to, { count, people, reasons }) {
   if (!to) throw new Error('ALERT_EMAIL is not set')
 
-  const episodes = count === 1 ? '1 episode' : `${count} episodes`
+  const episodes = `${count === 1 ? '1 episode' : `${count} episodes`} for ${people === 1 ? '1 person' : `${people} people`}`
 
   const { error } = await resend.emails.send({
     from: process.env.RESEND_FROM,
@@ -21,7 +21,7 @@ Where to look first:
 - Emails: https://resend.com/emails
 - The server's logs on Railway
 
-You won't get another email like this for 24 hours.`
+You won't get another email about the same people for 24 hours, and never more than 5 a day.`
   })
 
   if (error) throw new Error(`Failure email failed: ${error.message}`)

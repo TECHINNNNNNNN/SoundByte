@@ -4,7 +4,7 @@ import { emailUnsent } from './emailUnsent.js'
 
 const now = new Date('2026-12-25T12:00:00Z')
 const minutesAgo = minutes => new Date(now - minutes * 60 * 1000)
-const digest = { id: 'd1', title: 'Space', isActive: true, user: { email: 'ann@x.co' } }
+const digest = { id: 'd1', userId: 'ann', title: 'Space', isActive: true, user: { email: 'ann@x.co' } }
 
 function fakeDb(rows) {
   return {
@@ -32,7 +32,7 @@ test('sends the ones that never went out', async () => {
     { id: 'sent', delivered: true, createdAt: minutesAgo(2), digest }
   ])
   assert.deepEqual(sent, [['ann@x.co', 'lost']])
-  assert.deepEqual(results, [{ success: true, digestId: 'd1', emailError: null }])
+  assert.deepEqual(results, [{ success: true, userId: 'ann', emailError: null }])
 })
 
 test('leaves alone what is being sent now, older than a day, or from a stopped digest', async () => {

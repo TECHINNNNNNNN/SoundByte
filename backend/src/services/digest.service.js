@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { prisma } from '../lib/db.js';
 import { researchNews, researchStory } from './research.service.js'
 import { storiesTold } from './storiesTold/storiesTold.js'
@@ -112,7 +113,7 @@ async function makePaidOne(digest, { isScheduledOne, beforeSaving }) {
   ])
 
   await beforeSaving?.()
-  const filename = `digest-${digestId}-${Date.now()}`
+  const filename = `digest-${randomUUID()}` // Anyone with the link can listen, so nobody may guess the next one
   const audioBuffer = Buffer.from(audio.audioContent, 'base64')
   const uploadResult = await uploadAudio(audioBuffer, filename, audio.format)
   const audioUrl = uploadResult.url || uploadResult // Handle both object and string returns
@@ -162,11 +163,11 @@ export async function processPendingDigests() {
         onSchedule: true,
         beforeSaving: () => handover.startLastStep(job)
       })
-      results.push({ success: true, digestId: digest.id, deliveryId: delivery.id, emailError })
+      results.push({ success: true, userId: digest.userId, deliveryId: delivery.id, emailError })
     } catch (error) {
       console.error(`Failed: ${digest.id}:`, error.message)
       const isRetry = startedAt - lastRunAt(digest, startedAt) >= ONE_HOUR
-      results.push({ success: false, digestId: digest.id, error: error.message, isRetry })
+      results.push({ success: false, userId: digest.userId, error: error.message, isRetry })
 
       const nextGenerationAt = skipFailedEpisode(digest, startedAt)
       if (nextGenerationAt) {

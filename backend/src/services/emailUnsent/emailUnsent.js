@@ -18,7 +18,7 @@ export async function emailUnsent(db, sendEpisode, now) {
 
   const results = []
   for (const { digest, ...delivery } of unsent) {
-    results.push({ success: true, digestId: digest.id, emailError: await sendEpisode(digest, delivery) })
+    results.push({ success: true, userId: digest.userId, emailError: await sendEpisode(digest, delivery) })
   }
   return results
 }

@@ -2,14 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { sendFailureEmail } from './sendFailureEmail.js'
 
-const failure = { count: 2, reasons: ['Research failed: no credit', 'x'.repeat(1000)] }
+const failure = { count: 2, people: 1, reasons: ['Research failed: no credit', 'x'.repeat(1000)] }
 
 test('emails the owner how many failed and why, without endless error text', async () => {
   let sent
   await sendFailureEmail({ emails: { send: async email => { sent = email; return {} } } }, 'me@x.co', failure)
 
   assert.deepEqual(sent.to, ['me@x.co'])
-  assert.equal(sent.subject, "Patongko: 2 episodes didn't go out")
+  assert.equal(sent.subject, "Patongko: 2 episodes for 1 person didn't go out")
   assert.match(sent.text, /- Research failed: no credit/)
   assert.match(sent.text, /- x{300}\n/)
 })
