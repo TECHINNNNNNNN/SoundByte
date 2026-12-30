@@ -5,6 +5,7 @@ import { failureAlert } from './failureAlert/failureAlert.js'
 import { sendFailureEmail } from './sendFailureEmail/sendFailureEmail.js'
 import { startWaitingDigests } from './startWaitingDigests/startWaitingDigests.js'
 import { emailUnsent } from './emailUnsent/emailUnsent.js'
+import { forgetOldMonths } from './forgetOldMonths/forgetOldMonths.js'
 import { resend } from './email.service.js'
 
 const tellOwner = failureAlert(failure => sendFailureEmail(resend, process.env.ALERT_EMAIL, failure))
@@ -30,8 +31,14 @@ async function makeDue() {
   await tellOwner(results)
 }
 
+// The alarm rings at least every six hours, so this is a good moment to clean up too
+async function ring() {
+  await makeDue()
+  await forgetOldMonths(prisma, new Date())
+}
+
 // Call this whenever a digest is added or its next episode may have moved forward
-export const resetAlarm = episodeAlarm({ findNext, makeDue })
+export const resetAlarm = episodeAlarm({ findNext, makeDue: ring })
 
 const ONE_MINUTE = 60 * 1000
 

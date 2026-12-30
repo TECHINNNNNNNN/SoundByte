@@ -89,7 +89,7 @@ export async function noRoomFor(userId, digest, before) {
 // This month's row. A new month isn't saved until something is spent, so until then this
 // returns what it starts with.
 async function getMonth(userId) {
-  const { periodStart, periodEnd } = await billingPeriod(prisma, userId, new Date());
+  const { periodStart, periodEnd, tokens = 0 } = await billingPeriod(prisma, userId, new Date());
 
   const saved = await prisma.usage.findUnique({
     where: { userId_periodStart: { userId, periodStart } }
@@ -97,7 +97,7 @@ async function getMonth(userId) {
   if (saved) return saved;
 
   const tokenLimit = (await hasPro(userId)) ? TIER_LIMITS.pro : TIER_LIMITS.free;
-  return { userId, periodStart, periodEnd, tokens: 0, tokenLimit, extraTokens: 0 };
+  return { userId, periodStart, periodEnd, tokens, tokenLimit, extraTokens: 0 };
 }
 
 /**

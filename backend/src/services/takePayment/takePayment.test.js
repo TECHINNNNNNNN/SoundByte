@@ -4,13 +4,13 @@ import { takePayment } from './takePayment.js'
 
 const periodStart = new Date('2026-12-30T00:00:00Z')
 
-// One month of Ann's in the database, or none yet
-function month(tokens, { tokenLimit = 100, allocatedTokens = 0 } = {}) {
+// One month of Ann's in the database, or none yet. `before` is what she used before she deleted her account.
+function month(tokens, { tokenLimit = 100, allocatedTokens = 0, before = 0 } = {}) {
   const saved = tokens === null ? [] : [{ userId: 'ann', periodStart, tokens }]
-  const usage = { id: saved[0] && 'saved', userId: 'ann', periodStart, tokenLimit, extraTokens: 0, allocatedTokens }
+  const usage = { id: saved[0] && 'saved', userId: 'ann', periodStart, tokens: tokens ?? before, tokenLimit, extraTokens: 0, allocatedTokens }
   const db = {
     usage: {
-      createMany: async ({ data }) => { if (!saved.length) saved.push({ ...data[0], tokens: 0 }) },
+      createMany: async ({ data }) => { if (!saved.length) saved.push({ ...data[0] }) },
       updateMany: async ({ where, data }) => {
         const found = saved.filter(row => row.tokens <= (where.tokens?.lte ?? Infinity))
         found.forEach(row => { row.tokens += data.tokens.increment })
@@ -33,6 +33,13 @@ test('ten orders at once only get what is there, in one month', async () => {
   const taken = await Promise.all(Array.from({ length: 10 }, () => take({ price: 30 })))
   assert.equal(taken.filter(Boolean).length, 3)
   assert.deepEqual(used(), [90])
+})
+
+test('someone who came back only gets what they had left', async () => {
+  const { take, used } = month(null, { before: 70 })
+  const taken = await Promise.all(Array.from({ length: 10 }, () => take({ price: 30 })))
+  assert.equal(taken.filter(Boolean).length, 1)
+  assert.deepEqual(used(), [100])
 })
 
 test("leaves what's kept for coming episodes alone, unless it's for this one", async () => {

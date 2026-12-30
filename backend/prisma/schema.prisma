@@ -212,6 +212,17 @@ model Usage {
   @@map("usage")
 }
 
+// What people who deleted their account had used that month, so coming back doesn't start a new one.
+// Erased when the month is over.
+model KeptMonth {
+  person      String   @id // Their email as a code, see inboxCode
+  periodStart DateTime
+  periodEnd   DateTime
+  tokens      Int
+
+  @@map("kept_months")
+}
+
 // Track Stripe webhook events for idempotency
 model WebhookEvent {
   id            String   @id @default(cuid())
