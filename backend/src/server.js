@@ -11,6 +11,7 @@ import aiRoutes from "./routes/ai.routes.js"
 import digestRoutes from "./routes/digests.js"
 import paymentRoutes from "./routes/payments.js"
 import webhookRoutes from "./routes/webhooks.js"
+import { safetyHeaders } from "./middleware/safetyHeaders/safetyHeaders.js"
 import { isAllowedOrigin } from "./utils/isAllowedOrigin/isAllowedOrigin.js"
 import { visitorKey } from "./utils/visitorKey/visitorKey.js"
 
@@ -32,6 +33,10 @@ const PORT = process.env.PORT || 3000
 if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 1);
 }
+
+// Nobody needs to know which software answers
+app.disable('x-powered-by')
+app.use(safetyHeaders)
 
 // Very early health check (before any middleware)
 app.get('/health', (_req, res) => {

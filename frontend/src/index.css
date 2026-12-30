@@ -25,6 +25,8 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* As dark as the edges of the photos, so it's not white until the photo has loaded */
+    background: #1c120d;
     scrollbar-color: #8a6a52 #1c120d;
   }
 }
