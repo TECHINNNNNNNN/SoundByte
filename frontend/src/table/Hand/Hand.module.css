@@ -27,11 +27,13 @@
   display: block;
 }
 
+/* Lines may be balanced, but not the letters in a word. Safari would split it in two. */
 .word {
   position: relative;
   display: inline-block;
   max-width: 100%;
   overflow-wrap: anywhere;
+  text-wrap: wrap;
 }
 
 .letter {
