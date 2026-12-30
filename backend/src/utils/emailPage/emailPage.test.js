@@ -31,6 +31,11 @@ test('puts the colour of the photo behind each picture', () => {
   assert.equal(page.match(/bgcolor="#a58e7c"/g).length, 2)
 })
 
-test('asks to stay light at night', () => {
-  assert.match(page, /name="color-scheme" content="light only"/)
+test('leaves the page without a colour, so a dark phone has no white frame around the photo', () => {
+  assert.doesNotMatch(page, /color-scheme|background:/)
+})
+
+test('goes to the edges of the screen in Gmail on a phone, and nowhere else', () => {
+  assert.match(page, /max-width: 480px\) \{\s+u \+ \.body \.right, u \+ \.body \.left \{ width: calc\(100% \+ 14px\); \}/)
+  assert.match(page, /<body class="body"[^>]*>\s+<div class="right" dir="rtl"><div class="left" dir="ltr">/)
 })
