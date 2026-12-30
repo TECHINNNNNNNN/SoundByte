@@ -7,6 +7,7 @@ import { notBlank } from "../services/notBlank/notBlank.js"
 
 const router = express.Router()
 
+const LONGEST_TITLE = 255 // The site only sends the start of the first question
 
 // Get all conversations for the authenticated user
 router.get('/', authenticateToken, async (req, res) => {
@@ -47,7 +48,7 @@ router.post('/', authenticateToken, confirmedOnly, async (req, res) => {
 
         const newConversation = await prisma.conversation.create({
             data: {
-                title: title.trim(),
+                title: title.trim().slice(0, LONGEST_TITLE),
                 userId: req.user.id
             },
             include: {

@@ -21,7 +21,7 @@ import { isWaiting } from '../services/isWaiting/isWaiting.js';
 import { NotEnough, ThrownAway, TooManyFailures } from '../services/payFirst/payFirst.js';
 import { paidEpisodes } from '../services/paidEpisodes/paidEpisodes.js';
 import { recordingTurn } from '../services/recordingTurn/recordingTurn.js';
-import { nextRunAt } from '../utils/schedule.js';
+import { nextRunAt, validTimeZone } from '../utils/schedule.js';
 import { weekdayIn } from '../utils/weekdayIn/weekdayIn.js';
 
 const router = express.Router();
@@ -158,7 +158,7 @@ router.post('/', authenticateToken, async (req, res) => {
       return res.status(status).json(body);
     }
 
-    const tz = timezone || 'UTC';
+    const tz = validTimeZone(timezone || 'UTC');
     const first = firstEpisode({
       rightAway: rightAway === true, timezone: tz, preferredHour, preferredMinute,
       weekday: frequency === 'weekly' ? weekday : null
