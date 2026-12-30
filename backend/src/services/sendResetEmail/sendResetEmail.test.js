@@ -14,6 +14,7 @@ test('emails the owner a link that lasts an hour', async () => {
   await sendResetEmail({ emails: { send: async email => { sent = email; return {} } } }, user)
 
   assert.deepEqual(sent.to, ['a@x.co'])
+  assert.ok(sent.headers['X-Entity-Ref-ID'])
   const token = sent.html.match(/https:\/\/site\.test\/reset-password#([\w.-]+)"/)[1]
   const { userId, iat, exp } = jwt.verify(token, resetSecret(user))
   assert.equal(userId, 'u1')

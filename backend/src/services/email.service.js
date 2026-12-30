@@ -1,6 +1,7 @@
 import { Resend } from 'resend'
 import dotenv from 'dotenv'
 import { episodeEmail } from './episodeEmail/episodeEmail.js'
+import { ownThread } from '../utils/ownThread/ownThread.js'
 import { unsubscribeHeaders } from '../utils/unsubscribeHeaders/unsubscribeHeaders.js'
 
 dotenv.config()
@@ -15,7 +16,7 @@ export async function sendDigestEmail(email, episode, idempotencyKey) {
     from: process.env.RESEND_FROM,
     to: [email],
     ...episodeEmail(episode),
-    headers: unsubscribeHeaders(episode.digest.id)
+    headers: { ...unsubscribeHeaders(episode.digest.id), ...ownThread(idempotencyKey) }
   }, { idempotencyKey })
 
   if (error) throw new Error(`${error.name}: ${error.message}`)

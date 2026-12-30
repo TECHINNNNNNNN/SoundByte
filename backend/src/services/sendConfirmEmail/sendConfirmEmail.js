@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken'
 import { confirmSecret } from '../../utils/confirmSecret/confirmSecret.js'
 import { emailPage } from '../../utils/emailPage/emailPage.js'
+import { ownThread } from '../../utils/ownThread/ownThread.js'
 
 const PAPER = '#dac1ac'
 
@@ -17,6 +18,7 @@ export async function sendConfirmEmail(resend, user) {
     from: process.env.RESEND_FROM,
     to: [user.email],
     subject: 'Confirm your email for SoundByte',
+    headers: ownThread(),
     html: emailPage({
       title: 'Is this your email?',
       background: PAPER,

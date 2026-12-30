@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 import { emailPage } from '../../utils/emailPage/emailPage.js'
+import { ownThread } from '../../utils/ownThread/ownThread.js'
 import { resetSecret } from '../../utils/resetSecret/resetSecret.js'
 
 const PAPER = '#dac1ac'
@@ -16,6 +17,7 @@ export async function sendResetEmail(resend, user) {
     from: process.env.RESEND_FROM,
     to: [user.email],
     subject: 'Reset your SoundByte password',
+    headers: ownThread(),
     html: emailPage({
       title: 'Forgot it again?',
       background: PAPER,
