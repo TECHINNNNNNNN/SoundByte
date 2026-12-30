@@ -1,3 +1,5 @@
+import { isDevelopment } from '../isDevelopment/isDevelopment.js'
+
 // A login lives in two cookies. No script on the page can read them (httpOnly), and the browser
 // only sends them along when our own site asks, never when another site does (strict).
 const ACCESS = 'access_token'
@@ -5,7 +7,7 @@ const REFRESH = 'refresh_token'
 
 const box = path => ({
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
+  secure: !isDevelopment(),
   sameSite: 'strict',
   path,
 })

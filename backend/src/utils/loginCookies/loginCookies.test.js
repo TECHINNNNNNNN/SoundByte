@@ -34,11 +34,7 @@ test("no script can read them, and other sites can't use them", () => {
   }
 })
 
-test('on the live site they only travel over a safe connection', t => {
-  const before = process.env.NODE_ENV
-  t.after(() => { before === undefined ? delete process.env.NODE_ENV : (process.env.NODE_ENV = before) })
-
-  process.env.NODE_ENV = 'production'
+test('on the live site they only travel over a safe connection', () => {
   const ann = browser()
   giveLogin(ann, tokens)
   assert.ok(Object.values(ann.kept).every(({ secure }) => secure))

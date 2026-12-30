@@ -1,4 +1,5 @@
 import { PrismaClient } from "../../generated/prisma/index.js"
+import { isDevelopment } from "../utils/isDevelopment/isDevelopment.js"
 
 const globalForPrisma = globalThis
 
@@ -9,11 +10,11 @@ const prismaClientSingleton = () => {
         url: process.env.DATABASE_URL
       }
     },
-    log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
+    log: isDevelopment() ?['error', 'warn'] : ['error'],
     errorFormat: 'minimal'
   })
 }
 
 export const prisma = globalForPrisma.prisma ?? prismaClientSingleton()
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
+if (isDevelopment()) globalForPrisma.prisma = prisma

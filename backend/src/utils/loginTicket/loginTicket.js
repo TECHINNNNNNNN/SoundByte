@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { isDevelopment } from '../isDevelopment/isDevelopment.js'
 
 // A Google or GitHub login only counts in the browser that started it. That browser keeps a ticket,
 // and the same ticket has to come back. Otherwise a link could log you in to a stranger's account.
@@ -6,7 +7,7 @@ const NAME = 'loginTicket'
 
 const where = () => ({
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
+  secure: !isDevelopment(),
   sameSite: 'lax',
   path: '/api/auth',
 })

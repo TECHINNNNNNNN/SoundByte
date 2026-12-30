@@ -2,7 +2,7 @@ import express from "express"
 import cors from "cors"
 import dotenv from "dotenv"
 import passport from "passport"
-import rateLimit from "express-rate-limit"
+import { rateLimit } from "express-rate-limit"
 import authRoutes from "./routes/auth.js"
 import "./config/passport.js"
 import cookieParser from "cookie-parser"
@@ -13,9 +13,14 @@ import paymentRoutes from "./routes/payments.js"
 import webhookRoutes from "./routes/webhooks.js"
 import { safetyHeaders } from "./middleware/safetyHeaders/safetyHeaders.js"
 import { isAllowedOrigin } from "./utils/isAllowedOrigin/isAllowedOrigin.js"
+import { isDevelopment } from "./utils/isDevelopment/isDevelopment.js"
+import { secretProblem } from "./utils/secretProblem/secretProblem.js"
 import { visitorKey } from "./utils/visitorKey/visitorKey.js"
 
 dotenv.config()
+
+const problem = secretProblem(process.env.JWT_SECRET)
+if (problem) console.error(`🚨 ${problem}`)
 
 // Catch unhandled errors
 process.on('unhandledRejection', (reason, promise) => {
@@ -30,7 +35,7 @@ process.on('uncaughtException', (error) => {
 const app = express()
 const PORT = process.env.PORT || 3000
 
-if (process.env.NODE_ENV === 'production') {
+if (!isDevelopment()) {
     app.set('trust proxy', 1);
 }
 
@@ -44,7 +49,7 @@ app.get('/health', (_req, res) => {
 })
 
 // Simple request logger in development to verify requests reach Express
-if (process.env.NODE_ENV !== 'production') {
+if (isDevelopment()) {
     app.use((req, _res, next) => {
         if (req.path !== '/health') {
             console.log(`[REQ] ${req.method} ${req.originalUrl}`)
@@ -53,8 +58,8 @@ if (process.env.NODE_ENV !== 'production') {
     })
 }
 
-// Rate limit only in production (avoid any chance of dev misbehavior)
-if (process.env.NODE_ENV === 'production') {
+// No limit while developing
+if (!isDevelopment()) {
     const limiter = rateLimit({
         windowMs: 15 * 60 * 1000,
         max: Number(process.env.RATE_LIMIT_MAX || 2000),
@@ -68,7 +73,7 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 // CORS: relax in development to eliminate preflight issues
-if (process.env.NODE_ENV !== 'production') {
+if (isDevelopment()) {
     app.use(cors({ origin: true, credentials: true }))
 } else {
     const siteUrls = [process.env.CLIENT_URL, process.env.FRONTEND_URL].filter(Boolean)

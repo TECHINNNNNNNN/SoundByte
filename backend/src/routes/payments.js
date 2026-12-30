@@ -3,29 +3,27 @@ import { prisma } from '../lib/db.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { paymentFailed } from '../services/paymentFailed/paymentFailed.js';
 import * as stripeService from '../services/stripe.js';
+import { isDevelopment } from '../utils/isDevelopment/isDevelopment.js';
 
 const router = express.Router();
+
+// Where Stripe brings them back to
+function siteUrl() {
+  if (isDevelopment()) return 'http://localhost:5173';
+  if (!process.env.FRONTEND_URL) throw new Error('FRONTEND_URL is not set');
+  return process.env.FRONTEND_URL;
+}
 
 // Create checkout session
 router.post('/create-checkout-session', authenticateToken, async (req, res) => {
   try {
     const { id: userId, email } = req.user;
 
-    // Create checkout session
-    const isDevelopment = process.env.NODE_ENV !== 'production';
-    const frontendUrl = isDevelopment 
-      ? 'http://localhost:5173'
-      : process.env.FRONTEND_URL;
-    
-    if (!isDevelopment && !frontendUrl) {
-      throw new Error('FRONTEND_URL environment variable is required in production');
-    }
-    
     const session = await stripeService.createCheckoutSession(
       userId,
       email,
-      `${frontendUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-      `${frontendUrl}/payment/canceled`
+      `${siteUrl()}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+      `${siteUrl()}/payment/canceled`
     );
     if (!session) {
       return res.status(409).json({ message: "You already have a plan, so we didn't start a second one." });
@@ -42,20 +40,7 @@ router.post('/create-checkout-session', authenticateToken, async (req, res) => {
 router.post('/create-portal-session', authenticateToken, async (req, res) => {
   try {
     const { id: userId } = req.user;
-
-    const isDevelopment = process.env.NODE_ENV !== 'production';
-    const frontendUrl = isDevelopment 
-      ? 'http://localhost:5173'
-      : process.env.FRONTEND_URL;
-    
-    if (!isDevelopment && !frontendUrl) {
-      throw new Error('FRONTEND_URL environment variable is required in production');
-    }
-    
-    const session = await stripeService.createPortalSession(
-      userId,
-      `${frontendUrl}/profile`
-    );
+    const session = await stripeService.createPortalSession(userId, `${siteUrl()}/profile`);
 
     res.json({ url: session.url });
   } catch (error) {
