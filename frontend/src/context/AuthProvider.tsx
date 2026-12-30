@@ -3,6 +3,7 @@ import { AuthContext } from './AuthContext'
 import api, { type User, type AuthResponse, type UserResponse, type AxiosError } from '../services/api'
 import { API_URL } from '../config/api'
 import { tokenManager } from '../services/tokenManager'
+import { askAgain } from '../utils/askAgain/askAgain'
 
 // Without tokens there's nobody to check, unless the API is on this same address and cookies can log them in
 const mayBeLoggedIn = () => {
@@ -18,7 +19,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const checkAuth = async () => {
         try {
-            const response = await api.get<UserResponse>("/auth/me")
+            // When the login is really over, the tokens are gone after the first time
+            const response = await askAgain(() => api.get<UserResponse>("/auth/me"), tokenManager.hasTokens)
             setUser(response.data.user)
             setIsAuthenticated(true)
             return true
