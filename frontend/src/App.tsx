@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthProvider'
 import Book from './book/Book/Book'
 import LogIn from './book/LogIn/LogIn'
 import ForgotPaper from './book/papers/ForgotPaper/ForgotPaper'
+import PrivacyPaper from './book/papers/PrivacyPaper/PrivacyPaper'
 import ResetPaper from './book/papers/ResetPaper/ResetPaper'
 import UnsubscribePaper from './book/papers/UnsubscribePaper/UnsubscribePaper'
 import SignUp from './book/SignUp/SignUp'
@@ -41,6 +42,7 @@ function App() {
             <Route path="/forgot-password" element={<ForgotPaper />} />
             <Route path="/reset-password" element={<ResetPaper />} />
             <Route path="/unsubscribe" element={<UnsubscribePaper />} />
+            <Route path="/privacy" element={<PrivacyPaper />} />
           </Route>
           <Route path="/auth/callback" element={<AuthCallback />} />
 

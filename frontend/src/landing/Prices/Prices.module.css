@@ -4,8 +4,9 @@
 .prices {
   --fits: min(max(100svh, 24rem), 100vw * 1520 / 1960);
   --tall: max(var(--fits), min(100vw, 208.5svh) * 1520 / 2688);
+  --height: max(var(--fits), var(--tall) * 1400 / 1520);
   position: relative;
-  height: max(var(--fits), var(--tall) * 1400 / 1520);
+  height: var(--height);
   overflow: hidden;
   background: #1c120d;
   mask: linear-gradient(#000 93%, #0000);
@@ -52,6 +53,25 @@
   --bell-h: 113;
 }
 
+/* The dark. It comes in two parts, because the bells have their own light and go out last. */
+.board::after,
+.prices::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #1c120d;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.board::after {
+  --hole: 5.4% 11%;
+  mask:
+    radial-gradient(var(--hole) at 23.6% 56%, #0000 20%, #000a 55%, #000),
+    radial-gradient(var(--hole) at 57.1% 56%, #0000 20%, #000a 55%, #000);
+  mask-composite: intersect;
+}
+
 /* Very wide windows: as wide as the floor upstairs, with the same dark sides. */
 @media (min-aspect-ratio: 2085/1000) {
   .prices {
@@ -72,7 +92,7 @@
 @media (max-aspect-ratio: 5/6) {
   .prices {
     --tall: max(100svh, 100vw * 2688 / 1520);
-    height: var(--tall);
+    --height: var(--tall);
   }
 
   .board {
@@ -101,5 +121,65 @@
     --bell-y: 1674;
     --bell-w: 108;
     --bell-h: 115;
+  }
+}
+
+/* The shop closes: the board stays in the window, and scrolling switches the lights off. */
+@supports (animation-timeline: view()) {
+  @media (min-aspect-ratio: 1960/1520) and (prefers-reduced-motion: no-preference) {
+    .prices {
+      position: sticky;
+      top: calc(100svh - var(--height));
+    }
+
+    .board::after,
+    .prices::after {
+      animation: room-off linear both;
+      animation-timeline: --closing;
+      animation-range: contain;
+    }
+
+    .prices::after {
+      animation-name: bells-off;
+    }
+
+    /* The keyboard can come back here without scrolling. */
+    .prices:has(:focus-visible)::after,
+    .prices:has(:focus-visible) .board::after {
+      opacity: 0 !important;
+    }
+  }
+}
+
+/* Two switches: first half of the lamps, then the other half. */
+@keyframes room-off {
+  0%,
+  6% {
+    opacity: 0;
+    animation-timing-function: ease-in-out;
+  }
+
+  24%,
+  30% {
+    opacity: 0.62;
+    animation-timing-function: ease-in-out;
+  }
+
+  46%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes bells-off {
+  0%,
+  46% {
+    opacity: 0;
+    animation-timing-function: ease-in-out;
+  }
+
+  58%,
+  100% {
+    opacity: 1;
   }
 }

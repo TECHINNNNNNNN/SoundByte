@@ -93,7 +93,7 @@ The Street hosts use voices from my own Google project. With your own key, desig
 
 ## Credits
 
-Handwriting in the account book: letters from the [CSAFE Handwriting Database](https://doi.org/10.25380/iastate.10062203.v2) by Amy Crawford, Anyesha Ray, Alicia Carriquiry, James Kruse and Marc Peterson, Iowa State University, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I cut them out, made new words and coloured them blue.
+Handwriting in the account book and on the price board: letters from the [CSAFE Handwriting Database](https://doi.org/10.25380/iastate.10062203.v2) by Amy Crawford, Anyesha Ray, Alicia Carriquiry, James Kruse and Marc Peterson, Iowa State University, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I cut them out, made new words and changed the colours.
 
 Handwriting on the table: [Charm](https://github.com/cadsondemak/charm) by Cadson Demak, SIL Open Font License.
 

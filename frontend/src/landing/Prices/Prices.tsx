@@ -18,7 +18,13 @@ export default function Prices({ showBoard }: { showBoard: boolean }) {
   const { user, isLoading } = useAuth()
   const pricesRef = useRef<HTMLElement>(null)
   const [seen, setSeen] = useState(false)
-  const playFilm = useFilm(film, signUpPhoto, seen && !isLoading && !user)
+  const play = useFilm(film, signUpPhoto, seen && !isLoading && !user)
+
+  // the film starts in full light, so once the lights are going off the page just opens
+  const playFilm = (link: HTMLAnchorElement) => {
+    const dark = Number(getComputedStyle(link.offsetParent!, '::after').opacity)
+    return dark < 0.1 && play(link)
+  }
 
   // the film is big, so it waits until they scroll down here
   useEffect(() => {

@@ -3,6 +3,22 @@
   transition: opacity 0.4s ease-out;
 }
 
+/* The price board and the gate share one timeline. The empty space at the end is how far you scroll while the shop closes. */
+.closing {
+  display: flow-root;
+  view-timeline: --closing;
+}
+
+@supports (animation-timeline: view()) {
+  @media (min-aspect-ratio: 1960/1520) and (prefers-reduced-motion: no-preference) {
+    .closing::after {
+      content: '';
+      display: block;
+      height: 110svh;
+    }
+  }
+}
+
 /* The curtain. */
 .page:not(.open) {
   opacity: 0;
