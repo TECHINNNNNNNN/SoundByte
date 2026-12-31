@@ -29,6 +29,11 @@
     background: #1c120d;
     scrollbar-color: #8a6a52 #1c120d;
   }
+
+  /* Black words on that dark brown would be invisible */
+  noscript {
+    color: #f3e9d8;
+  }
 }
 
 /* Every page draws its own ring around what the keyboard is on */

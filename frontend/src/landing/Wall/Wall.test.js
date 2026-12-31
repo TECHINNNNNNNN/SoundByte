@@ -27,6 +27,7 @@ test('robots read the name and what it does, with and without JavaScript', () =>
   assert.ok(empty.includes('<h1>Patongko</h1>'))
   assert.ok(empty.includes(what))
   assert.ok(empty.includes('href="/privacy"'))
+  assert.match(read('../../index.css').toString(), /noscript \{\s*color: #f3e9d8;/)
   assert.ok(page.includes(`Patongko. ${what}`))
 })
 
