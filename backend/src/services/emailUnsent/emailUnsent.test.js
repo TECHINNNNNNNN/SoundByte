@@ -10,7 +10,7 @@ function fakeDb(rows) {
   return {
     digestDelivery: {
       findMany: async ({ where }) => rows.filter(row =>
-        row.delivered === where.delivered &&
+        row.delivered === where.delivered && (row.emailAt ?? null) === where.emailAt &&
         row.createdAt > where.createdAt.gt && row.createdAt < where.createdAt.lt &&
         row.digest.isActive === where.digest.isActive)
     }
@@ -35,10 +35,11 @@ test('sends the ones that never went out', async () => {
   assert.deepEqual(results, [{ success: true, userId: 'ann', emailError: null }])
 })
 
-test('leaves alone what is being sent now, older than a day, or from a stopped digest', async () => {
+test('leaves alone what is being sent now, older than a day, not due yet, or from a stopped digest', async () => {
   const { sent } = await sentFrom([
     { id: 'just made', delivered: false, createdAt: minutesAgo(0.2), digest },
     { id: 'old', delivered: false, createdAt: minutesAgo(25 * 60), digest },
+    { id: 'not due yet', delivered: false, emailAt: minutesAgo(-20), createdAt: minutesAgo(9), digest },
     { id: 'stopped', delivered: false, createdAt: minutesAgo(2), digest: { ...digest, isActive: false } }
   ])
   assert.deepEqual(sent, [])

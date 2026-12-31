@@ -11,11 +11,11 @@ export function episodeHandover(db, longestWait = FIVE_SECONDS) {
   const lastStep = new Set()
   let stopping = false
 
-  // Puts back the time it was due. A saved episode already has a new time, so it's left alone.
-  async function giveBack({ digest, retryAt }) {
+  // Lets the next server have it right away. Saving an episode clears waitUntil, so a saved one is left alone.
+  async function giveBack({ digest, waitUntil }) {
     const { count } = await db.digest.updateMany({
-      where: { id: digest.id, nextGenerationAt: retryAt },
-      data: { nextGenerationAt: digest.nextGenerationAt }
+      where: { id: digest.id, waitUntil },
+      data: { waitUntil: digest.waitUntil }
     })
     return count
   }
@@ -48,7 +48,7 @@ export function episodeHandover(db, longestWait = FIVE_SECONDS) {
       }
     },
 
-    // Call this when only saving and emailing are left, because stop() waits for those.
+    // Call this when only saving is left, because stop() waits for that.
     // It never answers once the server is stopping: the next server makes that episode.
     async startLastStep(job) {
       if (stopping) await new Promise(() => {})

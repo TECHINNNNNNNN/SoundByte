@@ -38,13 +38,15 @@ flowchart LR
 
 Research without sources is never used. The fact check compares the script with the research and rewrites lines that go too far. It helps, but it isn't proof: in a small test on two stories, one of them also used to tune it, it caught 7 of 12 such lines.
 
-If a step before the email fails, the run stops and costs the user nothing. It's tried again after one hour and after two, then skipped until the next scheduled episode.
+If a step before the email fails, the run stops and costs the user nothing. The second try comes 15 minutes later, usually before the episode is even due. Later ones come an hour apart, and once an episode would be more than two hours late, it's skipped until the next one.
 
 ## Decisions
 
 **Railway for the API, Vercel for the site.** Making an episode takes longer than a serverless function may run, and the scheduler needs a process that's always on.
 
 **A timer instead of a check every minute.** The database bills for the time it's awake. The server asks once when the next episode is due and lets it sleep until then.
+
+**Made early, sent on time.** Many people can want their episode at 9:00, and Google allows only so many recordings a minute. So the server starts making an episode half an hour before it's due and saves it. Only the email waits for the right minute.
 
 **One model for the chat.** Two models used to pass notes, which was slow and lost the sources. Now one searches and writes. I tested 10 questions, three times each: the first words of a news answer came after 2.4 seconds (median) instead of 14.
 

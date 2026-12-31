@@ -1,11 +1,12 @@
 import { validTimeZone } from '../../utils/schedule.js'
 import { asWritten } from '../asWritten/asWritten.js'
+import { nextTryAt } from '../nextTryAt/nextTryAt.js'
 
-const nextOne = ({ isActive, nextGenerationAt, timezone }) => {
-  if (!isActive) return 'paused'
-  if (!nextGenerationAt) return 'waits until they confirm their email'
-  return nextGenerationAt.toLocaleString('en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: validTimeZone(timezone)
+const nextOne = show => {
+  if (!show.isActive) return 'paused'
+  if (!show.nextGenerationAt) return 'waits until they confirm their email'
+  return (nextTryAt(show) ?? show.nextGenerationAt).toLocaleString('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: validTimeZone(show.timezone)
   })
 }
 

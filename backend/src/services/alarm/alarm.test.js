@@ -1,23 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { episodeAlarm } from './episodeAlarm.js'
+import { alarm } from './alarm.js'
 
 const MINUTE = 60 * 1000
 const HOUR = 60 * MINUTE
 
 // A pretend clock, and a database that counts how often it's asked
-function setUp(t, { next = null, makeDue } = {}) {
+function setUp(t, { next = null, doDue } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 })
   t.mock.method(console, 'error', () => {})
   const db = { next, asked: 0, made: 0 }
 
-  const reset = episodeAlarm({
+  const reset = alarm({
     findNext: async () => {
       db.asked++
       if (db.down) throw new Error('database is down')
       return db.next
     },
-    makeDue: makeDue ?? (async () => {
+    doDue: doDue ?? (async () => {
       if (db.next <= new Date()) {
         db.made++
         db.next = null
@@ -87,7 +87,7 @@ test('keeps going after an error, at most once a minute', async t => {
   let rings = 0
   const { reset, pass } = setUp(t, {
     next: new Date(0),
-    makeDue: async () => { rings++; throw new Error('broken') }
+    doDue: async () => { rings++; throw new Error('broken') }
   })
   await reset()
   await pass(10 * MINUTE)
@@ -99,7 +99,7 @@ test('never rings while episodes are still being made', async t => {
   let finish
   const { reset, pass } = setUp(t, {
     next: new Date(0),
-    makeDue: () => { rings++; return new Promise(resolve => { finish = resolve }) }
+    doDue: () => { rings++; return new Promise(resolve => { finish = resolve }) }
   })
   await reset()
   await pass(2000)
@@ -117,7 +117,7 @@ test('a digest added while another is being made goes straight after it', async 
   let finish
   const { reset, pass } = setUp(t, {
     next: new Date(0),
-    makeDue: () => { rings++; return new Promise(resolve => { finish = resolve }) }
+    doDue: () => { rings++; return new Promise(resolve => { finish = resolve }) }
   })
   await reset()
   await pass(2000)

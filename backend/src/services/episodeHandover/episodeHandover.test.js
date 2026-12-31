@@ -3,55 +3,52 @@ import assert from 'node:assert/strict'
 import { setTimeout as wait } from 'node:timers/promises'
 import { episodeHandover } from './episodeHandover.js'
 
-const due = new Date('2027-01-04T08:00:00Z')
 const inAnHour = new Date('2027-01-04T09:00:00Z')
-const nextWeek = new Date('2027-01-11T08:00:00Z')
 
-// One digest whose episode was just claimed, so its time is an hour ahead
+// One digest whose episode was just claimed, so nobody else may have it for an hour
 function setUp(longestWait) {
-  const row = { id: 'd1', nextGenerationAt: inAnHour }
+  const row = { id: 'd1', waitUntil: inAnHour }
   const db = {
     digest: {
       updateMany: async ({ where, data }) => {
         if (db.down) throw new Error('database is down')
-        if (where.id !== row.id || +where.nextGenerationAt !== +row.nextGenerationAt) return { count: 0 }
+        if (where.id !== row.id || +where.waitUntil !== +row.waitUntil) return { count: 0 }
         Object.assign(row, data)
         return { count: 1 }
       }
     }
   }
-  const job = { digest: { id: 'd1', nextGenerationAt: due }, retryAt: inAnHour }
+  const job = { digest: { id: 'd1', waitUntil: null }, waitUntil: inAnHour }
   return { db, row, job, handover: episodeHandover(db, longestWait) }
 }
 
 const forever = () => new Promise(() => {})
 
-test('gives an unfinished episode back, due right away', async () => {
+test('gives an unfinished episode back, free for the next server', async () => {
   const { row, job, handover } = setUp()
   handover.make(job, forever)
   assert.equal(await handover.stop(), 1)
-  assert.deepEqual(row.nextGenerationAt, due)
+  assert.equal(row.waitUntil, null)
 })
 
 test('leaves finished and failed episodes alone', async () => {
   const { row, job, handover } = setUp()
   await handover.make(job, async () => {})
   assert.equal(await handover.stop(), 0)
-  assert.deepEqual(row.nextGenerationAt, inAnHour)
+  assert.deepEqual(row.waitUntil, inAnHour)
 })
 
-test('waits for an episode in its last step, and keeps its new time', async () => {
+test('waits for an episode in its last step', async () => {
   const { row, job, handover } = setUp()
   const seen = []
   handover.make(job, async () => {
     await handover.startLastStep(job)
-    row.nextGenerationAt = nextWeek
     await wait(20)
-    seen.push('emailed')
+    row.waitUntil = null
+    seen.push('saved')
   })
   assert.equal(await handover.stop(), 0)
-  assert.deepEqual(seen, ['emailed'])
-  assert.deepEqual(row.nextGenerationAt, nextWeek)
+  assert.deepEqual(seen, ['saved'])
 })
 
 test('saves nothing new once it is stopping', async () => {
@@ -65,7 +62,7 @@ test('saves nothing new once it is stopping', async () => {
   assert.equal(await handover.stop(), 1)
   await wait(20)
   assert.equal(saved, false)
-  assert.deepEqual(row.nextGenerationAt, due)
+  assert.equal(row.waitUntil, null)
 })
 
 test("doesn't wait forever for the last step", async () => {
@@ -92,7 +89,7 @@ test('gives back an episode it was just taking', async () => {
   answer(job)
   assert.equal(await taking, null)
   assert.equal(await stopping, 1)
-  assert.deepEqual(row.nextGenerationAt, due)
+  assert.equal(row.waitUntil, null)
 })
 
 test('still stops when the database is down', async t => {

@@ -1,6 +1,7 @@
 import { claimEpisode } from '../claimEpisode/claimEpisode.js'
+import { HEAD_START } from '../makeAt/makeAt.js'
 
-// Takes the digest that has waited longest for its episode, or null if there's none left.
+// Takes the digest that's due first and may be made now, or null if there's none left.
 // Skips anyone in busyUsers and adds the person it takes, so the caller removes them when
 // the episode is done. One episode per person at a time keeps their token count right,
 // and nobody with many digests holds up everyone else. People who haven't confirmed their
@@ -13,7 +14,8 @@ export async function takeDueDigest(db, busyUsers, beingMade = []) {
       where: {
         id: { notIn: beingMade },
         isActive: true,
-        nextGenerationAt: { lte: now },
+        nextGenerationAt: { lte: new Date(now.getTime() + HEAD_START) },
+        OR: [{ waitUntil: null }, { waitUntil: { lte: now } }],
         userId: { notIn: [...busyUsers] },
         user: { emailVerified: true }
       },
@@ -25,8 +27,8 @@ export async function takeDueDigest(db, busyUsers, beingMade = []) {
     if (busyUsers.has(digest.userId)) continue
     busyUsers.add(digest.userId)
 
-    const retryAt = await claimEpisode(db, digest, now)
-    if (retryAt) return { digest, startedAt: now, retryAt }
+    const waitUntil = await claimEpisode(db, digest, now)
+    if (waitUntil) return { digest, waitUntil }
     busyUsers.delete(digest.userId)
   }
 }

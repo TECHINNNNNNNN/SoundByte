@@ -15,6 +15,11 @@ test('counts from the new month when nothing is left', () => {
   assert.equal(nextEpisode({ ...show, outOfTokensUntil }, true, now), 'Next: Mon 11 Jan, 09:00')
 })
 
+test('says when a late one is tried again', () => {
+  const nextTryAt = new Date(2027, 0, 4, 9, 47).toISOString()
+  assert.equal(nextEpisode({ ...show, nextTryAt }, true, now), 'Next: Mon 4 Jan, 09:47')
+})
+
 test('or why there is no day', () => {
   assert.equal(nextEpisode({ ...show, isActive: false }, true, now), 'Paused')
   assert.equal(nextEpisode(show, false, now), 'Next: after your email')

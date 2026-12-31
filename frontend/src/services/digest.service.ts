@@ -16,6 +16,7 @@ export interface Digest {
   isActive: boolean
   nextGenerationAt: string | null // Null while the first one waits for a confirmed email
   outOfTokensUntil?: string | null // Set when they can't pay for the next episode
+  nextTryAt?: string | null // Set when an episode failed and comes late
   progress?: EpisodeProgress | null // Set while an episode is being made
   lastGeneratedAt?: string
   deliveries?: DigestDelivery[]

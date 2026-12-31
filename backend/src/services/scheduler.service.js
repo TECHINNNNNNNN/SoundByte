@@ -1,9 +1,11 @@
 import { prisma } from '../lib/db.js'
 import { processPendingDigests, sendEpisode } from './digest.service.js'
-import { episodeAlarm } from './episodeAlarm/episodeAlarm.js'
+import { alarm } from './alarm/alarm.js'
 import { failureAlert } from './failureAlert/failureAlert.js'
 import { sendFailureEmail } from './sendFailureEmail/sendFailureEmail.js'
 import { startWaitingDigests } from './startWaitingDigests/startWaitingDigests.js'
+import { findNextEpisode } from './findNextEpisode/findNextEpisode.js'
+import { emailDue } from './emailDue/emailDue.js'
 import { emailUnsent } from './emailUnsent/emailUnsent.js'
 import { forgetOldMonths } from './forgetOldMonths/forgetOldMonths.js'
 import { giveBackLost } from './giveBackLost/giveBackLost.js'
@@ -11,20 +13,29 @@ import { resend } from './email.service.js'
 
 const tellOwner = failureAlert(failure => sendFailureEmail(resend, process.env.ALERT_EMAIL, failure))
 
+// Emails have their own alarm. When many shows are due at once, the last ones are still being made
+// while the emails for the first ones have to go out.
+const resetEmails = alarm({
+  findNext: async () => {
+    const next = await prisma.digestDelivery.findFirst({
+      where: { emailAt: { not: null } },
+      orderBy: { emailAt: 'asc' },
+      select: { emailAt: true }
+    })
+    return next?.emailAt
+  },
+  doDue: async () => tellOwner(await emailDue(prisma, sendEpisode))
+})
+
 async function findNext() {
   // Confirming an email and creating a digest both reset the alarm. Whichever comes last
   // sees the other, so no digest is left waiting.
   await startWaitingDigests(prisma, new Date())
-
-  const digest = await prisma.digest.findFirst({
-    where: { isActive: true, nextGenerationAt: { not: null }, user: { emailVerified: true } },
-    orderBy: { nextGenerationAt: 'asc' }
-  })
-  return digest?.nextGenerationAt
+  return findNextEpisode(prisma)
 }
 
 async function makeDue() {
-  const results = await processPendingDigests()
+  const results = await processPendingDigests({ whenSaved: resetEmails })
   if (results.length === 0) return
 
   const successful = results.filter(r => r.success).length
@@ -49,7 +60,7 @@ async function ring() {
 }
 
 // Call this whenever a digest is added or its next episode may have moved forward
-export const resetAlarm = episodeAlarm({ findNext, makeDue: ring })
+export const resetAlarm = alarm({ findNext, doDue: ring })
 
 const ONE_MINUTE = 60 * 1000
 const ONE_HOUR = 60 * ONE_MINUTE
@@ -58,6 +69,7 @@ const ONE_HOUR = 60 * ONE_MINUTE
 // handed back its unfinished episodes, and may have left finished ones without their email.
 async function takeOver() {
   resetAlarm()
+  resetEmails()
   try {
     await tellOwner(await emailUnsent(prisma, sendEpisode, new Date()))
   } catch (error) {
@@ -67,6 +79,7 @@ async function takeOver() {
 
 export function startScheduler() {
   resetAlarm()
+  resetEmails()
   setTimeout(takeOver, ONE_MINUTE)
   setTimeout(refundLost, ONE_HOUR) // If the last server crashed, what it left behind is old enough by then
   console.log('📅 Scheduler started - waiting for the next episode')

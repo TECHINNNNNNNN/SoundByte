@@ -18,6 +18,8 @@ import { removeAudio } from '../services/s3.service.js';
 import { resetAlarm } from '../services/scheduler.service.js';
 import { inProgress } from '../services/digest.service.js';
 import { isWaiting } from '../services/isWaiting/isWaiting.js';
+import { nextTryAt } from '../services/nextTryAt/nextTryAt.js';
+import { planFrom } from '../services/planFrom/planFrom.js';
 import { NotEnough, ThrownAway, TooManyFailures } from '../services/payFirst/payFirst.js';
 import { paidEpisodes } from '../services/paidEpisodes/paidEpisodes.js';
 import { recordingTurn } from '../services/recordingTurn/recordingTurn.js';
@@ -73,6 +75,7 @@ router.get('/', authenticateToken, async (req, res) => {
       return {
         ...digest,
         outOfTokensUntil: until,
+        nextTryAt: nextTryAt(digest),
         progress: inProgress.progress(digest.id) ?? (waiting ? { step: 0, secondsLeft: null } : null)
       };
     }));
@@ -249,12 +252,12 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
     // Plan the next episode again. One without a date still waits for a confirmed email.
     const now = new Date();
+    const isBeingMade = inProgress.progress(digest.id) !== null;
     if (newDay) {
-      updates.nextGenerationAt = nextOnDay({ ...edited, weekday }, now);
+      updates.nextGenerationAt = nextOnDay({ ...edited, weekday }, await planFrom(prisma, digest, { isBeingMade, now }));
     } else if (digest.nextGenerationAt && changed('frequency')) {
-      updates.nextGenerationAt = nextRunAt(edited, now);
+      updates.nextGenerationAt = nextRunAt(edited, await planFrom(prisma, digest, { isBeingMade, now }));
     } else if (digest.nextGenerationAt && changed('preferredHour', 'preferredMinute')) {
-      const isBeingMade = inProgress.progress(digest.id) !== null;
       updates.nextGenerationAt = nextAtNewTime(digest, edited, { isBeingMade, now });
     }
     if (edited.isActive && !digest.isActive) {

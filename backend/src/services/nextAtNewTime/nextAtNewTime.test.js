@@ -35,28 +35,31 @@ test('a time that has passed today waits for the next day, week or month', () =>
 })
 
 test('while one is being made, the new time starts with the one after it', () => {
-  const next = (frequency, time) => move(show(at(4, '10:00'), { frequency }), time, at(4, '09:01'), true)
-  for (const time of ['11:00', '07:00']) {
-    assert.deepEqual(next('daily', time), at(5, time))
-    assert.deepEqual(next('weekly', time), at(11, time))
-    assert.deepEqual(next('monthly', time), new Date(`2027-02-04T${time}:00+07:00`))
+  const next = (frequency, time, now) => move(show(at(4, '09:00'), { frequency }), time, at(4, now), true)
+  for (const now of ['08:31', '09:01']) {
+    for (const time of ['11:00', '07:00']) {
+      assert.deepEqual(next('daily', time, now), at(5, time))
+      assert.deepEqual(next('weekly', time, now), at(11, time))
+      assert.deepEqual(next('monthly', time, now), new Date(`2027-02-04T${time}:00+07:00`))
+    }
   }
 })
 
 test('an extra one being made leaves the planned one alone', () => {
   assert.deepEqual(move(show(at(5, '09:00')), '18:00', at(4, '10:00'), true), at(5, '18:00'))
+  assert.deepEqual(move(show(at(4, '09:00')), '18:00', at(4, '08:00'), true), at(4, '18:00'))
 })
 
-test('a failed one comes at the new time, or at its next try if that has passed', () => {
-  const failed = show(at(4, '10:00'))
-  assert.deepEqual(move(failed, '11:00', at(4, '09:20')), at(4, '11:00'))
-  assert.deepEqual(move(failed, '07:00', at(4, '09:20')), at(4, '10:00'))
+test('a late one comes at the new time, or stays late if that has passed', () => {
+  const late = show(at(4, '09:00'))
+  assert.deepEqual(move(late, '11:00', at(4, '09:20')), at(4, '11:00'))
+  assert.deepEqual(move(late, '07:00', at(4, '09:20')), at(4, '09:00'))
 })
 
 test('a late-night one keeps its own day', () => {
   const lateNight = { preferredHour: 23, preferredMinute: 30 }
-  assert.deepEqual(move(show(at(5, '00:30'), lateNight), '00:30', at(5, '01:31'), true), at(6, '00:30'))
-  assert.deepEqual(move(show(at(5, '00:30'), lateNight), '08:00', at(4, '23:31'), true), at(5, '08:00'))
+  assert.deepEqual(move(show(at(4, '23:30'), lateNight), '00:30', at(5, '01:31'), true), at(6, '00:30'))
+  assert.deepEqual(move(show(at(4, '23:30'), lateNight), '08:00', at(4, '23:31'), true), at(5, '08:00'))
 })
 
 test('a paused one comes at the new time when it is started again', () => {

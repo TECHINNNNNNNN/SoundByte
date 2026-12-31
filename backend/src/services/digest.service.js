@@ -17,14 +17,15 @@ import { getUsageStats, pay } from './tokenUsage.js'
 import { ThrownAway } from './payFirst/payFirst.js'
 import { paidEpisodes } from './paidEpisodes/paidEpisodes.js'
 import { planNextEpisode } from './planNextEpisode/planNextEpisode.js'
-import { isLate } from './isLate/isLate.js'
+import { isDue } from './isDue/isDue.js'
+import { isRetry } from './isRetry/isRetry.js'
 import { takeDueDigest } from './takeDueDigest/takeDueDigest.js'
 import { workThrough } from './workThrough/workThrough.js'
 import { episodeHandover } from './episodeHandover/episodeHandover.js'
-import { skipFailedEpisode } from './skipFailedEpisode/skipFailedEpisode.js'
+import { afterFailure } from './afterFailure/afterFailure.js'
 import { HOSTS } from './showStyles/showStyles.js'
+import { dueAt } from '../utils/dueAt/dueAt.js'
 import { isGone } from '../utils/isGone/isGone.js'
-import { lastRunAt } from '../utils/lastRunAt/lastRunAt.js'
 import { plainTranscript } from '../utils/plainTranscript/plainTranscript.js'
 
 export const inProgress = episodesInProgress()
@@ -45,22 +46,23 @@ const makePicture = (digest, delivery) => episodePicture(prisma, {
 export const sendEpisode = (digest, delivery) =>
   emailEpisode(prisma, { makePicture, sendEmail: sendDigestEmail }, digest, delivery)
 
-// Makes an episode and emails it
-export async function generateDigest(digestId, options) {
-  if (!inProgress.start(digestId)) throw new Error('Already being made')
-
-  let episode
-  try {
-    episode = await makeAndSave(digestId, options)
-  } finally {
-    inProgress.finish(digestId)
-  }
+// "Make one now": makes an episode and emails it right away
+export async function generateDigest(digestId) {
+  const { digest, delivery } = await makeEpisode(digestId)
 
   // Last, because it can take over a minute. If the server restarts while it's trying,
   // the episode is already saved and doesn't get made twice.
-  const { digest, delivery } = episode
   const emailError = await sendEpisode(digest, delivery)
   return { delivery, emailError }
+}
+
+async function makeEpisode(digestId, options) {
+  if (!inProgress.start(digestId)) throw new Error('Already being made')
+  try {
+    return await makeAndSave(digestId, options)
+  } finally {
+    inProgress.finish(digestId)
+  }
 }
 
 // basically: pay -> research -> format -> audio -> store
@@ -69,26 +71,26 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
     where: { id: digestId },
     include: { user: true }
   })
-  
+
   if (!digest?.isActive) {
     throw new Error('Digest not found or inactive')
   }
 
-  // An extra episode leaves the schedule alone, unless it takes the place of a late one
-  const isScheduledOne = onSchedule || isLate(digest, new Date())
+  // An extra episode leaves the schedule alone, unless it takes the place of the planned one
+  const isScheduledOne = onSchedule || isDue(digest, new Date())
   const order = { userId: digest.userId, price: costOf(digest), digestId: isScheduledOne ? digestId : undefined }
 
   return pay(order, async () => {
     if (isScheduledOne) paidEpisodes.add(digest)
     try {
-      return await makePaidOne(digest, { isScheduledOne, beforeSaving })
+      return await makePaidOne(digest, { onSchedule, isScheduledOne, beforeSaving })
     } finally {
       paidEpisodes.delete(digest)
     }
   })
 }
 
-async function makePaidOne(digest, { isScheduledOne, beforeSaving }) {
+async function makePaidOne(digest, { onSchedule, isScheduledOne, beforeSaving }) {
   const digestId = digest.id
   inProgress.setUsualTimes(digestId, await usualStepTimes(prisma, digest))
 
@@ -120,6 +122,7 @@ async function makePaidOne(digest, { isScheduledOne, beforeSaving }) {
   const [researchMs, scriptMs, voiceMs] = inProgress.stepDone(digestId)
 
   // Both or neither, or a restart in between would make the same episode twice
+  const now = new Date()
   const [delivery] = await prisma.$transaction([
     prisma.digestDelivery.create({
       data: {
@@ -130,14 +133,15 @@ async function makePaidOne(digest, { isScheduledOne, beforeSaving }) {
         searchResults: research,
         researchMs,
         scriptMs,
-        voiceMs
+        voiceMs,
+        emailAt: onSchedule ? dueAt(digest, now) : null // A time that has passed means as soon as possible
       }
     }),
     prisma.digest.update({
       where: { id: digestId },
-      data: { lastGeneratedAt: new Date() }
+      data: { lastGeneratedAt: now, ...(isScheduledOne && { waitUntil: null }) }
     }),
-    ...(isScheduledOne ? [planNextEpisode(prisma, digest, new Date())] : [])
+    ...(isScheduledOne ? [planNextEpisode(prisma, digest, now)] : [])
   ]).catch(async error => {
     await removeAudio([audioUrl]) // Nothing else knows about this file
     throw isGone(error) ? new ThrownAway() : error
@@ -150,33 +154,30 @@ async function makePaidOne(digest, { isScheduledOne, beforeSaving }) {
 // is 7 or 8 a minute, which leaves some room for the chat and "Make one now". The street
 // hosts need about 5 for one episode, and askForSpeech waits when that's too many.
 const EPISODES_AT_ONCE = 5
-const ONE_HOUR = 60 * 60 * 1000
 
-export async function processPendingDigests() {
+// Makes every planned episode that may be made now. Their emails go out later, when they're due.
+export async function processPendingDigests({ whenSaved }) {
   const results = []
   const busyUsers = new Set()
 
-  async function makeEpisode(job) {
-    const { digest, startedAt, retryAt } = job
+  async function makePlannedOne(job) {
+    const { digest, waitUntil } = job
     try {
-      const { delivery, emailError } = await generateDigest(digest.id, {
-        onSchedule: true,
-        beforeSaving: () => handover.startLastStep(job)
-      })
-      results.push({ success: true, userId: digest.userId, deliveryId: delivery.id, emailError })
+      await makeEpisode(digest.id, { onSchedule: true, beforeSaving: () => handover.startLastStep(job) })
+      results.push({ success: true, userId: digest.userId })
+      whenSaved()
     } catch (error) {
       console.error(`Failed: ${digest.id}:`, error.message)
-      const isRetry = startedAt - lastRunAt(digest, startedAt) >= ONE_HOUR
-      results.push({ success: false, userId: digest.userId, error: error.message, isRetry })
+      results.push({ success: false, userId: digest.userId, error: error.message, isRetry: isRetry(digest) })
 
-      const nextGenerationAt = skipFailedEpisode(digest, startedAt)
-      if (nextGenerationAt) {
-        // Only if the retry is still planned, in case the user edited or deleted it meanwhile
-        await prisma.digest.updateMany({
-          where: { id: digest.id, nextGenerationAt: retryAt },
-          data: { nextGenerationAt }
-        })
-        console.error(`Gave up on ${digest.id}, next episode at ${nextGenerationAt.toISOString()}`)
+      const changes = afterFailure(digest, new Date())
+      // Only if nothing changed meanwhile, because they may have edited or deleted it
+      await prisma.digest.updateMany({
+        where: { id: digest.id, nextGenerationAt: digest.nextGenerationAt, waitUntil },
+        data: changes
+      })
+      if (changes.nextGenerationAt) {
+        console.error(`Gave up on ${digest.id}, next episode at ${changes.nextGenerationAt.toISOString()}`)
       }
     } finally {
       busyUsers.delete(digest.userId)
@@ -185,7 +186,7 @@ export async function processPendingDigests() {
 
   await workThrough({
     takeNext: () => handover.take(() => takeDueDigest(prisma, busyUsers, inProgress.digestIds())),
-    work: job => handover.make(job, makeEpisode),
+    work: job => handover.make(job, makePlannedOne),
     limit: EPISODES_AT_ONCE
   })
   return results

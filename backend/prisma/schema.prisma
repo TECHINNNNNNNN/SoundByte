@@ -124,7 +124,8 @@ model Digest {
   preferredMinute  Int       @default(0) // And the minute (0-59)
   preferredDay     Int       @default(1) // Day of the month for monthly digests (1-31)
   isActive         Boolean   @default(true)
-  nextGenerationAt DateTime? // When to generate next digest (in UTC)
+  nextGenerationAt DateTime? // When the next episode is due (in UTC). It's made half an hour earlier, see makeAt
+  waitUntil        DateTime? // Nobody may make it before this: a worker has it already, or the last try failed
   lastGeneratedAt  DateTime? // Track last generation to prevent duplicates
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -147,6 +148,7 @@ model DigestDelivery {
   researchMs    Int? // How long each step took. Null for episodes made before we timed them
   scriptMs      Int?
   voiceMs       Int?
+  emailAt       DateTime? // When its email goes out. Null once that's done, and for "Make one now", which emails right away
   delivered     Boolean   @default(false)
   deliveredAt   DateTime?
   createdAt     DateTime  @default(now())
@@ -155,22 +157,23 @@ model DigestDelivery {
 
   @@index([digestId])
   @@index([createdAt])
+  @@index([emailAt])
   @@map("digest_deliveries")
 }
 
 // STRIPE & BILLING MODELS
 
 model Subscription {
-  id                   String   @id @default(cuid())
-  userId               String   @unique
-  stripeSubscriptionId String   @unique
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  stripeSubscriptionId String    @unique
   stripePriceId        String
   status               String // active, canceled, past_due, trialing
   currentPeriodStart   DateTime? // Empty for plans saved before December 2026
   currentPeriodEnd     DateTime
-  cancelAtPeriodEnd    Boolean  @default(false)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  cancelAtPeriodEnd    Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

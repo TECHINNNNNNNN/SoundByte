@@ -11,7 +11,7 @@ export async function emailEpisode(db, { makePicture, sendEmail }, digest, deliv
     const picture = await makePicture(digest, delivery)
 
     await tryAgain(async () => {
-      // Making an episode takes a while, so someone may have stopped the digest meanwhile
+      // It's made half an hour early, so someone may have stopped the digest meanwhile
       const latest = await db.digest.findUnique({ where: { id: digest.id } })
       if (!latest?.isActive) return
 
@@ -21,7 +21,7 @@ export async function emailEpisode(db, { makePicture, sendEmail }, digest, deliv
 
       await db.digestDelivery.update({
         where: { id: delivery.id },
-        data: { delivered: true, deliveredAt: new Date() }
+        data: { delivered: true, deliveredAt: new Date(), emailAt: null }
       })
     }, waits)
     return null

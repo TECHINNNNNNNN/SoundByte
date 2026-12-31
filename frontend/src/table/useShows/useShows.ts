@@ -22,7 +22,7 @@ export function useShows(isLoggedIn: boolean) {
       return before && !asked.current.has(now.id) && justFailed(before, now)
     })
     if (show) {
-      const next = dayAndTime(new Date(show.nextGenerationAt!))
+      const next = dayAndTime(new Date(show.nextTryAt ?? show.nextGenerationAt!))
       setFailed({ showId: show.id, reason: `We couldn't make the last episode. Next try: ${next}.` })
     }
     lastSeen.current = latest

@@ -25,6 +25,12 @@ test('asks all the time while an episode is being made', () => {
   assert.equal(timeToLook([making], at('08:00:00'), at('08:00:05')), true)
 })
 
+test('looks again when a late one has its next try', () => {
+  const late = { ...nine, nextTryAt: '2027-01-04T09:47:00.000Z' }
+  assert.equal(timeToLook([late], at('09:10:00'), at('09:46:00')), false)
+  assert.equal(timeToLook([late], at('09:10:00'), at('09:47:02')), true)
+})
+
 test('one that is due is enough', () => {
   const later = { ...nine, nextGenerationAt: '2027-01-05T09:00:00.000Z' }
   assert.equal(timeToLook([later, nine], at('08:00:00'), at('09:00:05')), true)
