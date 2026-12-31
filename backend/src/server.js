@@ -11,7 +11,10 @@ import aiRoutes from "./routes/ai.routes.js"
 import digestRoutes from "./routes/digests.js"
 import paymentRoutes from "./routes/payments.js"
 import webhookRoutes from "./routes/webhooks.js"
+import { redis, tell } from "./lib/redis.js"
+import { busy, inProgress } from "./lib/shared.js"
 import { safetyHeaders } from "./middleware/safetyHeaders/safetyHeaders.js"
+import { sharedCounts } from "./middleware/sharedCounts/sharedCounts.js"
 import { isAllowedOrigin } from "./utils/isAllowedOrigin/isAllowedOrigin.js"
 import { isDevelopment } from "./utils/isDevelopment/isDevelopment.js"
 import { secretProblem } from "./utils/secretProblem/secretProblem.js"
@@ -65,6 +68,7 @@ if (isDevelopment()) {
 // No limit while developing
 if (!isDevelopment()) {
     const limiter = rateLimit({
+        ...sharedCounts(redis, 'everything'),
         windowMs: 15 * 60 * 1000,
         max: Number(process.env.RATE_LIMIT_MAX || 2000),
         keyGenerator: visitorKey,
@@ -137,7 +141,8 @@ const server = app.listen(PORT, '0.0.0.0', () => {
 // Sent when an update replaces this server. A crash never gets here.
 process.once('SIGTERM', async () => {
     const count = await handBackEpisodes()
-    await giveBackAll()
+    await Promise.all([giveBackAll(), inProgress.finishAll(), busy.removeAll()])
+    await tell('shows') // So another server makes them now, and not when its alarm rings by itself
     console.log(`Told to stop, handed back ${count} unfinished episodes`)
     process.exit(0)
 })

@@ -1,4 +1,5 @@
 import { prisma } from '../lib/db.js'
+import { redis } from '../lib/redis.js'
 import * as stripeService from './stripe.js'
 import { closePayment } from './closePayment/closePayment.js'
 import { payFirst } from './payFirst/payFirst.js'
@@ -15,7 +16,7 @@ async function take({ userId, price, digestId }) {
 const close = (payment, price) => closePayment(prisma, payment, price)
 
 // Everything that costs us money goes through pay. Three daily shows that fail all day are 9 failures.
-export const { pay, giveBackAll } = payFirst({ take, close, failures: dailyCount(15) })
+export const { pay, giveBackAll } = payFirst({ take, close, failures: dailyCount(redis, 'failures', 15) })
 
 /**
  * Get current usage stats for user

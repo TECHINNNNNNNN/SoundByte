@@ -1,6 +1,8 @@
 import express from "express"
 import { prisma } from "../lib/db.js"
+import { redis } from "../lib/redis.js"
 import { authenticateToken } from "../middleware/auth.js"
+import { sharedCounts } from "../middleware/sharedCounts/sharedCounts.js"
 import { limitAllLogins } from "../middleware/limitAllLogins/limitAllLogins.js"
 import { limitLogins } from "../middleware/limitLogins/limitLogins.js"
 import { limitResetEmails } from "../middleware/limitResetEmails/limitResetEmails.js"
@@ -41,8 +43,10 @@ const SITE_URL = process.env.CLIENT_URL || 'http://localhost:5173'
 // What the site may know about someone. Never the password, not even its hash.
 const whoTheyAre = ({ id, name, email, avatar, emailVerified }) => ({ id, name, email, avatar, emailVerified })
 
+const countsOf = name => sharedCounts(redis, name)
+
 // Signing up sends a confirm email too, so both routes share one count
-const limitConfirmEmails = limitEmails()
+const limitConfirmEmails = limitEmails(countsOf('confirm-emails'))
 
 // Goes before the limits, because they count by address
 const needsRealEmail = (req, res, next) => {
@@ -50,7 +54,9 @@ const needsRealEmail = (req, res, next) => {
     res.status(400).json({ message: "Please check your email address." })
 }
 
-router.post('/register', needsRealEmail, limitSignUps(), limitTakenEmails(), limitConfirmEmails, async (req, res) => {
+const signUpLimits = [limitSignUps(countsOf('sign-ups')), limitTakenEmails(countsOf('taken-emails')), limitConfirmEmails]
+
+router.post('/register', needsRealEmail, signUpLimits, async (req, res) => {
     try {
         const { email, password } = req.body
 
@@ -89,7 +95,9 @@ router.post('/register', needsRealEmail, limitSignUps(), limitTakenEmails(), lim
 })
 
 
-router.post('/login', limitAllLogins(), limitLogins(), async (req, res) => {
+const loginLimits = [limitAllLogins(countsOf('all-logins')), limitLogins(countsOf('wrong-passwords'))]
+
+router.post('/login', loginLimits, async (req, res) => {
     try {
         const { email, password } = req.body
 
@@ -113,10 +121,10 @@ router.post('/login', limitAllLogins(), limitLogins(), async (req, res) => {
 
 // 5 reset emails a day for each account. Accounts that never confirmed their email share the 5 of their inbox,
 // or someone could sign up as ann+1 and ann+2 and flood Ann.
-const resetEmails = dailyCount(5)
+const resetEmails = dailyCount(redis, 'reset-emails', 5)
 const countedFor = user => user.emailVerified ? user.id : inboxKey(user.email)
 
-router.post('/forgot-password', limitResetEmails(), async (req, res) => {
+router.post('/forgot-password', limitResetEmails(countsOf('reset-emails')), async (req, res) => {
     const email = req.body?.email
     if (!email || typeof email !== 'string') {
         return res.status(400).json({ message: "Email is required" })
@@ -127,8 +135,7 @@ router.post('/forgot-password', limitResetEmails(), async (req, res) => {
 
     try {
         const user = await prisma.user.findUnique({ where: { email } })
-        if (!user || resetEmails.isFull(countedFor(user))) return
-        resetEmails.add(countedFor(user))
+        if (!user || !await resetEmails.add(countedFor(user))) return
         await sendResetEmail(resend, user)
     } catch (error) {
         console.error("Error sending reset email:", error)

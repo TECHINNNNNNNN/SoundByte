@@ -27,7 +27,7 @@ export function payFirst({ take, close, failures }) {
   return {
     // If the work turns out to cost something else, it says so with a `price` in its result
     async pay(order, work) {
-      if (failures.isFull(order.userId)) throw new TooManyFailures()
+      if (await failures.isFull(order.userId)) throw new TooManyFailures()
       const payment = await take(order)
       if (!payment) throw new NotEnough()
 
@@ -38,8 +38,8 @@ export function payFirst({ take, close, failures }) {
         return result
       } catch (error) {
         const isOurFault = !(error instanceof ThrownAway)
-        if (isOurFault) failures.add(order.userId)
         await finish(payment, isOurFault ? 0 : order.price)
+        if (isOurFault) await failures.add(order.userId)
         throw error
       }
     },

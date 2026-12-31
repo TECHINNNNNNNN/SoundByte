@@ -5,8 +5,9 @@ const addressIn = req => req.user?.email ?? req.body?.email
 
 // 5 confirm emails a day to one inbox, whoever asks and from wherever, so nobody can use us to
 // flood someone. Goes after a check that it's a real address.
-export function limitEmails() {
+export function limitEmails(counts) {
   return rateLimit({
+    ...counts,
     windowMs: 24 * 60 * 60 * 1000,
     limit: 5,
     skip: req => req.user?.emailVerified === true,

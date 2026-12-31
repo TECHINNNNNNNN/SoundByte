@@ -5,9 +5,10 @@ import { HEAD_START } from '../makeAt/makeAt.js'
 // Skips anyone in busyUsers and adds the person it takes, so the caller removes them when
 // the episode is done. One episode per person at a time keeps their token count right,
 // and nobody with many digests holds up everyone else. People who haven't confirmed their
-// email get nothing yet, because the address may not be theirs. Digests in beingMade wait
-// too: that's "Make one now", which may be making this very episode.
-export async function takeDueDigest(db, busyUsers, beingMade = []) {
+// email get nothing yet, because the address may not be theirs. A digest waits too while
+// isBeingMade says so: that's "Make one now", which may be making this very episode.
+export async function takeDueDigest(db, busyUsers, isBeingMade = async () => false) {
+  const beingMade = []
   for (;;) {
     const now = new Date()
     const digest = await db.digest.findFirst({
@@ -27,8 +28,12 @@ export async function takeDueDigest(db, busyUsers, beingMade = []) {
     if (busyUsers.has(digest.userId)) continue
     busyUsers.add(digest.userId)
 
-    const waitUntil = await claimEpisode(db, digest, now)
-    if (waitUntil) return { digest, waitUntil }
+    if (await isBeingMade(digest.id)) {
+      beingMade.push(digest.id)
+    } else {
+      const waitUntil = await claimEpisode(db, digest, now)
+      if (waitUntil) return { digest, waitUntil }
+    }
     busyUsers.delete(digest.userId)
   }
 }

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { pretendRedis } from '../../lib/pretendRedis.js'
 import { dailyCount } from '../../utils/dailyCount/dailyCount.js'
 import { NotEnough, payFirst, ThrownAway, TooManyFailures } from './payFirst.js'
 
@@ -13,7 +14,7 @@ function shop(left) {
       return { tokens: price }
     },
     close: async ({ tokens }, price) => { purse.left += tokens - price },
-    failures: dailyCount(2)
+    failures: dailyCount(pretendRedis(), 'failures', 2)
   })
   return { purse, giveBackAll, pay: (price, work, userId = 'ann') => pay({ userId, price }, work) }
 }

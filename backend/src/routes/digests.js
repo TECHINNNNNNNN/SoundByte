@@ -1,6 +1,7 @@
 import express from 'express';
 import { authenticateToken } from '../middleware/auth.js';
 import { prisma } from '../lib/db.js';
+import { busy, inProgress } from '../lib/shared.js';
 import * as stripeService from '../services/stripe.js';
 import { digestProblem } from '../services/digestProblem/digestProblem.js';
 import { digestTextProblem } from '../services/digestTextProblem/digestTextProblem.js';
@@ -16,13 +17,11 @@ import { outOfTokensUntil } from '../services/outOfTokensUntil/outOfTokensUntil.
 import { getUsageStats } from '../services/tokenUsage.js';
 import { removeAudio } from '../services/s3.service.js';
 import { resetAlarm } from '../services/scheduler.service.js';
-import { inProgress } from '../services/digest.service.js';
+import { isPaid } from '../services/isPaid/isPaid.js';
 import { isWaiting } from '../services/isWaiting/isWaiting.js';
 import { nextTryAt } from '../services/nextTryAt/nextTryAt.js';
 import { planFrom } from '../services/planFrom/planFrom.js';
 import { NotEnough, ThrownAway, TooManyFailures } from '../services/payFirst/payFirst.js';
-import { paidEpisodes } from '../services/paidEpisodes/paidEpisodes.js';
-import { recordingTurn } from '../services/recordingTurn/recordingTurn.js';
 import { nextRunAt, validTimeZone } from '../utils/schedule.js';
 import { weekdayIn } from '../utils/weekdayIn/weekdayIn.js';
 
@@ -66,17 +65,19 @@ router.get('/', authenticateToken, async (req, res) => {
     });
 
     const usage = await getUsageStats(req.user.id);
+    const making = await inProgress.among(digests.map(({ id }) => id));
     const now = new Date();
     res.json(digests.map(digest => {
-      const until = paidEpisodes.has(digest)
+      const until = isPaid(making, digest)
         ? null
         : outOfTokensUntil(digest, stripeService.DIGEST_TOKEN_COST[digest.audioLength] || 8000, usage);
       const waiting = !until && isWaiting(digest, req.user, now);
+      const { step, secondsLeft } = making.get(digest.id) ?? { step: 0, secondsLeft: null };
       return {
         ...digest,
         outOfTokensUntil: until,
         nextTryAt: nextTryAt(digest),
-        progress: inProgress.progress(digest.id) ?? (waiting ? { step: 0, secondsLeft: null } : null)
+        progress: step || waiting ? { step, secondsLeft } : null
       };
     }));
   } catch (error) {
@@ -252,7 +253,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
     // Plan the next episode again. One without a date still waits for a confirmed email.
     const now = new Date();
-    const isBeingMade = inProgress.progress(digest.id) !== null;
+    const isBeingMade = (await inProgress.among([digest.id])).size > 0;
     if (newDay) {
       updates.nextGenerationAt = nextOnDay({ ...edited, weekday }, await planFrom(prisma, digest, { isBeingMade, now }));
     } else if (digest.nextGenerationAt && changed('frequency')) {
@@ -304,7 +305,7 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'This show is paused. Start it again first.' });
     }
 
-    done = recordingTurn(req.user.id);
+    done = await busy.take(`recording ${req.user.id}`); // One at a time per person, clips in the chat included
     if (!done) {
       return res.status(409).json({ error: "We're still making one for you. Please wait until it's ready." });
     }

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { prisma } from '../lib/db.js';
+import { inProgress } from '../lib/shared.js'
 import { researchNews, researchStory } from './research.service.js'
 import { storiesTold } from './storiesTold/storiesTold.js'
 import { formatAsDialogue, hookFor } from './format.service.js'
@@ -10,12 +11,10 @@ import { emailEpisode } from './emailEpisode/emailEpisode.js'
 import { episodePicture } from './episodePicture/episodePicture.js'
 import { drawBill } from './drawBill/drawBill.js'
 import { outOfTokensUntil } from './outOfTokensUntil/outOfTokensUntil.js'
-import { episodesInProgress } from './episodesInProgress/episodesInProgress.js'
 import { usualStepTimes } from './usualStepTimes/usualStepTimes.js'
 import * as stripeService from './stripe.js';
 import { getUsageStats, pay } from './tokenUsage.js'
 import { ThrownAway } from './payFirst/payFirst.js'
-import { paidEpisodes } from './paidEpisodes/paidEpisodes.js'
 import { planNextEpisode } from './planNextEpisode/planNextEpisode.js'
 import { isDue } from './isDue/isDue.js'
 import { isRetry } from './isRetry/isRetry.js'
@@ -27,8 +26,6 @@ import { HOSTS } from './showStyles/showStyles.js'
 import { dueAt } from '../utils/dueAt/dueAt.js'
 import { isGone } from '../utils/isGone/isGone.js'
 import { plainTranscript } from '../utils/plainTranscript/plainTranscript.js'
-
-export const inProgress = episodesInProgress()
 
 const handover = episodeHandover(prisma)
 export const handBackEpisodes = handover.stop
@@ -57,11 +54,11 @@ export async function generateDigest(digestId) {
 }
 
 async function makeEpisode(digestId, options) {
-  if (!inProgress.start(digestId)) throw new Error('Already being made')
+  if (!await inProgress.start(digestId)) throw new Error('Already being made')
   try {
     return await makeAndSave(digestId, options)
   } finally {
-    inProgress.finish(digestId)
+    await inProgress.finish(digestId)
   }
 }
 
@@ -81,18 +78,14 @@ async function makeAndSave(digestId, { onSchedule = false, beforeSaving } = {}) 
   const order = { userId: digest.userId, price: costOf(digest), digestId: isScheduledOne ? digestId : undefined }
 
   return pay(order, async () => {
-    if (isScheduledOne) paidEpisodes.add(digest)
-    try {
-      return await makePaidOne(digest, { onSchedule, isScheduledOne, beforeSaving })
-    } finally {
-      paidEpisodes.delete(digest)
-    }
+    if (isScheduledOne) await inProgress.setPaid(digest)
+    return makePaidOne(digest, { onSchedule, isScheduledOne, beforeSaving })
   })
 }
 
 async function makePaidOne(digest, { onSchedule, isScheduledOne, beforeSaving }) {
   const digestId = digest.id
-  inProgress.setUsualTimes(digestId, await usualStepTimes(prisma, digest))
+  await inProgress.setUsualTimes(digestId, await usualStepTimes(prisma, digest))
 
   const period = digest.frequency === 'daily' ? 'day' : digest.frequency === 'weekly' ? 'week' : 'month'
   const research = digest.mood === 'news'
@@ -101,10 +94,10 @@ async function makePaidOne(digest, { onSchedule, isScheduledOne, beforeSaving })
   if (research.error) {
     throw new Error(`Research failed: ${research.error}`)
   }
-  inProgress.stepDone(digestId)
+  await inProgress.stepDone(digestId)
 
   const dialogue = await formatAsDialogue(research.content, digest.title, digest.audioLength, digest)
-  inProgress.stepDone(digestId)
+  await inProgress.stepDone(digestId)
 
   // The hook is for the email. It's written while the voices are recorded, so nobody waits for it.
   const transcript = plainTranscript(dialogue)
@@ -119,7 +112,7 @@ async function makePaidOne(digest, { onSchedule, isScheduledOne, beforeSaving })
   const audioBuffer = Buffer.from(audio.audioContent, 'base64')
   const uploadResult = await uploadAudio(audioBuffer, filename, audio.format)
   const audioUrl = uploadResult.url || uploadResult // Handle both object and string returns
-  const [researchMs, scriptMs, voiceMs] = inProgress.stepDone(digestId)
+  const [researchMs, scriptMs, voiceMs] = await inProgress.stepDone(digestId)
 
   // Both or neither, or a restart in between would make the same episode twice
   const now = new Date()
@@ -159,6 +152,7 @@ const EPISODES_AT_ONCE = 5
 export async function processPendingDigests({ whenSaved }) {
   const results = []
   const busyUsers = new Set()
+  const isBeingMade = async digestId => (await inProgress.among([digestId])).size > 0
 
   async function makePlannedOne(job) {
     const { digest, waitUntil } = job
@@ -185,7 +179,7 @@ export async function processPendingDigests({ whenSaved }) {
   }
 
   await workThrough({
-    takeNext: () => handover.take(() => takeDueDigest(prisma, busyUsers, inProgress.digestIds())),
+    takeNext: () => handover.take(() => takeDueDigest(prisma, busyUsers, isBeingMade)),
     work: job => handover.make(job, makePlannedOne),
     limit: EPISODES_AT_ONCE
   })

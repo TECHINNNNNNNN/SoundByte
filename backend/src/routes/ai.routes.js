@@ -1,9 +1,9 @@
 import express from 'express'
+import { busy } from '../lib/shared.js'
 import { authenticateToken } from '../middleware/auth.js'
 import { confirmedOnly } from '../middleware/confirmedOnly/confirmedOnly.js'
 import * as aiService from '../services/ai.service.js'
 import { NotEnough, ThrownAway, TooManyFailures } from '../services/payFirst/payFirst.js'
-import { recordingTurn } from '../services/recordingTurn/recordingTurn.js'
 import { tokenHint } from '../services/stripe.js'
 
 const router = express.Router()
@@ -38,7 +38,7 @@ router.post('/answer', authenticateToken, confirmedOnly, async (req, res) => {
     if (question.length > LONGEST_QUESTION) return fail(400, "That's too long. Please make it shorter.")
 
     if (wantsPodcast) {
-      done = recordingTurn(userId)
+      done = await busy.take(`recording ${userId}`) // One at a time per person, "Make one now" included
       if (!done) return fail(409, "We're still recording something for you. Please wait until it's ready.")
     }
 

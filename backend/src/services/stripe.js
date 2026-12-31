@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { prisma } from '../lib/db.js';
+import { inProgress } from '../lib/shared.js';
 import { getPeriodStart } from './getPeriodStart/getPeriodStart.js';
 import { getPeriodEnd } from './getPeriodEnd/getPeriodEnd.js';
 import { proMonth } from './proMonth/proMonth.js';
@@ -7,7 +8,7 @@ import { freeMonth } from './freeMonth/freeMonth.js';
 import { isLateMessage } from './isLateMessage/isLateMessage.js';
 import { digestsThatFit } from './digestsThatFit/digestsThatFit.js';
 import { episodesLeft } from './episodesLeft/episodesLeft.js';
-import { paidEpisodes } from './paidEpisodes/paidEpisodes.js';
+import { isPaid } from './isPaid/isPaid.js';
 import { tokensShort } from './tokensShort/tokensShort.js';
 import { isAdmin } from './isAdmin/isAdmin.js';
 import { closeCheckouts } from './closeCheckouts/closeCheckouts.js';
@@ -52,10 +53,11 @@ export const DIGEST_FREQUENCY_MULTIPLIER = {
   'monthly': 1
 };
 
-// What a digest costs: a full month of it, and only the episodes still to come this month
-function digestCosts(digest, periodEnd) {
+// What a digest costs: a full month of it, and only the episodes still to come this month.
+// `making` are the ones being made now, from inProgress.among.
+function digestCosts(digest, periodEnd, making) {
   const perEpisode = DIGEST_TOKEN_COST[digest.audioLength] || 8000;
-  const unpaid = episodesLeft(digest, periodEnd, new Date()) - (paidEpisodes.has(digest) ? 1 : 0);
+  const unpaid = episodesLeft(digest, periodEnd, new Date()) - (isPaid(making, digest) ? 1 : 0);
   return {
     id: digest.id,
     month: perEpisode * DIGEST_FREQUENCY_MULTIPLIER[digest.frequency],
@@ -69,7 +71,8 @@ function digestCosts(digest, periodEnd) {
  */
 export async function noRoomFor(userId, digest, before) {
   const usage = await getUsage(userId);
-  const costs = d => d?.isActive ? digestCosts(d, usage.periodEnd) : { month: 0, left: 0 };
+  const making = await inProgress.among(digest.id ? [digest.id] : []);
+  const costs = d => d?.isActive ? digestCosts(d, usage.periodEnd, making) : { month: 0, left: 0 };
 
   const short = tokensShort({
     before: costs(before),
@@ -104,7 +107,8 @@ export async function getUsage(userId) {
     where: { userId, isActive: true },
     orderBy: { createdAt: 'asc' }
   });
-  const costs = digests.map(digest => digestCosts(digest, month.periodEnd));
+  const making = await inProgress.among(digests.map(({ id }) => id));
+  const costs = digests.map(digest => digestCosts(digest, month.periodEnd, making));
   const fitting = digestsThatFit(costs, month.limit);
 
   return {

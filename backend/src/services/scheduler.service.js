@@ -1,6 +1,8 @@
 import { prisma } from '../lib/db.js'
+import { hear, redis, tell } from '../lib/redis.js'
+import { dailyCount } from '../utils/dailyCount/dailyCount.js'
 import { processPendingDigests, sendEpisode } from './digest.service.js'
-import { alarm } from './alarm/alarm.js'
+import { sharedAlarm } from './sharedAlarm/sharedAlarm.js'
 import { failureAlert } from './failureAlert/failureAlert.js'
 import { sendFailureEmail } from './sendFailureEmail/sendFailureEmail.js'
 import { startWaitingDigests } from './startWaitingDigests/startWaitingDigests.js'
@@ -11,11 +13,14 @@ import { forgetOldMonths } from './forgetOldMonths/forgetOldMonths.js'
 import { giveBackLost } from './giveBackLost/giveBackLost.js'
 import { resend } from './email.service.js'
 
-const tellOwner = failureAlert(failure => sendFailureEmail(resend, process.env.ALERT_EMAIL, failure))
+const tellOwner = failureAlert(failure => sendFailureEmail(resend, process.env.ALERT_EMAIL, failure), {
+  aboutThem: dailyCount(redis, 'told-about', 1),
+  emails: dailyCount(redis, 'alerts', 5)
+})
 
 // Emails have their own alarm. When many shows are due at once, the last ones are still being made
 // while the emails for the first ones have to go out.
-const resetEmails = alarm({
+const resetEmails = sharedAlarm({ tell, hear }, 'emails', {
   findNext: async () => {
     const next = await prisma.digestDelivery.findFirst({
       where: { emailAt: { not: null } },
@@ -60,7 +65,7 @@ async function ring() {
 }
 
 // Call this whenever a digest is added or its next episode may have moved forward
-export const resetAlarm = alarm({ findNext, doDue: ring })
+export const resetAlarm = sharedAlarm({ tell, hear }, 'shows', { findNext, doDue: ring })
 
 const ONE_MINUTE = 60 * 1000
 const ONE_HOUR = 60 * ONE_MINUTE

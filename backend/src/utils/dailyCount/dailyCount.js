@@ -1,26 +1,22 @@
-const ONE_DAY = 24 * 60 * 60 * 1000
+const ONE_DAY = 24 * 60 * 60 // In seconds
 
-// Counts something per person, and starts over a day after the first one
-export function dailyCount(limit) {
-  const counts = new Map() // The oldest first
-
-  function forgetOldOnes() {
-    for (const [who, { until }] of counts) {
-      if (until > Date.now()) return
-      counts.delete(who)
-    }
-  }
+// Counts something per person, for all servers together, and starts over a day after the first one.
+// Every count needs its own name. Without Redis nobody is stopped, like with our other limits.
+export function dailyCount(redis, name, limit) {
+  const keyFor = who => `day:${name}:${who}`
 
   return {
-    isFull(who) {
-      forgetOldOnes()
-      return (counts.get(who)?.count ?? 0) >= limit
-    },
-    add(who) {
-      forgetOldOnes()
-      const one = counts.get(who) ?? { count: 0, until: Date.now() + ONE_DAY }
-      one.count++
-      counts.set(who, one)
+    isFull: async who => Number(await redis('GET', keyFor(who)).catch(() => 0)) >= limit,
+
+    // Tells whether this one still fits. Adding and looking is one step, so two servers can't both take the last one.
+    async add(who) {
+      try {
+        const count = await redis('INCR', keyFor(who))
+        await redis('EXPIRE', keyFor(who), ONE_DAY, 'NX') // NX: only the first one starts the day
+        return count <= limit
+      } catch {
+        return true
+      }
     }
   }
 }

@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { pretendRedis } from '../../lib/pretendRedis.js'
+import { dailyCount } from '../../utils/dailyCount/dailyCount.js'
 import { failureAlert } from './failureAlert.js'
 
 const HOUR = 60 * 60 * 1000
@@ -12,10 +14,11 @@ function setUp(t) {
   t.mock.method(console, 'error', () => {})
   const emails = []
   const mail = { broken: false }
+  const redis = pretendRedis()
   const tell = failureAlert(async email => {
     if (mail.broken) throw new Error('no internet')
     emails.push(email)
-  })
+  }, { aboutThem: dailyCount(redis, 'about', 1), emails: dailyCount(redis, 'alerts', 5) })
   return { tell, emails, mail }
 }
 

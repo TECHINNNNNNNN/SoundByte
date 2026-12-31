@@ -64,9 +64,12 @@ test("skips people who haven't confirmed their email", async () => {
 
 test('leaves a digest alone while "Make one now" is making it', async () => {
   const db = fakeDb([row('a', 'ann', 9), row('b', 'bob', 1)])
-  assert.equal((await takeDueDigest(db, new Set(), ['a'])).digest.id, 'b')
-  assert.equal(await takeDueDigest(db, new Set(), ['a']), null)
-  assert.equal((await takeDueDigest(db, new Set())).digest.id, 'a')
+  const isBeingMade = async id => id === 'a'
+  const busy = new Set()
+  assert.equal((await takeDueDigest(db, busy, isBeingMade)).digest.id, 'b')
+  assert.equal(await takeDueDigest(db, busy, isBeingMade), null)
+  assert.deepEqual([...busy], ['bob'])
+  assert.equal((await takeDueDigest(db, busy)).digest.id, 'a')
 })
 
 test('starts half an hour early, and not before that', async () => {
