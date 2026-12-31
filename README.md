@@ -48,6 +48,8 @@ If a step before the email fails, the run stops and costs the user nothing. The 
 
 **Made early, sent on time.** Many people can want their episode at 9:00, and Google allows only so many recordings a minute. So the server starts making an episode half an hour before it's due and saves it. Only the email waits for the right minute.
 
+**One server, on purpose.** One is enough for the people I have. To learn what a second one needs, I built it on the [`two-servers`](../../tree/two-servers) branch, with Redis and a load balancer. In a local test with real PostgreSQL and pretend AI, 200 shows due at the same minute were each made exactly once.
+
 **One model for the chat.** Two models used to pass notes, which was slow and lost the sources. Now one searches and writes. I tested 10 questions, three times each: the first words of a news answer came after 2.4 seconds (median) instead of 14.
 
 **Answers stream over a normal HTTP response.** A chat is one question and one answer, so it doesn't need a WebSocket. If the connection drops, the server still finishes the answer and saves it.
