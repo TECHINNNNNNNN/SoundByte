@@ -15,12 +15,19 @@
   padding-top: 0.22em;
 }
 
+/* The phone's page is lower, so everything stands closer together. */
 .tall .ask {
-  padding-bottom: 0.25em;
+  padding: 0.03em 0 0.19em;
+  line-height: 1.16;
+}
+
+.tall .choices p + p {
+  padding-top: 0.14em;
 }
 
 .tall > span {
-  margin-top: 0.55em;
+  margin-top: 0.3em;
+  padding-block: 0.32em 0.36em;
 }
 
 .free {

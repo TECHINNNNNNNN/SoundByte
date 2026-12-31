@@ -24,7 +24,7 @@ export default function Dial({ newest }: { newest?: Track | null }) {
   }, [name, player.playing, tall])
 
   return (
-    <div className={`${styles.dial} ${tall ? styles.tall : ''} ${pens.pen}`} aria-hidden="true">
+    <div className={`${styles.dial} ${tall ? styles.tall : ''} ${player.playing ? styles.busy : ''} ${pens.pen}`} aria-hidden="true">
       {player.playing ? (
         <>
           <b>Hang up</b>

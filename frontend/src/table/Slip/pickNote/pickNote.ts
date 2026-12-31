@@ -2,7 +2,7 @@ import type { Digest } from '../../../services/digest.service'
 
 export interface Note {
   text: string
-  /** For a phone, where the slip is smaller. */
+  /** For a phone, where the slip has room for one line of it. */
   short: string
   act?: string
   does?: 'look again' | 'show why' | 'send link' | 'open account'
@@ -23,15 +23,13 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '
 // What the slip under the telephone says. It's only there when something needs you, and it says one thing at a time.
 export function pickNote(now: Now): Note | null {
   if (now.cantLoad) {
-    const text = "We couldn't get your shows"
-    return { text, short: text, act: 'Try again', does: 'look again' }
+    return { text: "We couldn't get your shows", short: "Can't get your shows", act: 'Try again', does: 'look again' }
   }
   if (now.cantPlay) {
     return { text: "That episode won't play right now. Try again in a bit", short: "It won't play right now" }
   }
   if (now.episodeFailed) {
-    const text = "An episode didn't work out"
-    return { text, short: text, act: 'See why', does: 'show why' }
+    return { text: "An episode didn't work out", short: "An episode didn't work", act: 'See why', does: 'show why' }
   }
   if (!now.emailConfirmed) {
     return {

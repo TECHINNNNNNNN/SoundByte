@@ -32,6 +32,12 @@
   top: calc(231 * var(--unit));
   width: calc(86 * var(--unit));
   height: calc(72 * var(--unit));
-  font-size: calc(27 * var(--unit));
+  font-size: calc(24 * var(--unit));
   line-height: 1;
+}
+
+/* Two words, one under the other */
+.tall.busy {
+  padding: 0 calc(14 * var(--unit));
+  font-size: calc(21 * var(--unit));
 }
