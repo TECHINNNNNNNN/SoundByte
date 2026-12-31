@@ -1,0 +1,98 @@
+.page {
+  --height: max(100svh, 24rem);
+  position: relative;
+  height: var(--height);
+  overflow: hidden;
+  transition: opacity 0.4s ease-out;
+}
+
+/* The curtain. */
+.page:not(.open) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* It fills the window. A narrow window cuts off more on the right, behind the cat. */
+.photo {
+  --photo-w: 2688;
+  --photo-h: 1520;
+  --shift-x: 0;
+  --shift-y: 0;
+  --side: 9%;
+  position: absolute;
+  left: var(--side);
+  top: 50%;
+  width: max(100vw, var(--height) * 2688 / 1520);
+  aspect-ratio: 2688 / 1520;
+  transform: translate(calc(-1 * var(--side)), -50%);
+}
+
+.photo > picture > img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.comeIn {
+  composes: link from '../../landing/Gate/Gate.module.css';
+  --x: 265;
+  --y: 985;
+  --w: 400;
+  --h: 145;
+}
+
+.privacy {
+  composes: link from '../../landing/Gate/Gate.module.css';
+  --x: 1270;
+  --y: 1220;
+  --w: 190;
+  --h: 72;
+}
+
+/* Very wide windows: any wider and the sign would lose its strings, so the photo stops growing. */
+@media (min-aspect-ratio: 2085/1000) {
+  .photo {
+    --side: 50%;
+    width: calc(var(--height) * 2.085);
+    mask: linear-gradient(90deg, #0000, #000 2.4%, #000 97.6%, #0000);
+  }
+}
+
+/* Phones and narrow windows get the tall photo, and scroll when it doesn't fit. */
+@media (max-aspect-ratio: 23/20) {
+  .page {
+    height: max(100svh, 100vw * 2688 / 1520);
+  }
+
+  /* It grows with the window until the sign (1340 pixels of the photo) touches both sides. */
+  .photo {
+    --photo-w: 1520;
+    --photo-h: 2688;
+    --side: 50%;
+    top: 0;
+    width: clamp(100vw, 100svh * 1520 / 2688, 100vw * 1520 / 1340);
+    aspect-ratio: 1520 / 2688;
+    transform: translateX(-50%);
+  }
+
+  .comeIn {
+    --x: 240;
+    --y: 1125;
+    --w: 460;
+    --h: 155;
+  }
+
+  .privacy {
+    --x: 275;
+    --y: 2235;
+    --w: 465;
+    --h: 130;
+  }
+}
+
+/* An even taller window: the pavement fades into the dark. */
+@media (max-aspect-ratio: 1340/2688) {
+  .photo {
+    mask: linear-gradient(#000 90%, #0000);
+  }
+}

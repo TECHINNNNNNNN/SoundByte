@@ -11,6 +11,7 @@ import AuthCallback from './components/AuthCallback'
 import ProtectedRoute from './components/ProtectedRoute'
 import StartAtTop from './components/StartAtTop'
 import Landing from './landing/Landing/Landing'
+import Stall from './stall/Stall/Stall'
 import AccountPaper from './table/papers/AccountPaper/AccountPaper'
 import AllShowsPaper from './table/papers/AllShowsPaper/AllShowsPaper'
 import AskPaper from './table/papers/AskPaper/AskPaper'
@@ -34,6 +35,7 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/about" element={<Stall />} />
 
           {/* The account book, and the papers that come up over it */}
           <Route element={<Book />}>
