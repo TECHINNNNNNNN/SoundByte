@@ -29,6 +29,12 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- For robots that don't run JavaScript. Without this, the page is empty to them. -->
+    <noscript>
+      <h1>Patongko</h1>
+      <p>Pick a topic and get a short podcast about it in your inbox every day, week or month.</p>
+      <a href="/privacy">Privacy</a>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

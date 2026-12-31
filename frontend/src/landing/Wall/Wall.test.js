@@ -21,6 +21,15 @@ test('the photo and its size change at the same moment', () => {
   assert.ok(css.includes('(max-aspect-ratio: 5/6)'))
 })
 
+test('robots read the name and what it does, with and without JavaScript', () => {
+  const what = 'Pick a topic and get a short podcast about it in your inbox every day, week or month.'
+  const empty = read('../../../index.html').toString().match(/<noscript>(.*?)<\/noscript>/s)[1]
+  assert.ok(empty.includes('<h1>Patongko</h1>'))
+  assert.ok(empty.includes(what))
+  assert.ok(empty.includes('href="/privacy"'))
+  assert.ok(page.includes(`Patongko. ${what}`))
+})
+
 test('each photo is under 1 MB', () => {
   for (const name of ['./wall.webp', './wall-tall.webp']) assert.ok(read(name).length < 1_000_000, name)
 })
