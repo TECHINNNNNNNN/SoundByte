@@ -209,6 +209,19 @@ model FreeMonth {
   @@map("kept_months")
 }
 
+// A note for everything that's paid but not finished yet, so a crash can't make us forget it. Erased when the
+// work is done. One that's still here after 55 minutes gets its tokens back, see giveBackLost.
+model OpenPayment {
+  id          String   @id @default(uuid())
+  userId      String? // Which month it came from: this one is for Pro, see Usage
+  person      String? // And this one for free, see FreeMonth
+  periodStart DateTime
+  tokens      Int
+  createdAt   DateTime @default(now())
+
+  @@map("open_payments")
+}
+
 // Track Stripe webhook events for idempotency
 model WebhookEvent {
   id            String   @id @default(cuid())

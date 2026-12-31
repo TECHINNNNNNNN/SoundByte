@@ -10,6 +10,8 @@ const prismaClientSingleton = () => {
         url: process.env.DATABASE_URL
       }
     },
+    // The database sleeps when nobody needs it and takes about 3 seconds to wake up. Prisma would give up after 2.
+    transactionOptions: { maxWait: 10_000 },
     log: isDevelopment() ?['error', 'warn'] : ['error'],
     errorFormat: 'minimal'
   })

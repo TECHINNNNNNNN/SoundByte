@@ -10,9 +10,9 @@ function shop(left) {
     take: async ({ price }) => {
       if (price > purse.left) return null
       purse.left -= price
-      return 'this month'
+      return { tokens: price }
     },
-    change: async (_payment, more) => { purse.left -= more },
+    close: async ({ tokens }, price) => { purse.left += tokens - price },
     failures: dailyCount(2)
   })
   return { purse, giveBackAll, pay: (price, work, userId = 'ann') => pay({ userId, price }, work) }

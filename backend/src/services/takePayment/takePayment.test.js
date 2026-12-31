@@ -9,7 +9,9 @@ const lastMonth = { periodStart: new Date('2026-11-01T00:00:00Z'), periodEnd: ne
 // Follows the same rules as the real table, which has room for one month per inbox
 function setUp({ saved = [], limit = 100, allocated = 0 } = {}) {
   let rows = saved.map(row => ({ person: 'ann', ...row }))
-  const table = {
+  const notes = []
+  const openPayment = { create: async ({ data }) => { notes.push(data); return data } }
+  const freeMonth = {
     deleteMany: async ({ where }) => { rows = rows.filter(row => row.periodEnd > where.periodEnd.lte) },
     createMany: async ({ data: [row] }) => { if (!rows.some(({ person }) => person === row.person)) rows.push({ ...row }) },
     updateMany: async ({ where, data }) => {
@@ -26,15 +28,19 @@ function setUp({ saved = [], limit = 100, allocated = 0 } = {}) {
     limit,
     allocated
   }
-  const take = (order, more) => takePayment({ freeMonth: table }, { usage: { ...usage, ...more }, ...order }, now)
-  return { take, used: () => rows.map(row => row.tokens) }
+  // The note can only be written inside the transaction
+  const db = { freeMonth, $transaction: work => work({ freeMonth, openPayment }) }
+  const take = (order, more) => takePayment(db, { usage: { ...usage, ...more }, ...order }, now)
+  return { take, notes, used: () => rows.map(row => row.tokens) }
 }
 
-test('takes the last tokens, but not more', async () => {
-  const { take, used } = setUp({ saved: [{ ...thisMonth, tokens: 70 }] })
-  assert.equal(await take({ price: 30 }), true)
-  assert.equal(await take({ price: 1 }), false)
+test('takes the last tokens, but not more, and only writes a note for what it took', async () => {
+  const { take, notes, used } = setUp({ saved: [{ ...thisMonth, tokens: 70 }] })
+  const note = { person: 'ann', periodStart: thisMonth.periodStart, tokens: 30 }
+  assert.deepEqual(await take({ price: 30 }), note)
+  assert.equal(await take({ price: 1 }), null)
   assert.deepEqual(used(), [100])
+  assert.deepEqual(notes, [note])
 })
 
 test('ten orders at once only get what is there, in one month', async () => {
@@ -46,17 +52,17 @@ test('ten orders at once only get what is there, in one month', async () => {
 
 test('a new month takes the place of the old one', async () => {
   const { take, used } = setUp({ saved: [{ ...lastMonth, tokens: 100 }] })
-  assert.equal(await take({ price: 30 }), true)
+  assert.ok(await take({ price: 30 }))
   assert.deepEqual(used(), [30])
 })
 
 test("leaves what's kept for coming episodes alone, unless it's for this one", async () => {
-  assert.equal(await setUp({ allocated: 80 }).take({ price: 30 }), false)
-  assert.equal(await setUp({ allocated: 80 }).take({ price: 30, setAside: 40 }), true)
+  assert.equal(await setUp({ allocated: 80 }).take({ price: 30 }), null)
+  assert.ok(await setUp({ allocated: 80 }).take({ price: 30, setAside: 40 }))
 })
 
 test('takes nothing before the email is confirmed', async () => {
-  const { take, used } = setUp()
-  assert.equal(await take({ price: 30 }, { key: undefined }), false)
-  assert.deepEqual(used(), [])
+  const { take, notes, used } = setUp()
+  assert.equal(await take({ price: 30 }, { key: undefined }), null)
+  assert.deepEqual([...used(), ...notes], [])
 })

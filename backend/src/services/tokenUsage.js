@@ -1,5 +1,6 @@
 import { prisma } from '../lib/db.js'
 import * as stripeService from './stripe.js'
+import { closePayment } from './closePayment/closePayment.js'
 import { payFirst } from './payFirst/payFirst.js'
 import { takePayment } from './takePayment/takePayment.js'
 import { dailyCount } from '../utils/dailyCount/dailyCount.js'
@@ -8,15 +9,13 @@ import { dailyCount } from '../utils/dailyCount/dailyCount.js'
 async function take({ userId, price, digestId }) {
   const usage = await stripeService.getUsage(userId)
   const setAside = usage.fitting.find(({ id }) => id === digestId)?.left
-  const taken = await takePayment(prisma, { usage, price, setAside }, new Date())
-  return taken ? { table: usage.table, key: usage.key } : null
+  return takePayment(prisma, { usage, price, setAside }, new Date())
 }
 
-const change = ({ month: { table, key } }, more) =>
-  prisma[table].updateMany({ where: key, data: { tokens: { increment: more } } })
+const close = (payment, price) => closePayment(prisma, payment, price)
 
 // Everything that costs us money goes through pay. Three daily shows that fail all day are 9 failures.
-export const { pay, giveBackAll } = payFirst({ take, change, failures: dailyCount(15) })
+export const { pay, giveBackAll } = payFirst({ take, close, failures: dailyCount(15) })
 
 /**
  * Get current usage stats for user
