@@ -30,7 +30,8 @@ import { inboxKey } from "../utils/inboxKey/inboxKey.js"
 import { isEmail } from "../utils/isEmail/isEmail.js"
 import { passwordProblem } from "../utils/passwordProblem/passwordProblem.js"
 import { tidyName } from "../utils/tidyName/tidyName.js"
-import { dropLogin, giveLogin, readRefreshToken } from "../utils/loginCookies/loginCookies.js"
+import { giveLogin } from "../utils/loginCookies/loginCookies.js"
+import { inCookies, inMessage } from "../utils/tokenTravel/tokenTravel.js"
 import { dropTicket } from "../utils/loginTicket/loginTicket.js"
 import passport from "passport"
 
@@ -89,9 +90,12 @@ router.post('/register', needsRealEmail, limitSignUps(), limitTakenEmails(), lim
 })
 
 
-router.post('/login', limitAllLogins(), limitLogins(), async (req, res) => {
+// The website and the app share these counts, or someone could guess passwords twice as fast
+const limitPasswords = [limitAllLogins(), limitLogins()]
+
+const logIn = travel => async (req, res) => {
     try {
-        const { email, password } = req.body
+        const { email, password } = req.body ?? {}
 
         if ([email, password].some(field => !field || typeof field !== 'string')) {
             return res.status(400).json({ message: "Enter your email and password" })
@@ -103,13 +107,16 @@ router.post('/login', limitAllLogins(), limitLogins(), async (req, res) => {
             return res.status(401).json({ message: "Wrong email or password" })
         }
 
-        giveLogin(res, await openSession(prisma, user.id))
-        res.json({ user: whoTheyAre(user) })
+        const tokens = await openSession(prisma, user.id)
+        res.json({ user: whoTheyAre(user), ...travel.give(res, tokens) })
     } catch (error) {
         console.error("Error logging in:", error)
         res.status(500).json({ message: "Something went wrong. Please try again." })
     }
-})
+}
+
+router.post('/login', limitPasswords, logIn(inCookies))
+router.post('/app/login', limitPasswords, logIn(inMessage))
 
 // 5 reset emails a day for each account. Accounts that never confirmed their email share the 5 of their inbox,
 // or someone could sign up as ann+1 and ann+2 and flood Ann.
@@ -192,31 +199,36 @@ router.post('/confirm-email', authenticateToken, async (req, res) => {
     }
 })
 
-// The access token ran out, so the refresh token gets them a new one. The site only logs them out on a 401.
-router.post('/refresh', async (req, res) => {
+// The access token ran out, so the refresh token gets them a new one. They're only logged out on a 401.
+const refresh = travel => async (req, res) => {
     try {
-        const tokens = await renewSession(prisma, readRefreshToken(req))
+        const tokens = await renewSession(prisma, travel.read(req))
         if (!tokens) return res.status(401).json({ message: "Please log in again" })
 
-        giveLogin(res, tokens)
-        res.json({ message: "Tokens refreshed" })
+        res.json({ message: "Tokens refreshed", ...travel.give(res, tokens) })
     } catch (error) {
         console.error("Error refreshing token:", error)
         res.status(500).json({ message: "Internal server error in refresh token process" })
     }
-})
+}
+
+router.post('/refresh', refresh(inCookies))
+router.post('/app/refresh', refresh(inMessage))
 
 // No login check here, so logging out still works after the access token has run out
-router.post('/logout', async (req, res) => {
+const logOut = travel => async (req, res) => {
     try {
-        await cancelSession(prisma, readRefreshToken(req))
-        dropLogin(res)
+        await cancelSession(prisma, travel.read(req))
+        travel.drop(res)
         res.json({ message: "Logged out successfully" })
     } catch (error) {
         console.error("Error logging out:", error)
         res.status(500).json({ message: "Internal server error in logout process" })
     }
-})
+}
+
+router.post('/logout', logOut(inCookies))
+router.post('/app/logout', logOut(inMessage))
 
 
 router.get('/me', authenticateToken, async (req, res) => {
