@@ -4,12 +4,16 @@ import SwiftUI
 @main
 struct PatongkoApp: App {
   @State private var account = Account()
+  // The unit tests run inside this app. They get an empty screen, so they can't use up the real login.
+  private let isUnitTest = NSClassFromString("XCTestCase") != nil
 
   var body: some Scene {
     WindowGroup {
       ZStack {
-        if account.isLoggedIn {
-          Player(newestEpisode: { try Episode.newest(in: await account.ask("/api/digests")) }, logOut: account.logOut)
+        if isUnitTest {
+          EmptyView()
+        } else if account.isLoggedIn {
+          Table(ask: { try await account.ask($0) }, logOut: account.logOut)
         } else {
           LogIn(logIn: account.logIn)
         }

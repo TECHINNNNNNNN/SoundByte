@@ -1,0 +1,51 @@
+import Foundation
+import Testing
+@testable import Patongko
+
+struct ShowTests {
+  @Test func readsWhatTheServerSends() throws {
+    let shows = try Show.list(from: Data("""
+      [{ "id": "t", "userId": "u", "title": "ข่าวเช้า", "searchQuery": "Rain", "frequency": "daily", "audioLength": 2,
+         "language": "thai", "mood": "friends", "hosts": "classic", "isActive": true,
+         "nextGenerationAt": "2027-01-01T02:00:00.000Z", "nextTryAt": null, "progress": { "step": 2, "secondsLeft": null },
+         "deliveries": [{ "id": "t1", "audioUrl": "https://test.example/t1.mp3", "hook": null,
+                          "createdAt": "2026-12-31T01:30:00.000Z" }] }]
+      """.utf8))
+
+    let show = try #require(shows.first)
+    #expect(show.title == "ข่าวเช้า")
+    #expect(show.nextGenerationAt == Date(timeIntervalSince1970: 1_798_768_800))
+    #expect(show.outOfTokensUntil == nil)
+    #expect(show.progress?.step == 2)
+    #expect(shows.newest == Track(id: "t1", name: "ข่าวเช้า", file: URL(string: "https://test.example/t1.mp3")!))
+  }
+
+  @Test func theNewestIsTheNewestOfAllShows() {
+    let shows = [
+      Show.test("Football", episodes: [.test("f", at: 100)]),
+      Show.test("News", episodes: [.test("n", at: 200)]),
+      Show.test("Nothing yet"),
+    ]
+    #expect(shows.newest?.id == "n")
+    #expect([Show.test("Nothing yet")].newest == nil)
+  }
+}
+
+extension Show {
+  static func test(
+    _ title: String = "Test", mood: String = "news", language: String = "thai", isActive: Bool = true,
+    next: Date? = nil, outOfTokensUntil: Date? = nil, nextTry: Date? = nil, step: Int? = nil, episodes: [Episode] = []
+  ) -> Show {
+    Show(
+      id: title, title: title, searchQuery: "", audioLength: 2, mood: mood, language: language, isActive: isActive,
+      nextGenerationAt: next, outOfTokensUntil: outOfTokensUntil, nextTryAt: nextTry,
+      progress: step.map(Progress.init), deliveries: episodes
+    )
+  }
+}
+
+extension Episode {
+  static func test(_ id: String, at seconds: TimeInterval) -> Episode {
+    Episode(id: id, audioUrl: URL(string: "https://test.example/\(id).mp3")!, createdAt: Date(timeIntervalSince1970: seconds))
+  }
+}

@@ -5,14 +5,18 @@ import Testing
 private final class ThisBundle {}
 
 struct SoundTests {
-  private let show = Bundle(for: ThisBundle.self).url(forResource: "show", withExtension: "mp3")!
+  private let show = Track(
+    id: "show", name: "Show", file: Bundle(for: ThisBundle.self).url(forResource: "show", withExtension: "mp3")!
+  )
+  private var other: Track { Track(id: "other", name: "Other", file: show.file) }
 
-  private func quietSound(_ file: URL) -> Sound {
+  private func quietSound() -> Sound {
     let sound = Sound()
     sound.player.isMuted = true
-    sound.load(file)
     return sound
   }
+
+  private func place(of sound: Sound) -> Double { sound.player.currentTime().seconds }
 
   // Gives something up to 10 seconds to become true
   private func soon(_ isTrue: () -> Bool) async throws -> Bool {
@@ -22,48 +26,65 @@ struct SoundTests {
     return isTrue()
   }
 
-  @Test func theButtonStartsAndStopsTheSound() async throws {
-    let sound = quietSound(show)
-    #expect(sound.state == .stopped)
+  @Test func startsStopsAndGoesOnWhereItWas() async throws {
+    let sound = quietSound()
+    #expect(sound.playing == nil)
 
-    sound.toggle()
-    #expect(try await soon { sound.state == .playing && sound.player.currentTime().seconds > 0 })
+    sound.toggle(show)
+    #expect(sound.playing == show)
+    #expect(try await soon { place(of: sound) > 0.5 })
 
-    sound.toggle()
-    #expect(try await soon { sound.state == .stopped })
-    try await Task.sleep(for: .milliseconds(200)) // it takes a moment to really stop
-    let place = sound.player.currentTime()
+    sound.toggle(show)
+    #expect(sound.playing == nil)
+    try await Task.sleep(for: .milliseconds(200)) // It takes a moment to really stop
+    let stopped = place(of: sound)
     try await Task.sleep(for: .milliseconds(500))
-    #expect(sound.player.currentTime() == place)
+    #expect(place(of: sound) == stopped)
+
+    sound.toggle(show)
+    #expect(place(of: sound) >= stopped)
+    #expect(try await soon { place(of: sound) > stopped })
   }
 
-  @Test func theButtonNoticesWhenSomethingElseStopsTheSound() async throws {
-    let sound = quietSound(show)
-    sound.toggle()
-    #expect(try await soon { sound.state == .playing })
+  @Test func anotherEpisodeTakesOver() async throws {
+    let sound = quietSound()
+    sound.toggle(show)
+    #expect(try await soon { place(of: sound) > 0.5 })
+
+    sound.toggle(other)
+    #expect(sound.playing == other)
+    #expect(place(of: sound) < 0.5)
+  }
+
+  @Test func noticesWhenSomethingElseStopsTheSound() async throws {
+    let sound = quietSound()
+    sound.toggle(show)
+    #expect(try await soon { place(of: sound) > 0 })
 
     sound.player.pause()
-    #expect(try await soon { sound.state == .stopped })
+    #expect(try await soon { sound.playing == nil })
   }
 
   @Test func afterTheEndItStartsFromTheBeginning() async throws {
-    let sound = quietSound(show)
-    sound.toggle()
-    #expect(try await soon { sound.player.currentTime().seconds > 0 })
+    let sound = quietSound()
+    sound.toggle(show)
+    #expect(try await soon { place(of: sound) > 0 })
 
-    sound.rewind()
-    #expect(try await soon { sound.state == .stopped && sound.player.currentTime().seconds == 0 })
+    let length = try await sound.player.currentItem!.asset.load(.duration)
+    await sound.player.seek(to: length - CMTime(value: 1, timescale: 2))
+    #expect(try await soon { sound.playing == nil && place(of: sound) == 0 })
   }
 
   @Test func aBrokenFileSaysSoAndCanBeTriedAgain() async throws {
     let file = URL.temporaryDirectory.appending(path: "\(UUID()).mp3")
-    let sound = quietSound(file)
-    sound.toggle()
-    #expect(try await soon { sound.hasFailed && sound.state == .stopped })
+    let broken = Track(id: "broken", name: "Broken", file: file)
+    let sound = quietSound()
+    sound.toggle(broken)
+    #expect(try await soon { sound.hasFailed && sound.playing == nil })
 
-    try FileManager.default.copyItem(at: show, to: file)
+    try FileManager.default.copyItem(at: show.file, to: file)
     defer { try? FileManager.default.removeItem(at: file) }
-    sound.toggle()
-    #expect(try await soon { sound.state == .playing && !sound.hasFailed })
+    sound.toggle(broken)
+    #expect(try await soon { sound.playing == broken && !sound.hasFailed && place(of: sound) > 0 })
   }
 }
