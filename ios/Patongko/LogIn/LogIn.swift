@@ -4,11 +4,13 @@ import SwiftUI
 struct LogIn: View {
   enum Field: Hashable { case email, password(isShown: Bool) }
 
-  let done: () -> Void
+  let logIn: (_ email: String, _ password: String) async throws -> Void
 
   @State private var email = ""
   @State private var password = ""
   @State private var passwordShown = false
+  @State private var isSending = false
+  @State private var problem = ""
   @State private var keyboardTop = CGFloat.infinity
   @FocusState private var typing: Field?
 
@@ -24,8 +26,9 @@ struct LogIn: View {
         EmailField(email: $email, typing: $typing)
           .onSubmit { typing = .password(isShown: passwordShown) }
         PasswordField(password: $password, isShown: $passwordShown, typing: $typing)
-          .onSubmit(logIn)
-        Seal(press: logIn)
+          .onSubmit(send)
+        Seal(isSending: isSending, press: send)
+        ProblemNote(text: problem)
       }
       .environment(\.pixel, page.pixel)
       .frame(width: page.size.width, height: page.size.height)
@@ -39,15 +42,24 @@ struct LogIn: View {
     }
   }
 
-  // It doesn't ask the server yet, so any email and password will do
-  private func logIn() {
-    if email.isEmpty {
-      typing = .email
-    } else if password.isEmpty {
-      typing = .password(isShown: passwordShown)
-    } else {
-      typing = nil
-      done()
+  private func send() {
+    if isSending { return }
+    // The keyboard likes to add a space after an email
+    let email = email.trimmingCharacters(in: .whitespaces)
+    if email.isEmpty { return typing = .email }
+    if password.isEmpty { return typing = .password(isShown: passwordShown) }
+
+    typing = nil
+    problem = ""
+    isSending = true
+    Task {
+      do {
+        try await logIn(email, password)
+      } catch {
+        problem = error.localizedDescription
+        AccessibilityNotification.Announcement(problem).post()
+      }
+      isSending = false
     }
   }
 }

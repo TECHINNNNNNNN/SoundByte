@@ -1,0 +1,44 @@
+import Foundation
+
+// Asks our server something. Its address is in the project's settings, as API_URL.
+struct Server {
+  // Why it didn't work, in words for the person
+  struct Problem: LocalizedError {
+    var status: Int?
+    let errorDescription: String?
+  }
+
+  var send = { (request: URLRequest) in try await session.data(for: request) }
+
+  // Keeps no cookies and no copies of answers. The database can need 3 seconds to wake up, so 20 is plenty.
+  private static let session = {
+    let settings = URLSessionConfiguration.ephemeral
+    settings.httpCookieStorage = nil
+    settings.urlCache = nil
+    settings.timeoutIntervalForRequest = 20
+    return URLSession(configuration: settings)
+  }()
+
+  private static let address = URL(string: Bundle.main.object(forInfoDictionaryKey: "API_URL") as! String)!
+
+  func ask(_ path: String, token: String? = nil, body: [String: String]? = nil) async throws -> Data {
+    var request = URLRequest(url: Self.address.appending(path: path))
+    if let token {
+      request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    }
+    if let body {
+      request.httpMethod = "POST"
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.httpBody = try JSONEncoder().encode(body)
+    }
+
+    guard let (answer, response) = try? await send(request), let status = (response as? HTTPURLResponse)?.statusCode else {
+      throw Problem(errorDescription: "Can't connect. Please try again.")
+    }
+    guard (200..<300).contains(status) else {
+      let words = try? JSONDecoder().decode([String: String].self, from: answer)["message"]
+      throw Problem(status: status, errorDescription: words ?? "Something went wrong. Please try again.")
+    }
+    return answer
+  }
+}
