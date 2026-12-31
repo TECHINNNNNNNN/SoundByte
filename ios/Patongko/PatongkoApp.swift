@@ -9,13 +9,12 @@ struct PatongkoApp: App {
     WindowGroup {
       ZStack {
         if account.isLoggedIn {
-          Player(logOut: account.logOut)
+          Player(newestEpisode: { try Episode.newest(in: await account.ask("/api/digests")) }, logOut: account.logOut)
         } else {
           LogIn(logIn: account.logIn)
         }
       }
       .animation(.easeOut(duration: 0.4), value: account.isLoggedIn)
-      .task { await account.check() }
     }
   }
 }

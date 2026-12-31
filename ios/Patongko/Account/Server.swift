@@ -36,8 +36,12 @@ struct Server {
       throw Problem(errorDescription: "Can't connect. Please try again.")
     }
     guard (200..<300).contains(status) else {
-      let words = try? JSONDecoder().decode([String: String].self, from: answer)["message"]
-      throw Problem(status: status, errorDescription: words ?? "Something went wrong. Please try again.")
+      // Some of our routes call it "message", others "error"
+      let words = try? JSONDecoder().decode([String: String].self, from: answer)
+      throw Problem(
+        status: status,
+        errorDescription: words?["message"] ?? words?["error"] ?? "Something went wrong. Please try again."
+      )
     }
     return answer
   }

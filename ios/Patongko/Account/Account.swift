@@ -30,13 +30,8 @@ final class Account {
     _ = try? await server.ask("/api/auth/app/logout", body: ["refreshToken": newest.refreshToken])
   }
 
-  // Finds out if the login was ended somewhere else, by a new password for example.
-  // Without internet they simply stay logged in.
-  func check() async {
-    _ = try? await ask("/api/auth/me")
-  }
-
   // Asks the server something as this person. If the access token is too old, it gets new ones and asks once more.
+  // If the login was ended somewhere else, by a new password for example, it ends here too.
   func ask(_ path: String, body: [String: String]? = nil) async throws -> Data {
     guard let tokens else { throw Self.loggedOut }
     do {

@@ -97,7 +97,7 @@ final class AccountTests {
   @Test func aLoginEndedSomewhereElseEndsHereToo() async throws {
     let account = try await loggedIn()
     (server.goodAccess, server.goodRefresh) = ("ended", "ended")
-    await account.check()
+    _ = try? await account.ask("/api/digests")
     #expect(!account.isLoggedIn)
     #expect(keychain.read() == nil)
   }
@@ -105,7 +105,7 @@ final class AccountTests {
   @Test func withoutInternetTheyStayLoggedIn() async throws {
     let account = try await loggedIn()
     server.isOffline = true
-    await account.check()
+    _ = try? await account.ask("/api/digests")
     #expect(account.isLoggedIn)
   }
 
@@ -125,7 +125,7 @@ final class AccountTests {
       loggingOut = Task { await account.logOut() }
       while account.isLoggedIn { await Task.yield() }
     }
-    await account.check()
+    _ = try? await account.ask("/api/digests")
     await loggingOut?.value
     #expect(!account.isLoggedIn)
     #expect(keychain.read() == nil)
