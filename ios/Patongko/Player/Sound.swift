@@ -45,6 +45,17 @@ final class Sound {
     look()
   }
 
+  // They threw these away, so they stop and don't come up next either
+  func forget(_ isGone: (Track) -> Bool) {
+    upNext.removeAll(where: isGone)
+    guard let track, isGone(track) else { return }
+    player.pause()
+    player.replaceCurrentItem(with: nil)
+    self.track = nil
+    (seconds, length) = (0, 0)
+    look()
+  }
+
   func seek(to seconds: Double) {
     self.seconds = seconds // Right away, so the line doesn't jump back while the player looks for the place
     player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600)) { [weak self] _ in

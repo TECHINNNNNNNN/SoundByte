@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Patongko
 
-struct MonthTests {
+struct EpisodeDayTests {
   private let calendar = Calendar(identifier: .gregorian)
   private var now: Date { date(2027, 1, 2, 12) }
 
@@ -19,27 +19,33 @@ struct MonthTests {
   }
 
   @Test func aLongListHasMonths() {
-    let months = episodes(40).months(now: now)
-    #expect(months.map(\.name) == ["January", "December 2026", "November 2026"])
-    #expect(months.map(\.days.count) == [2, 31, 7])
-    #expect(months[1].days.first?.name == "Thu 31")
+    let days = episodes(40).days(now: now)
+    #expect(days.compactMap(\.month) == ["January", "December 2026", "November 2026"])
+    #expect(days.filter { $0.month != nil }.map(\.name) == ["Sat 2", "Thu 31", "Mon 30"])
+    #expect(days.count == 40)
   }
 
   @Test func aShortListHasNone() {
-    let months = episodes(8).months(now: now)
-    #expect(months.map(\.name) == [nil])
-    #expect(months[0].days.first?.name == "Sat 2 Jan")
-    #expect([Episode]().months().isEmpty)
+    let days = episodes(8).days(now: now)
+    #expect(days.allSatisfy { $0.month == nil })
+    #expect(days.first?.name == "Sat 2 Jan")
+    #expect([Episode]().days().isEmpty)
+  }
+
+  @Test func theMonthMovesToTheNextOne() {
+    let days = Array(episodes(40).dropFirst()).days(now: now)
+    #expect(days.first?.month == "January")
+    #expect(days.first?.name == "Fri 1")
   }
 
   @Test func twoOnOneDayGetTheirTime() {
     let twice = [Episode.test("b", at: date(2027, 1, 2, 18).timeIntervalSince1970)] + episodes(9)
-    #expect(twice.months(now: now)[0].days.map(\.name) == ["Sat 2, 18:00", "Sat 2, 09:00", "Fri 1"])
+    #expect(twice.days(now: now).prefix(3).map(\.name) == ["Sat 2, 18:00", "Sat 2, 09:00", "Fri 1"])
   }
 
   @Test func aYearOfEpisodesIsQuick() {
     let year = episodes(365)
-    let took = ContinuousClock().measure { _ = year.months(now: now) }
+    let took = ContinuousClock().measure { _ = year.days(now: now) }
     #expect(took < .milliseconds(100))
   }
 }

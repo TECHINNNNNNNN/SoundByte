@@ -45,4 +45,24 @@ struct EpisodesTests {
     await episodes.look()
     #expect(!episodes.cantLoad)
   }
+
+  @Test func oneTheyThrowAwayIsGoneRightAway() async throws {
+    var sent: [String] = []
+    var problem: Server.Problem?
+    let episodes = Episodes(of: "s") { _ in answer(["c", "b", "a"]) } lastAnswer: { _ in nil } send: { method, path, _, _ in
+      sent.append("\(method.rawValue) \(path)")
+      if let problem { throw problem }
+    }
+    await episodes.look()
+    try await episodes.throwAway("b")
+    #expect(episodes.all?.map(\.id) == ["c", "a"] && sent == ["DELETE /api/digests/audio/b"])
+
+    problem = Server.Problem(status: 500, errorDescription: "Please try again")
+    await #expect(throws: Server.Problem.self) { try await episodes.throwAway("a") }
+    #expect(episodes.all?.map(\.id) == ["c", "a"])
+
+    problem = Server.Problem(status: 404, errorDescription: "Not here") // It did work that first time
+    try await episodes.throwAway("a")
+    #expect(episodes.all?.map(\.id) == ["c"])
+  }
 }

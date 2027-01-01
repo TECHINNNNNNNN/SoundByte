@@ -4,9 +4,12 @@ import Testing
 
 struct NoteTests {
   private func pick(
-    cantLoad: Bool = false, cantPlay: Bool = false, emailConfirmed: Bool = true, _ shows: Show...
+    cantLoad: Bool = false, cantPlay: Bool = false, episodeFailed: Bool = false, emailConfirmed: Bool = true,
+    _ shows: Show...
   ) -> Note? {
-    Note.pick(cantLoad: cantLoad, cantPlay: cantPlay, emailConfirmed: emailConfirmed, shows: shows)
+    Note.pick(
+      cantLoad: cantLoad, cantPlay: cantPlay, episodeFailed: episodeFailed, emailConfirmed: emailConfirmed, shows: shows
+    )
   }
 
   @Test func thereIsNoSlipWhenNothingIsWrong() {
@@ -16,7 +19,8 @@ struct NoteTests {
 
   @Test func theWorstThingComesFirst() {
     #expect(pick(cantLoad: true, cantPlay: true, emailConfirmed: false) == .cantLoad)
-    #expect(pick(cantPlay: true, emailConfirmed: false) == .cantPlay)
+    #expect(pick(cantPlay: true, episodeFailed: true) == .cantPlay)
+    #expect(pick(episodeFailed: true, emailConfirmed: false) == .episodeFailed)
     #expect(pick(emailConfirmed: false, .test(outOfTokensUntil: .now)) == .confirmEmail)
   }
 
@@ -26,8 +30,8 @@ struct NoteTests {
     #expect(pick(waiting, .test("Goes on")) == .notEnough)
   }
 
-  // The slip holds one line of this, and then "Try again"
-  @Test(arguments: [Note.cantLoad, .cantPlay, .confirmEmail, .nothingLeft, .notEnough])
+  // The slip holds one line of this, and then what you can do about it
+  @Test(arguments: [Note.cantLoad, .cantPlay, .episodeFailed, .confirmEmail, .nothingLeft, .notEnough])
   func theWordsFitOnTheSlip(note: Note) {
     let place = Place.slip
     #expect(HandFont(size: place.writing).width(of: note.rawValue) <= place.size.width)

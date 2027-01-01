@@ -21,7 +21,16 @@ struct ShowTests {
     #expect(show.outOfTokensUntil == nil)
     #expect(show.progress?.step == 2)
     #expect(show.episodeCount == 307)
-    #expect(shows.newest == Track(id: "t1", name: "ข่าวเช้า", file: URL(string: "https://test.example/t1.mp3")!))
+    let file = URL(string: "https://test.example/t1.mp3")!
+    #expect(shows.newest == Track(id: "t1", show: "t", name: "ข่าวเช้า", file: file))
+  }
+
+  @Test func aNewEpisodeIsNewerThanTheLastOne() {
+    let (old, new) = (Episode.test("old", at: 100), Episode.test("new", at: 200))
+    #expect(Show.test(episodes: [new]).hasNewEpisode(since: .test(episodes: [old])))
+    #expect(Show.test(episodes: [old]).hasNewEpisode(since: .test()))
+    #expect(!Show.test(episodes: [old]).hasNewEpisode(since: .test(episodes: [new, old]))) // They threw that one away
+    #expect(!Show.test().hasNewEpisode(since: .test()))
   }
 
   @Test func theNewestIsTheNewestOfAllShows() {

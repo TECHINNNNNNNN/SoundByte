@@ -41,8 +41,10 @@ final class Account {
   }
 
   // Sends the server something as this person, like an order
-  func send(_ method: Server.Method, _ path: String, _ body: any Encodable) async throws {
-    _ = try await withToken { try await server.ask(path, method, token: $0, body: body) }
+  func send(
+    _ method: Server.Method, _ path: String, _ body: (any Encodable)?, timeout: TimeInterval = Server.patience
+  ) async throws {
+    _ = try await withToken { try await server.ask(path, method, token: $0, body: body, timeout: timeout) }
   }
 
   // What the server said the last time, also without internet

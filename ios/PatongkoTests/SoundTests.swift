@@ -6,9 +6,10 @@ private final class ThisBundle {}
 
 struct SoundTests {
   private let show = Track(
-    id: "show", name: "Show", file: Bundle(for: ThisBundle.self).url(forResource: "show", withExtension: "mp3")!
+    id: "show", show: "s", name: "Show",
+    file: Bundle(for: ThisBundle.self).url(forResource: "show", withExtension: "mp3")!
   )
-  private var other: Track { Track(id: "other", name: "Other", file: show.file) }
+  private var other: Track { Track(id: "other", show: "o", name: "Other", file: show.file) }
 
   private func quietSound() -> Sound {
     let sound = Sound()
@@ -90,9 +91,26 @@ struct SoundTests {
     #expect(try await soon { sound.playing == nil }) // That was the last one
   }
 
+  @Test func whatTheyThrowAwayStopsAndDoesNotComeUpNext() async throws {
+    let sound = quietSound()
+    sound.toggle(show, then: [other])
+    #expect(try await soon { sound.length > 0 && sound.seconds > 0 })
+
+    sound.forget { $0.show == "o" }
+    #expect(sound.playing == show) // That was another one
+    sound.seek(to: sound.length - 0.5)
+    #expect(try await soon { sound.playing == nil })
+
+    sound.toggle(show)
+    sound.forget { $0.id == "show" }
+    #expect(sound.playing == nil && sound.track == nil && sound.failed == nil && sound.length == 0)
+    sound.toggle(other)
+    #expect(try await soon { sound.playing == other && place(of: sound) > 0 })
+  }
+
   @Test func aBrokenFileSaysSoAndCanBeTriedAgain() async throws {
     let file = URL.temporaryDirectory.appending(path: "\(UUID()).mp3")
-    let broken = Track(id: "broken", name: "Broken", file: file)
+    let broken = Track(id: "broken", show: "b", name: "Broken", file: file)
     let sound = quietSound()
     sound.toggle(broken)
     #expect(try await soon { sound.failed == broken && sound.playing == nil })

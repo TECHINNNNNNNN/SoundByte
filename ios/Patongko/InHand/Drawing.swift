@@ -34,6 +34,39 @@ extension Drawing {
     pen.move(to: CGPoint(x: 14.3, y: 6.2))
     pen.addLine(to: CGPoint(x: 17.7, y: 9.5))
   }
+  static let plus = Drawing { pen in
+    pen.move(to: CGPoint(x: 12.1, y: 4.3))
+    pen.addCurve(to: CGPoint(x: 12, y: 19.7), control1: CGPoint(x: 11.8, y: 9.5), control2: CGPoint(x: 12.2, y: 14.6))
+    pen.move(to: CGPoint(x: 4.3, y: 12.2))
+    pen.addCurve(to: CGPoint(x: 19.8, y: 11.9), control1: CGPoint(x: 9.5, y: 11.8), control2: CGPoint(x: 14.6, y: 12.1))
+  }
+  // A calendar, because these two stop and start the episodes, not the sound
+  static let pause = Drawing { pen in
+    calendar(&pen)
+    pen.addLines([CGPoint(x: 10.3, y: 13), CGPoint(x: 10.2, y: 17.2)])
+    pen.addLines([CGPoint(x: 13.8, y: 12.9), CGPoint(x: 13.9, y: 17.1)])
+  }
+  static let start = Drawing { pen in
+    calendar(&pen)
+    pen.addLines([CGPoint(x: 8.9, y: 15), CGPoint(x: 11.2, y: 17.3), CGPoint(x: 15.2, y: 13)])
+  }
+  private static let calendar: @Sendable (inout Path) -> Void = { pen in
+    pen.addLines([CGPoint(x: 4.2, y: 6.3), CGPoint(x: 19.8, y: 6.1), CGPoint(x: 20, y: 19.9), CGPoint(x: 4.3, y: 20)])
+    pen.closeSubpath()
+    pen.addLines([CGPoint(x: 4.3, y: 10.3), CGPoint(x: 19.7, y: 10.1)])
+    pen.addLines([CGPoint(x: 8.3, y: 3.6), CGPoint(x: 8.4, y: 7.8)])
+    pen.addLines([CGPoint(x: 15.7, y: 3.5), CGPoint(x: 15.7, y: 7.8)])
+  }
+  static let bin = Drawing { pen in
+    pen.addLines([CGPoint(x: 4, y: 6.3), CGPoint(x: 20, y: 5.9)])
+    pen.addLines([CGPoint(x: 9, y: 6), CGPoint(x: 9, y: 3.6), CGPoint(x: 15, y: 3.5), CGPoint(x: 15, y: 5.8)])
+    pen.addLines([CGPoint(x: 6, y: 6.3), CGPoint(x: 7, y: 20.6), CGPoint(x: 17, y: 20.5), CGPoint(x: 18.1, y: 6)])
+    pen.addLines([CGPoint(x: 10.2, y: 10), CGPoint(x: 10.5, y: 17)])
+    pen.addLines([CGPoint(x: 14, y: 10), CGPoint(x: 13.8, y: 17)])
+  }
+  static let done = Drawing { pen in
+    pen.addLines([CGPoint(x: 4.5, y: 12.8), CGPoint(x: 9.5, y: 18), CGPoint(x: 19.8, y: 5.6)])
+  }
   static let box = Drawing { pen in
     pen.move(to: CGPoint(x: 3.2, y: 4.2))
     pen.addQuadCurve(to: CGPoint(x: 20.6, y: 3.2), control: CGPoint(x: 12, y: 2.8))

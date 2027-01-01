@@ -2,13 +2,26 @@
 enum Note: String {
   case cantLoad = "Can't get your shows"
   case cantPlay = "It won't play right now"
+  case episodeFailed = "An episode didn't work"
   case confirmEmail = "Confirm your email"
   case nothingLeft = "Nothing left this month"
   case notEnough = "Not enough for all shows"
 
-  static func pick(cantLoad: Bool, cantPlay: Bool, emailConfirmed: Bool, shows: [Show]) -> Note? {
+  // What you can do about it
+  var act: String? {
+    switch self {
+    case .cantLoad: "Try again"
+    case .episodeFailed: "See why"
+    default: nil
+    }
+  }
+
+  static func pick(
+    cantLoad: Bool, cantPlay: Bool, episodeFailed: Bool, emailConfirmed: Bool, shows: [Show]
+  ) -> Note? {
     if cantLoad { return .cantLoad }
     if cantPlay { return .cantPlay }
+    if episodeFailed { return .episodeFailed }
     if !emailConfirmed { return .confirmEmail }
 
     let waiting = shows.filter { $0.outOfTokensUntil != nil }.count

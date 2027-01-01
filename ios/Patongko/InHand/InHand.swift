@@ -41,14 +41,17 @@ struct InHand: View {
         OrderPaper(order: $newShow, send: order)
       } else if let show {
         ShowPaper(
-          show: show, mayBeOld: shows.mayBeOld, emailConfirmed: shows.emailConfirmed, sound: sound,
+          show: show, shows: shows, sound: sound,
           openEpisodes: { self.held?.more = .episodes(shows.episodes(of: show.id)) },
-          change: { self.held?.more = .change }
+          change: { self.held?.more = .change },
+          throwAway: { try await throwAway(show.id) }
         )
       } else {
         Title("This show isn't here anymore")
       }
     }
+    // A show's first episode brings more to press, so its paper gets longer
+    .animation(.easeOut(duration: 0.4), value: show?.deliveries.isEmpty)
     // It stays until the other one covers it, so the table doesn't shine through
     .opacity(hasMore ? 0 : 1)
     .animation(hasMore ? .easeOut(duration: 0.12).delay(0.3) : .easeOut(duration: 0.1), value: hasMore)
@@ -59,7 +62,10 @@ struct InHand: View {
       PaperInHand(spot: nil, putBack: putBack) {
         switch more {
         case .episodes(let episodes):
-          EpisodesPaper(show: show, episodes: episodes, sound: sound, back: turnBack)
+          EpisodesPaper(
+            show: show, episodes: episodes, sound: sound,
+            throwAway: { try await throwAway($0, from: episodes) }, back: turnBack
+          )
         case .change:
           ChangePaper(show: show, save: { try await change(show.id, to: $0) }, back: turnBack)
         }
@@ -79,6 +85,19 @@ struct InHand: View {
   private func change(_ show: Show.ID, to order: Order) async throws {
     try await shows.change(show, to: order)
     if held?.paper == .show(show), case .change = held?.more { turnBack() }
+  }
+
+  private func throwAway(_ show: Show.ID) async throws {
+    try await shows.throwAway(show)
+    sound.forget { $0.show == show }
+    if held?.paper == .show(show) { putBack() }
+    await shows.look() // There may be enough left for the other shows now
+  }
+
+  private func throwAway(_ episode: Episode.ID, from episodes: Episodes) async throws {
+    try await episodes.throwAway(episode)
+    sound.forget { $0.id == episode }
+    await shows.look()
   }
 
   private func turnBack() {

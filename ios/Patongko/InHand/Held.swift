@@ -6,6 +6,6 @@ struct Held {
   enum More { case episodes(Episodes), change }
 
   let paper: Paper
-  let spot: CGRect
+  let spot: CGRect? // Or nil when they came from somewhere else
   var more: More? // What they opened from a show's paper. It lies on top of it.
 }

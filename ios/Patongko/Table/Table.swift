@@ -57,12 +57,13 @@ struct Table: View {
     let all = shows.all ?? []
     let sure = shows.mayBeOld ? [] : all // Yesterday's episode isn't the newest one anymore
     let note = Note.pick(
-      cantLoad: shows.cantLoad, cantPlay: sound.failed != nil, emailConfirmed: shows.emailConfirmed, shows: sure
+      cantLoad: shows.cantLoad, cantPlay: sound.failed != nil, episodeFailed: shows.failed != nil,
+      emailConfirmed: shows.emailConfirmed, shows: sure
     )
 
     ZStack(alignment: .topLeading) {
       if let note {
-        Slip(note: note, tryAgain: shows.look)
+        Slip(note: note) { answer(note) }
           .id(note)
           .transition(.opacity)
       }
@@ -72,5 +73,10 @@ struct Table: View {
     Steam()
     Bills(shows: all, mayBeOld: shows.mayBeOld, emailConfirmed: shows.emailConfirmed, sound: sound, held: $held)
     OrderBook(count: shows.all?.count, held: $held, logOut: logOut)
+  }
+
+  private func answer(_ note: Note) {
+    if note == .cantLoad { Task { await shows.look() } }
+    if note == .episodeFailed, let failed = shows.failed { held = Held(paper: .show(failed.show), spot: nil) }
   }
 }

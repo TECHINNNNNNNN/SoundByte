@@ -6,7 +6,7 @@ struct Tool: View {
   let name: String
   let action: () -> Void
 
-  @Environment(\.em) private var em
+  @Environment(\.isEnabled) private var isEnabled
   @Environment(\.sheetWidth) private var sheetWidth
 
   var body: some View {
@@ -22,5 +22,8 @@ struct Tool: View {
       .frame(width: sheetWidth / 4)
     }
     .buttonStyle(Pressed())
+    .opacity(isEnabled ? 1 : 0.4)
+    // Only when it takes a while, or it would flicker
+    .animation(.easeOut(duration: 0.2).delay(isEnabled ? 0 : 0.3), value: isEnabled)
   }
 }

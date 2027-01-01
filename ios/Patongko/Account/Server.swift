@@ -6,27 +6,39 @@ struct Server {
   struct Problem: LocalizedError {
     var status: Int?
     let errorDescription: String?
+
+    // A real no. Without an answer, or after a 500 or a 502, it can still have worked.
+    var isNo: Bool { status.map { $0 < 500 } ?? false }
   }
 
   var send = { (request: URLRequest) in try await session.data(for: request) }
 
-  // Keeps no cookies and no copies of answers. The database can need 3 seconds to wake up, so 20 is plenty.
+  // Keeps no cookies and no copies of answers
   private static let session = {
     let settings = URLSessionConfiguration.ephemeral
     settings.httpCookieStorage = nil
     settings.urlCache = nil
-    settings.timeoutIntervalForRequest = 20
     return URLSession(configuration: settings)
   }()
 
   private static let address = URL(string: Bundle.main.object(forInfoDictionaryKey: "API_URL") as! String)!
 
-  enum Method: String { case get = "GET", post = "POST", put = "PUT" }
+  // How many seconds to wait for an answer. The database can need 3 to wake up, so this is plenty.
+  static let patience: TimeInterval = 20
+
+  enum Method: String { case get = "GET", post = "POST", put = "PUT", delete = "DELETE" }
+
+  // How the rest of the app asks it something, or sends it something
+  typealias Ask = (_ path: String) async throws -> Data
+  typealias Send = (
+    _ method: Method, _ path: String, _ body: (any Encodable)?, _ timeout: TimeInterval
+  ) async throws -> Void
 
   func ask(
-    _ path: String, _ method: Method = .get, token: String? = nil, body: (any Encodable)? = nil
+    _ path: String, _ method: Method = .get, token: String? = nil, body: (any Encodable)? = nil,
+    timeout: TimeInterval = patience
   ) async throws -> Data {
-    var request = URLRequest(url: Self.address.appending(path: path))
+    var request = URLRequest(url: Self.address.appending(path: path), timeoutInterval: timeout)
     request.httpMethod = method.rawValue
     if let token {
       request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

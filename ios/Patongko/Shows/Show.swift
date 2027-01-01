@@ -17,7 +17,7 @@ struct Show: Decodable, Identifiable {
   let nextGenerationAt: Date? // Nil while the first one waits for a confirmed email
   let outOfTokensUntil: Date? // Set when they can't pay for the next episode
   let nextTryAt: Date? // Set when an episode failed and comes late
-  let progress: Progress? // Set while an episode is being made
+  var progress: Progress? // Set while an episode is being made
   let deliveries: [Episode] // Only the newest one, when it comes in a list of shows
   let _count: Count // The server's name for it
   var episodeCount: Int { _count.deliveries }
@@ -57,7 +57,12 @@ extension Show {
   }
 
   func track(_ episode: Episode) -> Track {
-    Track(id: episode.id, name: title, file: episode.audioUrl)
+    Track(id: episode.id, show: id, name: title, file: episode.audioUrl)
+  }
+
+  // Not by counting, because they can throw one away meanwhile
+  func hasNewEpisode(since before: Show) -> Bool {
+    (deliveries.first?.createdAt ?? .distantPast) > (before.deliveries.first?.createdAt ?? .distantPast)
   }
 }
 
