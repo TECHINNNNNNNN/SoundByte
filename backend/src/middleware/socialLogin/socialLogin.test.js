@@ -29,6 +29,16 @@ test('brings them back when it fails, without the technical reason', t => {
   assert.equal(finish(t, new Error('Email not found'), null).place, 'https://site/auth/callback?error=no-email')
 })
 
+test('someone from the app comes back to the app', t => {
+  const app = { cookies: { loginTicket: 'ann.challenge' }, query: { state: 'ann.challenge' } }
+  assert.equal(finish(t, null, { id: 'ann' }, app).place, 'logged in')
+  assert.equal(finish(t, null, false, app).place, 'app.patongko:/login?error=canceled')
+  assert.deepEqual(
+    finish(t, null, { id: 'bob' }, { ...app, query: { state: 'bob.challenge' } }),
+    { place: 'app.patongko:/login?error=failed', user: undefined, asked: false },
+  )
+})
+
 test("a link with a stranger's login goes nowhere, and Google isn't even asked", t => {
   const strangers = {
     'no ticket in this browser': { cookies: {}, query: { state: 'bob' } },

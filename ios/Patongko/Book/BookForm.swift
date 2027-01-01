@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 // A page of the account book, to log in or to sign up. The boxes and words are in the photo, the rest lies on top.
@@ -14,8 +15,10 @@ struct BookForm: View {
   @State private var password = ""
   @State private var passwordShown = false
   @State private var isSending = false
+  @State private var provider: Provider? // While they log in with Google or GitHub
   @State private var problem = ""
   @FocusState private var typing: Field?
+  @Environment(\.webAuthenticationSession) private var sheet
 
   var body: some View {
     BookPhoto(isNew: isNew, isCovered: isCovered) {
@@ -29,7 +32,8 @@ struct BookForm: View {
         .onSubmit { typing = .password(isShown: passwordShown) }
       PasswordField(password: $password, isShown: $passwordShown, isNew: isNew, typing: $typing)
         .onSubmit(send)
-      Seal(name: isNew ? "Sign up" : "Log in", isSending: isSending, press: send)
+      Seal(name: isNew ? "Sign up" : "Log in", isSending: isSending && provider == nil, press: send)
+      Stamps(sending: provider, press: open)
       ProblemNote(text: problem)
       BookLinks(isNew: isNew, turn: turn, forget: openForgotten)
         .disabled(isSending)
@@ -58,21 +62,36 @@ struct BookForm: View {
     if email.isEmpty { return typing = .email }
     if password.isEmpty { return typing = .password(isShown: passwordShown) }
 
+    wait {
+      if isNew {
+        try await account.signUp(name: name, email: email, password: password)
+      } else {
+        try await account.logIn(email: email, password: password)
+      }
+    }
+  }
+
+  // Google's or GitHub's own page comes up over the book
+  private func open(_ provider: Provider) {
+    if isSending { return }
+    self.provider = provider
+    wait { try await account.logIn(with: provider, show: sheet.show) }
+  }
+
+  // If it works, the table takes the place of the book
+  private func wait(for work: @escaping () async throws -> Void) {
     typing = nil
     problem = ""
     isSending = true
     Task {
       do {
-        if isNew {
-          try await account.signUp(name: name, email: email, password: password)
-        } else {
-          try await account.logIn(email: email, password: password)
-        }
+        try await work()
       } catch {
         problem = error.localizedDescription
         AccessibilityNotification.Announcement(problem).post()
       }
       isSending = false
+      provider = nil
     }
   }
 }

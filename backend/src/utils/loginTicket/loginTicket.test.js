@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dropTicket, giveTicket, readTicket } from './loginTicket.js'
+import { challengeIn, dropTicket, giveTicket, readTicket } from './loginTicket.js'
 
 // Keeps cookies the way a browser would
 function browser() {
@@ -47,6 +47,17 @@ test("scripts on the page can't read it, and it runs out after 15 minutes", () =
   const { httpOnly, maxAge } = ann.settings.loginTicket
   assert.equal(httpOnly, true)
   assert.equal(maxAge, 15 * 60 * 1000)
+})
+
+test("the app's challenge travels in the ticket, and the website's ticket has none", () => {
+  const challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
+  const ticket = giveTicket(browser(), challenge)
+  assert.equal(challengeIn(ticket), challenge)
+  assert.equal(encodeURIComponent(ticket), ticket)
+  assert.notEqual(giveTicket(browser(), challenge), ticket)
+  for (const other of [giveTicket(browser()), undefined, '', ['a.b', 'a.b']]) {
+    assert.equal(challengeIn(other), undefined)
+  }
 })
 
 test('someone without cookies has no ticket', () => {

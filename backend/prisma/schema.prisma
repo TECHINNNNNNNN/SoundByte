@@ -71,9 +71,10 @@ model Session {
   @@map("sessions")
 }
 
+// A code the phone app swaps for a login after Google or GitHub. It works once, within a minute.
 model VerificationToken {
-  identifier String
-  token      String   @unique
+  identifier String // Whose login it is, a user's id
+  token      String   @unique // A hash, never the code itself
   expires    DateTime
 
   @@unique([identifier, token])

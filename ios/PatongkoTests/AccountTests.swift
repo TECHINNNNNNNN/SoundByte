@@ -8,6 +8,7 @@ private final class PretendServer {
   var goodRefresh = "r1"
   var isOffline = false
   var asked: [String] = []
+  var challenge: String?
   // Something to do while the new tokens are on their way
   var duringRefresh: () async -> Void = {}
 
@@ -24,6 +25,10 @@ private final class PretendServer {
     case "register":
       return body["email"] == "ann@test.example"
         ? reply(409, ["message": "This email already has an account."]) : reply(201, tokens("1"))
+    case "swap-code":
+      // The code only counts with the secret behind the challenge that came first
+      let isGood = body["code"] == "c1" && LoginSecret(words: body["secret"] ?? "").challenge == challenge
+      return isGood ? reply(200, tokens("1")) : reply(401, ["message": "We couldn't log you in. Please try again."])
     case "forgot-password":
       return reply(200, ["message": "If that email has an account, we've sent it a link."])
     case "refresh":
@@ -37,6 +42,12 @@ private final class PretendServer {
       let isGood = request.value(forHTTPHeaderField: "Authorization") == "Bearer \(goodAccess)"
       return isGood ? reply(200, ["hello": "ann"]) : reply(401, ["message": "Please log in again"])
     }
+  }
+
+  // Plays Google's page, and where it ends
+  func show(_ page: URL) -> URL? {
+    challenge = URLComponents(url: page, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "challenge" }?.value
+    return URL(string: "app.patongko:/login?code=c1")
   }
 
   private func tokens(_ number: String) -> [String: String] {
@@ -116,6 +127,38 @@ final class AccountTests {
       try await account.signUp(name: "Ann", email: "ann@test.example", password: "long enough")
     }
     #expect(problem?.localizedDescription == "This email already has an account." && !account.isLoggedIn)
+  }
+
+  @Test func googleLogsThemIn() async throws {
+    var page: URL?
+    try await openApp().logIn(with: .google) { page = $0; return server.show($0) }
+    #expect(page?.path() == "/api/auth/google" && server.challenge?.count == 43)
+    #expect(server.asked == ["swap-code"])
+    #expect(keychain.read() == Tokens(accessToken: "a1", refreshToken: "r1"))
+  }
+
+  @Test func closingGooglesPageIsNoProblem() async throws {
+    let account = openApp()
+    try await account.logIn(with: .google) { _ in nil }
+    #expect(server.asked.isEmpty && !account.isLoggedIn)
+  }
+
+  @Test func whenGoogleSaysNoTheServerIsNotAsked() async {
+    let account = openApp()
+    let problem = await #expect(throws: Server.Problem.self) {
+      try await account.logIn(with: .github) { _ in URL(string: "app.patongko:/login?error=canceled") }
+    }
+    #expect(problem?.localizedDescription == "Login canceled. You can try again any time.")
+    #expect(server.asked.isEmpty && !account.isLoggedIn)
+  }
+
+  @Test func someoneElsesCodeDoesNotLogThemIn() async {
+    let account = openApp()
+    await #expect(throws: Server.Problem.self) {
+      // It was made for another phone's secret
+      try await account.logIn(with: .google) { _ in server.show(URL(string: "https://test.example?challenge=other")!) }
+    }
+    #expect(!account.isLoggedIn)
   }
 
   @Test func askingForANewPasswordDoesNotLogThemIn() async throws {

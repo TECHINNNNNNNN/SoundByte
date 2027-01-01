@@ -32,6 +32,11 @@ struct Server {
 
   private static let address = URL(string: Bundle.main.object(forInfoDictionaryKey: "API_URL") as! String)!
 
+  // The address of something the browser opens, not us
+  static func page(_ path: String, _ items: [URLQueryItem]) -> URL {
+    address.appending(path: path).appending(queryItems: items)
+  }
+
   // How many seconds it may stay silent. The database can need 3 to wake up, so this is plenty.
   static let patience: TimeInterval = 20
 

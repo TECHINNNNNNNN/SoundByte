@@ -12,12 +12,17 @@ const where = () => ({
   path: '/api/auth',
 })
 
-export function giveTicket(res) {
-  const ticket = randomBytes(32).toString('base64url') // Impossible to guess
+// A login from the phone app has its challenge behind a dot
+export function giveTicket(res, challenge) {
+  const number = randomBytes(32).toString('base64url') // Impossible to guess
+  const ticket = challenge ? `${number}.${challenge}` : number
   res.cookie(NAME, ticket, { ...where(), maxAge: 15 * 60 * 1000 }) // 15 minutes
   return ticket
 }
 
 export const readTicket = req => req.cookies?.[NAME]
+
+// Nothing if the login started on the website
+export const challengeIn = ticket => typeof ticket === 'string' ? ticket.split('.')[1] : undefined
 
 export const dropTicket = res => res.clearCookie(NAME, where())

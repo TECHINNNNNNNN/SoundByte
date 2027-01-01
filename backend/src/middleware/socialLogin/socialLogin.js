@@ -1,10 +1,11 @@
 import { readTicket } from '../../utils/loginTicket/loginTicket.js'
+import { wayBack } from '../../utils/wayBack/wayBack.js'
 
 // Finishes a Google or GitHub login. If someone cancels or it goes wrong, they come back
-// to our login page with a reason, instead of a bare error page on the server.
+// to our login page or the app with a reason, instead of a bare error page on the server.
 export function socialLogin(passport, provider, siteUrl) {
   return (req, res, next) => {
-    const sendBack = reason => res.redirect(`${siteUrl}/auth/callback?error=${reason}`)
+    const sendBack = reason => res.redirect(`${wayBack(req.query.state, siteUrl)}?error=${reason}`)
 
     const ticket = readTicket(req)
     if (!ticket || req.query.state !== ticket) {

@@ -9,16 +9,11 @@ struct PatongkoApp: App {
 
   var body: some Scene {
     WindowGroup {
-      ZStack {
-        if isUnitTest {
-          EmptyView()
-        } else if account.isLoggedIn {
-          Table(account: account)
-        } else {
-          Book(account: account)
-        }
+      if isUnitTest {
+        EmptyView()
+      } else {
+        Home(account: account)
       }
-      .animation(.easeOut(duration: 0.4), value: account.isLoggedIn)
     }
   }
 }

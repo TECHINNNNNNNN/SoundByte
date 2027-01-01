@@ -31,6 +31,17 @@ final class Account {
     keep(try JSONDecoder().decode(Tokens.self, from: answer))
   }
 
+  // Logs in with Google or GitHub, or signs up if they're new. `show` opens the page and gives back the address
+  // it ended at, or nothing if they closed it.
+  func logIn(with provider: Provider, show: (_ page: URL) async throws -> URL?) async throws {
+    let secret = LoginSecret()
+    let challenge = URLQueryItem(name: "challenge", value: secret.challenge)
+    guard let end = try await show(Server.page("/api/auth/\(provider.rawValue)", [challenge])) else { return }
+    let proof = ["code": try LoginCode.read(from: end), "secret": secret.words]
+    let answer = try await server.ask("/api/auth/app/swap-code", .post, body: proof)
+    keep(try JSONDecoder().decode(Tokens.self, from: answer))
+  }
+
   // Emails a link to choose a new password. The server doesn't say if that email has an account.
   func sendPasswordLink(to email: String) async throws {
     _ = try await server.ask("/api/auth/forgot-password", .post, body: ["email": email])

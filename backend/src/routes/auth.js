@@ -14,6 +14,8 @@ import { checkLogin } from "../services/checkLogin/checkLogin.js"
 import { openSession } from "../services/openSession/openSession.js"
 import { renewSession } from "../services/renewSession/renewSession.js"
 import { cancelSession } from "../services/cancelSession/cancelSession.js"
+import { giveCode } from "../services/giveCode/giveCode.js"
+import { swapCode } from "../services/swapCode/swapCode.js"
 import { sendResetEmail } from "../services/sendResetEmail/sendResetEmail.js"
 import { resetPassword } from "../services/resetPassword/resetPassword.js"
 import { sendConfirmEmail } from "../services/sendConfirmEmail/sendConfirmEmail.js"
@@ -32,7 +34,8 @@ import { passwordProblem } from "../utils/passwordProblem/passwordProblem.js"
 import { tidyName } from "../utils/tidyName/tidyName.js"
 import { giveLogin } from "../utils/loginCookies/loginCookies.js"
 import { inCookies, inMessage } from "../utils/tokenTravel/tokenTravel.js"
-import { dropTicket } from "../utils/loginTicket/loginTicket.js"
+import { challengeIn, dropTicket } from "../utils/loginTicket/loginTicket.js"
+import { wayBack } from "../utils/wayBack/wayBack.js"
 import passport from "passport"
 
 const router = express.Router()
@@ -272,22 +275,39 @@ router.delete('/me', authenticateToken, async (req, res) => {
 })
 
 
-// After Google or GitHub: opens a session and brings them back to the site
-async function bringBackToSite(req, res) {
+// After Google or GitHub: the website gets its login right here, in cookies. The app only gets a code,
+// because this answer goes to the browser that showed Google's page, and that's not the app.
+async function bringBack(req, res) {
+    const way = wayBack(req.query.state, SITE_URL)
+    const challenge = challengeIn(req.query.state)
     try {
-        giveLogin(res, await openSession(prisma, req.user.id))
+        const code = challenge && await giveCode(prisma, req.user.id, challenge)
+        if (!code) giveLogin(res, await openSession(prisma, req.user.id))
         dropTicket(res)
-        res.redirect(`${SITE_URL}/auth/callback?success=true`)
+        res.redirect(code ? `${way}?code=${code}` : `${way}?success=true`)
     } catch (error) {
         console.error("Error finishing a Google or GitHub login:", error)
-        res.redirect(`${SITE_URL}/auth/callback?error=failed`)
+        res.redirect(`${way}?error=failed`)
     }
 }
 
 router.get('/google', startLogin(passport, 'google', ['profile', 'email']))
-router.get('/google/callback', socialLogin(passport, 'google', SITE_URL), bringBackToSite)
+router.get('/google/callback', socialLogin(passport, 'google', SITE_URL), bringBack)
 
 router.get('/github', startLogin(passport, 'github', ['user:email']))
-router.get('/github/callback', socialLogin(passport, 'github', SITE_URL), bringBackToSite)
+router.get('/github/callback', socialLogin(passport, 'github', SITE_URL), bringBack)
+
+// The app swaps its code for the login
+router.post('/app/swap-code', async (req, res) => {
+    try {
+        const tokens = await swapCode(prisma, req.body?.code, req.body?.secret)
+        if (!tokens) return res.status(401).json({ message: "We couldn't log you in. Please try again." })
+
+        res.json(inMessage.give(res, tokens))
+    } catch (error) {
+        console.error("Error swapping a login code:", error)
+        res.status(500).json({ message: "Something went wrong. Please try again." })
+    }
+})
 
 export default router
