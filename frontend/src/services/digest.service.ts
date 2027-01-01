@@ -80,8 +80,9 @@ class DigestService {
     return data
   }
 
-  async createDigest(digest: CreateDigestDto): Promise<Digest> {
-    const { data } = await api.post<Digest>('/digests', digest)
+  // Sent twice with the same id, it's still one show
+  async createDigest(id: string, digest: CreateDigestDto): Promise<Digest> {
+    const { data } = await api.post<Digest>('/digests', { id, ...digest })
     return data
   }
 

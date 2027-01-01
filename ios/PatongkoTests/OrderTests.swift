@@ -27,7 +27,16 @@ struct OrderTests {
 
     let sent = try sent(order)
     #expect(sent["preferredHour"] as? Int == 7 && sent["preferredMinute"] as? Int == 30)
-    #expect(sent["timezone"] == nil && sent["rightAway"] == nil)
+    #expect(sent["id"] == nil && sent["timezone"] == nil && sent["rightAway"] == nil)
+  }
+
+  @Test func onePaperIsOneShowHoweverOftenTheyPress() throws {
+    var order = Order.new()
+    let first = try sent(order)["id"] as? String
+    order.title = "Another name"
+    #expect(try sent(order)["id"] as? String == first)
+    #expect(first?.wholeMatch(of: /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/) != nil) // The server takes no other kind
+    #expect(Order.new().id != first)
   }
 
   @Test func aShowWithoutADateHasNoTimeToChange() throws {

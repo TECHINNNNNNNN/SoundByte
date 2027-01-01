@@ -23,6 +23,8 @@ import { planFrom } from '../services/planFrom/planFrom.js';
 import { NotEnough, ThrownAway, TooManyFailures } from '../services/payFirst/payFirst.js';
 import { paidEpisodes } from '../services/paidEpisodes/paidEpisodes.js';
 import { recordingTurn } from '../services/recordingTurn/recordingTurn.js';
+import { isTaken } from '../utils/isTaken/isTaken.js';
+import { isUuid } from '../utils/isUuid/isUuid.js';
 import { nextRunAt, validTimeZone } from '../utils/schedule.js';
 import { weekdayIn } from '../utils/weekdayIn/weekdayIn.js';
 
@@ -30,6 +32,77 @@ const router = express.Router();
 
 // What a page needs to show an episode and play it. Its script and research are long, and nobody reads them there.
 const EPISODE = { id: true, audioUrl: true, createdAt: true };
+
+// Saves a change to a show they already have, and answers
+async function saveChanges(digest, wanted, user, res) {
+  const updates = {};
+  const fields = [
+    'title', 'searchQuery', 'frequency', 'audioLength', 'language', 'mood', 'hosts', 'isActive',
+    'preferredHour', 'preferredMinute'
+  ];
+
+  fields.forEach(field => {
+    if (wanted[field] !== undefined) {
+      updates[field] = wanted[field];
+    }
+  });
+
+  const edited = { ...digest, ...updates };
+  const { weekday } = wanted; // We only keep the date of the next episode, and later ones come 7 days after it
+  const wrong = digestTextProblem(edited) ?? showStyleProblem(edited) ?? deliveryTimeProblem({ ...edited, weekday });
+  if (wrong) return res.status(400).json({ error: wrong });
+
+  const changed = (...names) => names.some(name => edited[name] !== digest[name]);
+  const newDay = edited.frequency === 'weekly' && weekday && digest.nextGenerationAt
+    && (changed('frequency') || weekday !== weekdayIn(digest.nextGenerationAt, digest.timezone));
+
+  // Changing any of these changes what the digest costs, so check the limits again
+  const costMayChange = changed('frequency', 'audioLength', 'isActive');
+
+  if (costMayChange) {
+    const isPro = await stripeService.hasPro(user.id);
+    const otherActive = await prisma.digest.count({
+      where: { userId: user.id, isActive: true, id: { not: digest.id } }
+    });
+
+    const problem = digestProblem(edited, {
+      isPro, otherActive, paymentFailed: await paymentFailed(prisma, user.id)
+    });
+    if (problem) {
+      const { status, ...body } = problem;
+      return res.status(status).json(body);
+    }
+  }
+
+  // Plan the next episode again. One without a date still waits for a confirmed email.
+  const now = new Date();
+  const isBeingMade = inProgress.progress(digest.id) !== null;
+  if (newDay) {
+    updates.nextGenerationAt = nextOnDay({ ...edited, weekday }, await planFrom(prisma, digest, { isBeingMade, now }));
+  } else if (digest.nextGenerationAt && changed('frequency')) {
+    updates.nextGenerationAt = nextRunAt(edited, await planFrom(prisma, digest, { isBeingMade, now }));
+  } else if (digest.nextGenerationAt && changed('preferredHour', 'preferredMinute')) {
+    updates.nextGenerationAt = nextAtNewTime(digest, edited, { isBeingMade, now });
+  }
+  if (edited.isActive && !digest.isActive) {
+    updates.nextGenerationAt = nextAfterPause({ ...edited, ...updates }, now);
+  }
+
+  // An earlier day can mean one more episode this month
+  if (costMayChange || updates.nextGenerationAt) {
+    const noRoom = await stripeService.noRoomFor(user.id, { ...digest, ...updates }, digest);
+    if (noRoom) return res.status(403).json(noRoom);
+  }
+
+  const updated = await prisma.digest.update({
+    where: { id: digest.id },
+    data: updates
+  });
+
+  resetAlarm();
+
+  res.json(updated);
+}
 
 // Some email apps open the address behind their Unsubscribe button instead of posting to it.
 // Only show our page then, because virus scanners open every link in an email too.
@@ -138,7 +211,7 @@ router.delete('/audio/:id', authenticateToken, async (req, res) => {
 router.post('/', authenticateToken, async (req, res) => {
   try {
     const {
-      title, searchQuery, frequency, audioLength, timezone, rightAway, preferredHour = 8, preferredMinute = 0,
+      id, title, searchQuery, frequency, audioLength, timezone, rightAway, preferredHour = 8, preferredMinute = 0,
       weekday, language = 'english', mood = 'news', hosts = 'classic'
     } = req.body;
 
@@ -146,15 +219,25 @@ router.post('/', authenticateToken, async (req, res) => {
     if (!title || !searchQuery || !frequency || !audioLength) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
+    if (id !== undefined && !isUuid(id)) return res.status(400).json({ error: 'The id must be a UUID' });
 
-    const wrong = digestTextProblem({ title, searchQuery })
-      ?? showStyleProblem({ language, mood, hosts })
-      ?? deliveryTimeProblem({ preferredHour, preferredMinute, weekday });
+    const choices = { title, searchQuery, frequency, audioLength, language, mood, hosts };
+    const time = { preferredHour, preferredMinute, weekday };
+    const wrong = digestTextProblem(choices) ?? showStyleProblem(choices) ?? deliveryTimeProblem(time);
     if (wrong) return res.status(400).json({ error: wrong });
+
+    // The page sends the same id every time they press. So when our answer got lost and they press again, we find the
+    // show here. Whatever they changed on the paper meanwhile is saved, and nobody gets the same show twice.
+    const pressedAgain = async () => {
+      const show = id && await prisma.digest.findFirst({ where: { id, userId: req.user.id } });
+      if (show) await saveChanges(show, rightAway === true ? choices : { ...choices, ...time }, req.user, res);
+      return Boolean(show);
+    };
+    if (await pressedAgain()) return;
 
     const isPro = await stripeService.hasPro(req.user.id);
     const otherActive = await prisma.digest.count({
-      where: { userId: req.user.id, isActive: true }
+      where: { userId: req.user.id, isActive: true, id: { not: id } }
     });
 
     const problem = digestProblem(
@@ -176,25 +259,21 @@ router.post('/', authenticateToken, async (req, res) => {
 
     const noRoom = await stripeService.noRoomFor(
       req.user.id,
-      { frequency, audioLength, timezone: tz, isActive: true, ...first }
+      { id, frequency, audioLength, timezone: tz, isActive: true, ...first }
     );
     if (noRoom) return res.status(403).json(noRoom);
 
-    // Create digest
-    const digest = await prisma.digest.create({
-      data: {
-        userId: req.user.id,
-        title,
-        searchQuery,
-        frequency,
-        audioLength,
-        language,
-        mood,
-        hosts,
-        timezone: tz,
-        ...first
-      }
-    });
+    let digest;
+    try {
+      digest = await prisma.digest.create({
+        data: { id, userId: req.user.id, ...choices, timezone: tz, ...first }
+      });
+    } catch (error) {
+      if (!isTaken(error)) throw error;
+      // Both presses got here at the same time, and the other one was just saved
+      if (await pressedAgain()) return;
+      return res.status(409).json({ error: 'This id is taken' });
+    }
 
     resetAlarm();
 
@@ -216,73 +295,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
       return res.status(404).json({ error: "This show isn't here anymore." });
     }
 
-    const updates = {};
-    const fields = [
-      'title', 'searchQuery', 'frequency', 'audioLength', 'language', 'mood', 'hosts', 'isActive',
-      'preferredHour', 'preferredMinute'
-    ];
-
-    fields.forEach(field => {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
-      }
-    });
-
-    const edited = { ...digest, ...updates };
-    const { weekday } = req.body; // We only keep the date of the next episode, and later ones come 7 days after it
-    const wrong = digestTextProblem(edited) ?? showStyleProblem(edited) ?? deliveryTimeProblem({ ...edited, weekday });
-    if (wrong) return res.status(400).json({ error: wrong });
-
-    const changed = (...names) => names.some(name => edited[name] !== digest[name]);
-    const newDay = edited.frequency === 'weekly' && weekday && digest.nextGenerationAt
-      && (changed('frequency') || weekday !== weekdayIn(digest.nextGenerationAt, digest.timezone));
-
-    // Changing any of these changes what the digest costs, so check the limits again
-    const costMayChange = changed('frequency', 'audioLength', 'isActive');
-
-    if (costMayChange) {
-      const isPro = await stripeService.hasPro(req.user.id);
-      const otherActive = await prisma.digest.count({
-        where: { userId: req.user.id, isActive: true, id: { not: digest.id } }
-      });
-
-      const problem = digestProblem(edited, {
-        isPro, otherActive, paymentFailed: await paymentFailed(prisma, req.user.id)
-      });
-      if (problem) {
-        const { status, ...body } = problem;
-        return res.status(status).json(body);
-      }
-    }
-
-    // Plan the next episode again. One without a date still waits for a confirmed email.
-    const now = new Date();
-    const isBeingMade = inProgress.progress(digest.id) !== null;
-    if (newDay) {
-      updates.nextGenerationAt = nextOnDay({ ...edited, weekday }, await planFrom(prisma, digest, { isBeingMade, now }));
-    } else if (digest.nextGenerationAt && changed('frequency')) {
-      updates.nextGenerationAt = nextRunAt(edited, await planFrom(prisma, digest, { isBeingMade, now }));
-    } else if (digest.nextGenerationAt && changed('preferredHour', 'preferredMinute')) {
-      updates.nextGenerationAt = nextAtNewTime(digest, edited, { isBeingMade, now });
-    }
-    if (edited.isActive && !digest.isActive) {
-      updates.nextGenerationAt = nextAfterPause({ ...edited, ...updates }, now);
-    }
-
-    // An earlier day can mean one more episode this month
-    if (costMayChange || updates.nextGenerationAt) {
-      const noRoom = await stripeService.noRoomFor(req.user.id, { ...digest, ...updates }, digest);
-      if (noRoom) return res.status(403).json(noRoom);
-    }
-
-    const updated = await prisma.digest.update({
-      where: { id: req.params.id },
-      data: updates
-    });
-
-    resetAlarm();
-
-    res.json(updated);
+    await saveChanges(digest, req.body, req.user, res);
   } catch (error) {
     console.error('Update digest error:', error);
     res.status(500).json({ error: "We couldn't change this show. Please try again." });

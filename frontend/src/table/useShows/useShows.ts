@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import digestService, { type Digest } from '../../services/digest.service'
+import type { AxiosError } from '../../services/api'
+import digestService, { type CreateDigestDto, type Digest } from '../../services/digest.service'
 import { serverMessage } from '../../utils/serverMessage/serverMessage'
 import { timeToLook } from '../../utils/timeToLook/timeToLook'
+import { isSameShow } from '../isSameShow/isSameShow'
 import { justFailed } from '../justFailed/justFailed'
 import { dayAndTime } from '../when/when'
 
@@ -15,6 +17,7 @@ export function useShows(isLoggedIn: boolean) {
   const lastSeen = useRef<Digest[]>([])
   const lastLook = useRef(0)
   const asked = useRef(new Set<string>()) // They pressed "Make one now", and that has its own messages
+  const unanswered = useRef<{ id: string; show: CreateDigestDto } | null>(null) // The last order, if its answer got lost
 
   const put = useCallback((latest: Digest[]) => {
     const show = latest.find((now) => {
@@ -43,6 +46,31 @@ export function useShows(isLoggedIn: boolean) {
   useEffect(() => {
     if (isLoggedIn) look()
   }, [isLoggedIn, look])
+
+  // When this is done, the new show is on the table. The answer can get lost on the way while the order did get there,
+  // so without an answer, the table decides if it worked. If we can't see the table either, they'll press again, and
+  // that sends the same id. Then the server knows it's the same order, and they don't get the show twice.
+  const order = useCallback(
+    async (show: CreateDigestDto) => {
+      const isOnTable = (id: string) => lastSeen.current.some((seen) => seen.id === id)
+      const last = unanswered.current
+      const isAgain = last && isSameShow(last.show, show) && !isOnTable(last.id)
+      const id = isAgain ? last.id : crypto.randomUUID()
+
+      try {
+        await digestService.createDigest(id, show)
+        unanswered.current = null
+        await look()
+      } catch (error) {
+        const status = (error as AxiosError).response?.status
+        if (status && status < 500) throw error // A real no. After a 500 or a 502, the order can still be there
+        unanswered.current = { id, show }
+        await look()
+        if (!isOnTable(id)) throw error
+      }
+    },
+    [look],
+  )
 
   // See every 5 seconds if there may be news. The server is only asked when there is.
   useEffect(() => {
@@ -82,5 +110,5 @@ export function useShows(isLoggedIn: boolean) {
 
   // They may have thrown the show away while its episode was being made
   const isStillHere = shows?.some(({ id }) => id === failed?.showId)
-  return { shows, cantLoad, failed: isStillHere ? failed : null, look, makeOne, forgetFailed }
+  return { shows, cantLoad, failed: isStillHere ? failed : null, look, order, makeOne, forgetFailed }
 }

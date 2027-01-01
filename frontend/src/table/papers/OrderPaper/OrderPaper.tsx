@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import digestService, { type ShowChoices } from '../../../services/digest.service'
+import type { ShowChoices } from '../../../services/digest.service'
 import { fromClock } from '../../deliveryTime/deliveryTime'
 import { Choice, TimeBox } from '../../Form/Form'
 import { About, Title } from '../../Lines/Lines'
@@ -20,13 +20,12 @@ export default function OrderPaper() {
   const isFree = myPlan.plan?.hasPro === false && myShows.shows?.length === 0
 
   const order = async (choices: ShowChoices, form: FormData) => {
-    await digestService.createDigest({
+    await myShows.order({
       ...choices,
       ...fromClock(String(form.get('time') ?? NINE)),
       timezone: timeZone,
       rightAway: first === 'now',
     })
-    await myShows.look()
     putBack()
   }
 

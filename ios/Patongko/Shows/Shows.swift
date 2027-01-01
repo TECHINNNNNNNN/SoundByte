@@ -46,10 +46,22 @@ final class Shows {
     Episodes(of: show, ask: ask, lastAnswer: lastAnswer)
   }
 
-  // When these two are done, the table already has the new show, or the change
+  // When these two are done, the table already has the new show, or the change. The answer to an order can get lost on
+  // the way while the order did get there. So without an answer, the table decides if it worked.
   func order(_ order: Order) async throws {
-    try await send(.post, Self.list, order.ready)
-    await look()
+    do {
+      try await send(.post, Self.list, order.ready)
+      await look()
+    } catch {
+      // A real no. After a 500 or a 502, the order can still be there.
+      if let status = (error as? Server.Problem)?.status, status < 500 { throw error }
+      await look()
+      if !isOnTable(order) { throw error }
+    }
+  }
+
+  func isOnTable(_ order: Order) -> Bool {
+    all?.contains { $0.id == order.id } ?? false
   }
 
   func change(_ show: Show.ID, to order: Order) async throws {

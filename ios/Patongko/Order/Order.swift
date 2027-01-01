@@ -13,6 +13,7 @@ struct Order: Encodable, Equatable {
   var preferredMinute: Int? = 0
 
   // Only for a new one. What's nil isn't sent.
+  var id: Show.ID? // Every press sends the same one, so the server never makes the show twice
   var timezone: String?
   var rightAway: Bool? // Make the first episode now, instead of at the chosen time
 }
@@ -21,7 +22,10 @@ extension Order {
   static func new(language: String? = Locale.preferredLanguages.first, timeZone: TimeZone = .current) -> Order {
     let speaksThai = language.map { Locale(identifier: $0).language.languageCode == .thai } ?? false
     let isThai = speaksThai || timeZone.identifier == "Asia/Bangkok"
-    return Order(language: isThai ? "thai" : "english", timezone: timeZone.identifier, rightAway: true)
+    return Order(
+      language: isThai ? "thai" : "english",
+      id: UUID().uuidString.lowercased(), timezone: timeZone.identifier, rightAway: true
+    )
   }
 
   init(for show: Show) {

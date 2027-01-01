@@ -63,9 +63,12 @@ export default function DraftShow({ now, was, show, isWhole }: Props) {
     setTrouble('')
     setIsBusy(true)
     try {
-      if (change) await digestService.updateDigest(show.id, toChange(change))
-      else await digestService.createDigest(toOrder(now as Draft, timeZone))
-      await myShows.look() // So its bill is right when the paper is gone
+      if (change) {
+        await digestService.updateDigest(show.id, toChange(change))
+        await myShows.look() // So its bill is right when the paper is gone
+      } else {
+        await myShows.order(toOrder(now as Draft, timeZone))
+      }
       putBack()
     } catch (error) {
       console.error('Failed to save the show:', error)

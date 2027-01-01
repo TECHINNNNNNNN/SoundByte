@@ -26,6 +26,10 @@ struct InHand: View {
     }
     // The keyboard comes over the paper. Making room for it would change the paper's size.
     .ignoresSafeArea(.keyboard)
+    // An order that seemed to fail can still be on the table. What they write next is another show then.
+    .onChange(of: held?.paper) {
+      if shows.isOnTable(newShow) { newShow = .new() }
+    }
   }
 
   @ViewBuilder private func papers(_ held: Held) -> some View {

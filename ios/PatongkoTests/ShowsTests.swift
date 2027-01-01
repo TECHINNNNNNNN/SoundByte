@@ -100,6 +100,33 @@ struct ShowsTests {
     await #expect(throws: URLError.self) { try await shows.change("s", to: Order()) }
   }
 
+  // The server saves the order, and then the phone loses its connection, or only gets a 502 from the host
+  @Test(arguments: [nil, 502])
+  func whenOnlyTheAnswerGetsLostTheOrderStillWorked(status: Int?) async throws {
+    let show = """
+      [{ "id": "s", "title": "New", "searchQuery": "", "frequency": "daily", "audioLength": 2, "mood": "news",
+         "language": "thai", "hosts": "classic", "preferredHour": 9, "preferredMinute": 0,
+         "timezone": "Asia/Bangkok", "isActive": true, "nextGenerationAt": null, "deliveries": [],
+         "_count": { "deliveries": 0 } }]
+      """
+    let server = Pretend()
+    let shows = Shows(ask: server.ask, send: { _, _, _ in
+      server.answers["/api/digests"] = show
+      throw Server.Problem(status: status, errorDescription: "Can't connect")
+    })
+
+    try await shows.order(Order(id: "s"))
+    #expect(shows.isOnTable(Order(id: "s")) && !shows.isOnTable(Order(id: "t")))
+    await #expect(throws: Server.Problem.self) { try await shows.order(Order(id: "t")) }
+  }
+
+  @Test func whenTheServerSaysNoItIsANo() async {
+    let server = Pretend()
+    let shows = Shows(ask: server.ask, send: { _, _, _ in throw Server.Problem(status: 403, errorDescription: "No room") })
+    await #expect(throws: Server.Problem.self) { try await shows.order(.new()) }
+    #expect(shows.all == nil) // Nothing to look for then
+  }
+
   @Test func onlyLooksAgainWhenThereMayBeNews() {
     let now = Date.now
     func isTime(_ show: Show, seen ago: TimeInterval = 600) -> Bool {

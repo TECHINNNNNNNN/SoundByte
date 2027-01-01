@@ -1,5 +1,6 @@
 import type { Message } from '../../../../services/conversation.service'
 import type { Draft, ShowChange } from '../../../../services/digest.service'
+import { isSameShow } from '../../../isSameShow/isSameShow.ts'
 import type { Coming } from '../../../useTalk/followAnswer/followAnswer'
 
 export type SaidMessage = Pick<Message, 'id' | 'role' | 'content' | 'audioUrl'>
@@ -13,10 +14,6 @@ interface Read {
 }
 
 const isNew = (draft?: Partial<Draft> | ShowChange): draft is Draft => Boolean(draft && !('showId' in draft))
-
-// "And one about chess" is another show, not a correction, and then both of these are different
-const isSame = (one: Partial<Draft>, other: Partial<Draft>) =>
-  one.title === other.title || one.searchQuery === other.searchQuery
 
 // Splits a chat into what was said and the show that came out of it. The sentences that made the show aren't
 // repeated: the paper itself shows them, with what changed crossed out.
@@ -35,13 +32,13 @@ export function readTalk(messages: Message[], coming?: Coming): Read {
 
   const draft = coming?.draft
   if (!draft) {
-    const isCorrected = isNew(previous) && isNew(written) && isSame(previous, written)
+    const isCorrected = isNew(previous) && isNew(written) && isSameShow(previous, written)
     return { said, draft: written, before: isCorrected ? previous : undefined }
   }
   if (!isNew(draft) || !isNew(written)) return { said, draft }
 
   // With another name, only what it's about tells if this is still the same show
   if (draft.title !== written.title && draft.searchQuery === undefined) return { said, draft: written }
-  if (!isSame(draft, written)) return { said, draft }
+  if (!isSameShow(draft, written)) return { said, draft }
   return { said, draft: { ...written, ...draft }, before: written }
 }
