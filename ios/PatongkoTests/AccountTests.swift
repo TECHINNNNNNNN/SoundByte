@@ -21,6 +21,11 @@ private final class PretendServer {
     switch path {
     case "login":
       return body["password"] == "right" ? reply(200, tokens("1")) : reply(401, ["message": "Wrong email or password"])
+    case "register":
+      return body["email"] == "ann@test.example"
+        ? reply(409, ["message": "This email already has an account."]) : reply(201, tokens("1"))
+    case "forgot-password":
+      return reply(200, ["message": "If that email has an account, we've sent it a link."])
     case "refresh":
       await duringRefresh()
       guard body["refreshToken"] == goodRefresh else { return reply(401, ["message": "Please log in again"]) }
@@ -98,6 +103,25 @@ final class AccountTests {
     }
     #expect(problem?.localizedDescription == "Wrong email or password")
     #expect(!account.isLoggedIn)
+  }
+
+  @Test func signingUpLogsThemIn() async throws {
+    try await openApp().signUp(name: "Ben", email: "ben@test.example", password: "long enough")
+    #expect(keychain.read() == Tokens(accessToken: "a1", refreshToken: "r1"))
+  }
+
+  @Test func anEmailThatIsTakenSaysSo() async {
+    let account = openApp()
+    let problem = await #expect(throws: Server.Problem.self) {
+      try await account.signUp(name: "Ann", email: "ann@test.example", password: "long enough")
+    }
+    #expect(problem?.localizedDescription == "This email already has an account." && !account.isLoggedIn)
+  }
+
+  @Test func askingForANewPasswordDoesNotLogThemIn() async throws {
+    let account = openApp()
+    try await account.sendPasswordLink(to: "ann@test.example")
+    #expect(server.asked == ["forgot-password"] && !account.isLoggedIn)
   }
 
   @Test func getsNewTokensWhenTheOldOnesRanOut() async throws {

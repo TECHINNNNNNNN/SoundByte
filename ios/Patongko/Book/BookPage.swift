@@ -3,7 +3,7 @@ import CoreGraphics
 // Where the photo of the account book lies on the screen
 struct BookPage {
   static let photo = CGSize(width: 1520, height: 3304)
-  // Just under the "Log in" seal. The keyboard never covers what's above it.
+  // Just under the red seal. The keyboard never covers what's above it.
   static let underSeal: CGFloat = 2790
 
   let screen: CGSize

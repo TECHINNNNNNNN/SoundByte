@@ -6,7 +6,8 @@ struct PasswordField: View {
   @Environment(\.pixel) private var pixel
   @Binding var password: String
   @Binding var isShown: Bool
-  let typing: FocusState<LogIn.Field?>.Binding
+  let isNew: Bool // They choose one, instead of typing their old one
+  let typing: FocusState<BookForm.Field?>.Binding
 
   private var isTyping: Bool { typing.wrappedValue == .password(isShown: isShown) }
 
@@ -19,9 +20,10 @@ struct PasswordField: View {
         .focused(typing, equals: .password(isShown: true))
         .opacity(isShown ? 1 : 0)
     }
+    // Never .newPassword: iOS would paint the box yellow and lay its own offer over half the page
     .textContentType(.password)
     .submitLabel(.go)
-    .accessibilityLabel("Password")
+    .accessibilityLabel(isNew ? "Password, at least 8 characters" : "Password")
     .padding(.trailing, 170 * pixel)
     .modifier(InkBox(isTyping: isTyping))
     .onTapGesture { typing.wrappedValue = .password(isShown: isShown) }

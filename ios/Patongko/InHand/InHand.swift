@@ -9,22 +9,11 @@ struct InHand: View {
 
   @State private var newShow = Order.new() // Also kept when they put the paper away, until it's ordered
   @State private var drafted: Order? // The last one they ordered from a chat, until we know that it worked
-  @State private var keyboardIsOpen = false
 
   var body: some View {
-    GeometryReader { screen in
-      ZStack {
-        Color(hex: 0x1A0F09)
-          .opacity(held == nil ? 0 : 0.5)
-          .animation(.easeOut(duration: held == nil ? 0.25 : 0.5), value: held == nil)
-          .ignoresSafeArea()
-          .onTapGesture(perform: pressBeside)
-          .allowsHitTesting(held != nil)
-          .accessibilityHidden(true)
-
-        if let held { papers(held) }
-      }
-      .onKeyboardMove { top in keyboardIsOpen = top < screen.frame(in: .global).maxY }
+    ZStack {
+      Shade(isDown: held != nil, putAway: $held.putBack)
+      if let held { papers(held) }
     }
     // The keyboard comes over the paper. Making room for it would change the paper's size.
     .ignoresSafeArea(.keyboard)
@@ -63,20 +52,11 @@ struct InHand: View {
   private func hasEpisodes(_ paper: Held.Paper) -> Bool {
     shows.all?.first { paper == .show($0.id) }?.deliveries.isEmpty == false
   }
-
-  // While they're typing, it only closes the keyboard
-  private func pressBeside() {
-    if keyboardIsOpen { closeKeyboard() } else { $held.putBack() }
-  }
-}
-
-func closeKeyboard() {
-  UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 }
 
 extension AnyTransition {
   // Quiet: it fades, and its bill is on the table again. How a paper comes is up to PaperInHand.
-  fileprivate static let putBack = asymmetric(
+  static let putBack = asymmetric(
     insertion: .identity, removal: .opacity.combined(with: .scale(scale: 0.98))
   )
 }

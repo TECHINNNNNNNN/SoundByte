@@ -39,7 +39,9 @@ struct PaperInHand<Writing: View>: View {
     .onAppear {
       // Quick out of your fingers, slow to come to rest
       let rising = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.6)
-      withAnimation(rises ? rising : .easeOut(duration: 0.2)) { hasComeUp = true }
+      // Waits a moment, or building the paper would swallow the first half of the fade
+      let fading = Animation.easeOut(duration: 0.2).delay(0.05)
+      withAnimation(rises ? rising : fading) { hasComeUp = true }
     }
   }
 }

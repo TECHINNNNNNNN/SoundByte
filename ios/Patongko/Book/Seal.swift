@@ -1,14 +1,15 @@
 import SwiftUI
 
-// The red "Log in" seal. It's already in the photo, so this is only the button on top of it.
+// The red seal, "Log in" or "Sign up". It's already in the photo, so this is only the button on top of it.
 struct Seal: View {
+  let name: String
   let isSending: Bool
   let press: () -> Void
 
   var body: some View {
-    Button("Log in", action: press)
+    Button(name, action: press)
       .buttonStyle(WetInk(isSending: isSending))
-      .accessibilityLabel(isSending ? "One moment" : "Log in")
+      .accessibilityLabel(isSending ? "One moment" : name)
       .onPhoto(x: 231, y: 2561, width: 614, height: 197)
   }
 }

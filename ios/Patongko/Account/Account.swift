@@ -24,6 +24,18 @@ final class Account {
     keep(try JSONDecoder().decode(Tokens.self, from: answer))
   }
 
+  // Makes an account, and then they're logged in right away
+  func signUp(name: String, email: String, password: String) async throws {
+    let person = ["name": name, "email": email, "password": password]
+    let answer = try await server.ask("/api/auth/app/register", .post, body: person)
+    keep(try JSONDecoder().decode(Tokens.self, from: answer))
+  }
+
+  // Emails a link to choose a new password. The server doesn't say if that email has an account.
+  func sendPasswordLink(to email: String) async throws {
+    _ = try await server.ask("/api/auth/forgot-password", .post, body: ["email": email])
+  }
+
   // The phone forgets the login right away, also without internet
   func logOut() async {
     let last = tokens

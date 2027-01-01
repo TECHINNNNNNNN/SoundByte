@@ -8,6 +8,7 @@ struct Table: View {
   @State private var profile: Profile
   @State private var shows: Shows
   @State private var talks: Talks
+  @State private var confirmLink: ConfirmLink
   @State private var sound = Sound()
   @State private var held: Held?
 
@@ -20,6 +21,7 @@ struct Table: View {
         ask: account.ask, lastAnswer: account.lastAnswer, send: account.send, listen: account.listen
       )
     )
+    _confirmLink = State(initialValue: ConfirmLink(ask: account.send))
   }
 
   var body: some View {
@@ -33,6 +35,7 @@ struct Table: View {
     // Each time the app opens, so this morning's episode is there without a restart
     .task(id: scenePhase) {
       if scenePhase != .active { return }
+      confirmLink.forget()
       await look()
       await shows.keepLooking()
     }
@@ -79,7 +82,7 @@ struct Table: View {
 
     ZStack(alignment: .topLeading) {
       if let note {
-        Slip(note: note) { answer(note) }
+        Slip(note: note, answer: note == .confirmEmail ? confirmLink.answer : nil) { answer(note) }
           .id(note)
           .transition(.opacity)
       }
@@ -95,5 +98,11 @@ struct Table: View {
     if note == .cantLoad { Task { await look() } }
     if note == .episodeFailed, let failed = shows.failed { held = Held(paper: .show(failed.show), spot: nil) }
     if note == .cardDeclined { held = Held(paper: .account, spot: nil) }
+    if note == .confirmEmail {
+      Task {
+        await confirmLink.send()
+        await profile.look() // They may have confirmed it on the website already
+      }
+    }
   }
 }

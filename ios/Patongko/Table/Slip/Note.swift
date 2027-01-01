@@ -13,6 +13,7 @@ enum Note: String {
     switch self {
     case .cantLoad: "Try again"
     case .episodeFailed, .cardDeclined: "See why"
+    case .confirmEmail: "Send a new link"
     default: nil
     }
   }

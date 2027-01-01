@@ -51,7 +51,10 @@ const needsRealEmail = (req, res, next) => {
     res.status(400).json({ message: "Please check your email address." })
 }
 
-router.post('/register', needsRealEmail, limitSignUps(), limitTakenEmails(), limitConfirmEmails, async (req, res) => {
+// The website and the app share these counts, or the app would be a way around them
+const limitNewAccounts = [needsRealEmail, limitSignUps(), limitTakenEmails(), limitConfirmEmails]
+
+const signUp = travel => async (req, res) => {
     try {
         const { email, password } = req.body
 
@@ -77,18 +80,20 @@ router.post('/register', needsRealEmail, limitSignUps(), limitTakenEmails(), lim
 
         const user = await createAccount(prisma, { name, email, password })
 
-        giveLogin(res, await openSession(prisma, user.id))
-        res.status(201).json({ user: whoTheyAre(user) })
+        const tokens = await openSession(prisma, user.id)
+        res.status(201).json({ user: whoTheyAre(user), ...travel.give(res, tokens) })
 
         // Doesn't hold up the sign-up. If it fails, they can ask for another link.
         sendConfirmEmail(resend, user).catch(error => console.error("Error sending confirm email:", error))
 
     } catch (error) {
         console.error("Error registering user:", error)
-        res.status(500).json({ message: "Internal server error" })
+        res.status(500).json({ message: "Something went wrong. Please try again." })
     }
-})
+}
 
+router.post('/register', limitNewAccounts, signUp(inCookies))
+router.post('/app/register', limitNewAccounts, signUp(inMessage))
 
 // The website and the app share these counts, or someone could guess passwords twice as fast
 const limitPasswords = [limitAllLogins(), limitLogins()]

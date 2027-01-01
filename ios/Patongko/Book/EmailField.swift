@@ -2,7 +2,7 @@ import SwiftUI
 
 struct EmailField: View {
   @Binding var email: String
-  let typing: FocusState<LogIn.Field?>.Binding
+  let typing: FocusState<BookForm.Field?>.Binding
 
   var body: some View {
     TextField("", text: $email)

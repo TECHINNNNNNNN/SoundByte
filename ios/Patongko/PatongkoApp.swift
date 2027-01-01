@@ -15,7 +15,7 @@ struct PatongkoApp: App {
         } else if account.isLoggedIn {
           Table(account: account)
         } else {
-          LogIn(logIn: account.logIn)
+          Book(account: account)
         }
       }
       .animation(.easeOut(duration: 0.4), value: account.isLoggedIn)

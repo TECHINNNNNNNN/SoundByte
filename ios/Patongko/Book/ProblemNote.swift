@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Red pen next to the seal, when logging in didn't work. The same place and red as on the website.
+// Red pen next to the seal, when it didn't work. The same place and red as on the website.
 struct ProblemNote: View {
   @Environment(\.pixel) private var pixel
   let text: String
