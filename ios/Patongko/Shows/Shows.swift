@@ -10,11 +10,16 @@ final class Shows {
   private(set) var emailConfirmed = true
 
   private let ask: (_ path: String) async throws -> Data
+  private let lastAnswer: (_ path: String) -> SavedAnswer?
   @ObservationIgnored private var lastLook = Date.distantPast
 
   // Starts with what the server said the last time, because it can take seconds to answer
-  init(ask: @escaping (_ path: String) async throws -> Data, lastAnswer: (_ path: String) -> SavedAnswer? = { _ in nil }) {
+  init(
+    ask: @escaping (_ path: String) async throws -> Data,
+    lastAnswer: @escaping (_ path: String) -> SavedAnswer? = { _ in nil }
+  ) {
     self.ask = ask
+    self.lastAnswer = lastAnswer
     guard let saved = lastAnswer(Self.list), let shows = try? Show.list(from: saved.data) else { return }
     all = shows
     lastLook = saved.time
@@ -32,6 +37,10 @@ final class Shows {
       if !Task.isCancelled { cantLoad = true }
     }
     emailConfirmed = await confirmed ?? emailConfirmed
+  }
+
+  func episodes(of show: Show.ID) -> Episodes {
+    Episodes(of: show, ask: ask, lastAnswer: lastAnswer)
   }
 
   // Sees every 5 seconds if there may be news. The server is only asked when there is.

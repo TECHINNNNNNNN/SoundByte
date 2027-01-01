@@ -6,6 +6,7 @@ struct Bills: View {
   let mayBeOld: Bool
   let emailConfirmed: Bool
   let sound: Sound
+  @Binding var held: Held?
 
   @Environment(\.pixel) private var pixel
   @State private var front: Show.ID?
@@ -18,7 +19,8 @@ struct Bills: View {
       HStack(spacing: 0) {
         ForEach(Array(shows.enumerated()), id: \.element.id) { number, show in
           Bill(
-            show: show, mayBeOld: mayBeOld, emailConfirmed: emailConfirmed, picture: pictures[number % 3], sound: sound
+            show: show, mayBeOld: mayBeOld, emailConfirmed: emailConfirmed, picture: pictures[number % 3], sound: sound,
+            held: $held
           )
           .frame(width: step * pixel, alignment: .leading)
         }

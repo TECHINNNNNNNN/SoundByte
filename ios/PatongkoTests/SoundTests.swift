@@ -75,16 +75,31 @@ struct SoundTests {
     #expect(try await soon { sound.playing == nil && place(of: sound) == 0 })
   }
 
+  @Test func theNextOneStartsWhenOneEnds() async throws {
+    let sound = quietSound()
+    sound.toggle(show, then: [other])
+    #expect(try await soon { sound.length > 0 && sound.seconds > 0 })
+
+    sound.seek(to: sound.length - 0.5)
+    #expect(sound.seconds == sound.length - 0.5)
+    #expect(try await soon { sound.playing == other })
+    sound.seek(to: 1)
+    #expect(try await soon { sound.length > 0 && place(of: sound) >= 1 })
+
+    await sound.player.seek(to: CMTime(seconds: sound.length - 0.5, preferredTimescale: 600))
+    #expect(try await soon { sound.playing == nil }) // That was the last one
+  }
+
   @Test func aBrokenFileSaysSoAndCanBeTriedAgain() async throws {
     let file = URL.temporaryDirectory.appending(path: "\(UUID()).mp3")
     let broken = Track(id: "broken", name: "Broken", file: file)
     let sound = quietSound()
     sound.toggle(broken)
-    #expect(try await soon { sound.hasFailed && sound.playing == nil })
+    #expect(try await soon { sound.failed == broken && sound.playing == nil })
 
     try FileManager.default.copyItem(at: show.file, to: file)
     defer { try? FileManager.default.removeItem(at: file) }
     sound.toggle(broken)
-    #expect(try await soon { sound.playing == broken && !sound.hasFailed && place(of: sound) > 0 })
+    #expect(try await soon { sound.playing == broken && sound.failed == nil && place(of: sound) > 0 })
   }
 }

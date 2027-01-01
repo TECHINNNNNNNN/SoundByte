@@ -7,10 +7,13 @@ import Observation
 @Observable
 final class Sound {
   private(set) var playing: Track? // Also while it's still loading
-  private(set) var hasFailed = false
+  private(set) var failed: Track? // The one that won't play
+  private(set) var track: Track? // The last one they put on
+  private(set) var seconds = 0.0 // How far it is
+  private(set) var length = 0.0 // Or 0 while we don't know yet
   let player = AVPlayer()
 
-  private var track: Track? // The last one they put on
+  @ObservationIgnored private var upNext: [Track] = []
   @ObservationIgnored private var watching: [NSKeyValueObservation] = []
   @ObservationIgnored private var ending: AnyCancellable?
 
@@ -19,25 +22,22 @@ final class Sound {
       player.observe(\.timeControlStatus) { [weak self] _, _ in Task { @MainActor in self?.look() } },
       player.observe(\.currentItem?.status) { [weak self] _, _ in Task { @MainActor in self?.look() } },
     ]
-    // The episode is over, so the next press starts it from the beginning
+    _ = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 4), queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.readClock() }
+    }
     ending = NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)
       .receive(on: DispatchQueue.main)
       .sink { [weak self] end in
         guard let self, end.object as? AVPlayerItem === player.currentItem else { return }
+        if let next = upNext.first { return start(next, then: Array(upNext.dropFirst())) }
         stop()
-        player.seek(to: .zero)
+        seek(to: 0) // So the next press starts it from the beginning
       }
   }
 
-  func toggle(_ next: Track) {
-    if playing == next { return stop() }
-    // A file that failed once stays broken, so get it again
-    if track != next || hasFailed {
-      player.replaceCurrentItem(with: AVPlayerItem(url: next.file))
-    }
-    track = next
-    player.play()
-    look()
+  // `after` plays by itself once this one ends
+  func toggle(_ next: Track, then after: [Track] = []) {
+    playing == next ? stop() : start(next, then: after)
   }
 
   func stop() {
@@ -45,8 +45,31 @@ final class Sound {
     look()
   }
 
+  func seek(to seconds: Double) {
+    self.seconds = seconds // Right away, so the line doesn't jump back while the player looks for the place
+    player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600)) { [weak self] _ in
+      Task { @MainActor in self?.readClock() }
+    }
+  }
+
+  private func start(_ next: Track, then after: [Track]) {
+    // A file that failed once stays broken, so get it again
+    if track != next || failed != nil {
+      player.replaceCurrentItem(with: AVPlayerItem(url: next.file))
+      (seconds, length) = (0, 0)
+    }
+    (track, upNext) = (next, after)
+    player.play()
+    look()
+  }
+
   private func look() {
-    hasFailed = player.currentItem?.status == .failed
-    playing = hasFailed || player.timeControlStatus == .paused ? nil : track
+    failed = player.currentItem?.status == .failed ? track : nil
+    playing = failed != nil || player.timeControlStatus == .paused ? nil : track
+  }
+
+  private func readClock() {
+    guard let item = player.currentItem, item.duration.isNumeric else { return }
+    (seconds, length) = (item.currentTime().seconds, item.duration.seconds)
   }
 }

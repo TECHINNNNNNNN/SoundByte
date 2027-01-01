@@ -8,10 +8,10 @@ struct Hand: View {
   private let ink: Ink
   private let size: CGFloat
   private let lineHeight: CGFloat
-  private let lines: Int?
+  private let lines: Int
 
   // `lines` is how many lines of the sheet it may take. The end of a longer text is left out.
-  init(_ text: String, _ ink: Ink, size: CGFloat = 1, lineHeight: CGFloat = 1.28, lines: Int? = nil) {
+  init(_ text: String, _ ink: Ink, size: CGFloat = 1, lineHeight: CGFloat = 1.28, lines: Int = .max) {
     self.text = text
     self.ink = ink
     self.size = size
@@ -24,7 +24,7 @@ struct Hand: View {
     let line = hand.size * lineHeight
 
     LineHeight(line: line, ownLine: hand.ownLine) {
-      Text(lines.map { hand.cut(text, to: $0, width: sheetWidth) } ?? text)
+      Text(hand.lines(of: text, width: sheetWidth, atMost: lines).joined(separator: "\n"))
         .font(hand.font)
         .tracking(hand.tracking)
         .foregroundStyle(ink.color)

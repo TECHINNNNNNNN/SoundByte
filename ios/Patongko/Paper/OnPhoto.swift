@@ -8,7 +8,11 @@ extension EnvironmentValues {
 extension View {
   // Puts something on the photo. The place is in pixels of the photo.
   func onPhoto(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> some View {
-    modifier(OnPhoto(place: CGRect(x: x, y: y, width: width, height: height)))
+    onPhoto(CGRect(x: x, y: y, width: width, height: height))
+  }
+
+  func onPhoto(_ place: CGRect) -> some View {
+    modifier(OnPhoto(place: place))
   }
 }
 

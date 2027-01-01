@@ -7,10 +7,11 @@ struct Table: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var shows: Shows
   @State private var sound = Sound()
+  @State private var held: Held?
 
   init(
     ask: @escaping (_ path: String) async throws -> Data,
-    lastAnswer: (_ path: String) -> SavedAnswer?,
+    lastAnswer: @escaping (_ path: String) -> SavedAnswer?,
     logOut: @escaping () async -> Void
   ) {
     self.logOut = logOut
@@ -18,9 +19,23 @@ struct Table: View {
   }
 
   var body: some View {
+    ZStack {
+      table
+      InHand(held: $held, shows: shows, sound: sound)
+    }
+    .preferredColorScheme(.light)
+    // Each time the app opens, so this morning's episode is there without a restart
+    .task(id: scenePhase) {
+      if scenePhase != .active { return }
+      await shows.look()
+      await shows.keepLooking()
+    }
+  }
+
+  private var table: some View {
     let isLaid = shows.all != nil || shows.cantLoad
 
-    GeometryReader { screen in
+    return GeometryReader { screen in
       let page = TablePage(screen: screen.size)
 
       ZStack(alignment: .topLeading) {
@@ -40,20 +55,13 @@ struct Table: View {
     }
     .background(Color(hex: 0x1C120D))
     .ignoresSafeArea()
-    .preferredColorScheme(.light)
-    // Each time the app opens, so this morning's episode is there without a restart
-    .task(id: scenePhase) {
-      if scenePhase != .active { return }
-      await shows.look()
-      await shows.keepLooking()
-    }
   }
 
   @ViewBuilder private var things: some View {
     let all = shows.all ?? []
     let sure = shows.mayBeOld ? [] : all // Yesterday's episode isn't the newest one anymore
     let note = Note.pick(
-      cantLoad: shows.cantLoad, cantPlay: sound.hasFailed, emailConfirmed: shows.emailConfirmed, shows: sure
+      cantLoad: shows.cantLoad, cantPlay: sound.failed != nil, emailConfirmed: shows.emailConfirmed, shows: sure
     )
 
     ZStack(alignment: .topLeading) {
@@ -66,7 +74,7 @@ struct Table: View {
     .animation(.easeOut(duration: 0.4), value: note)
     Telephone(newest: sure.newest, sound: sound)
     Steam()
-    Bills(shows: all, mayBeOld: shows.mayBeOld, emailConfirmed: shows.emailConfirmed, sound: sound)
+    Bills(shows: all, mayBeOld: shows.mayBeOld, emailConfirmed: shows.emailConfirmed, sound: sound, held: $held)
     OrderBook(count: shows.all?.count, logOut: logOut)
   }
 }

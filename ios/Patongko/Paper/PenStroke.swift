@@ -19,7 +19,9 @@ struct PenStroke: Shape {
     }
     return path.applying(CGAffineTransform(a: x, b: 0, c: 0, d: y, tx: room.minX, ty: room.minY))
   }
+}
 
+extension Shape {
   // With ink that runs thin here and there, like in the HandRenderer
   @MainActor func drawn(with ink: Ink, width: CGFloat) -> some View {
     stroke(ink.color, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))

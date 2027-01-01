@@ -15,22 +15,25 @@ struct HandFont {
     CTLineGetTypographicBounds(CTLineCreateWithAttributedString(written(text)), nil, nil, nil)
   }
 
-  // Keeps the words that fit on so many lines and ends with dots. SwiftUI can do this too, but it lets Thai
-  // run off the paper.
-  func cut(_ text: String, to lines: Int, width: CGFloat) -> String {
-    let words = written(text)
-    let typesetter = CTTypesetterCreateWithAttributedString(words)
-    let width = width - 1 // A hair of room, or the dots can end up on the next line
+  // Breaks a text into lines that fit. When it may only take so many, the last one ends with dots.
+  // SwiftUI can do this too, but it lets Thai run off the paper, and then counts a line too many.
+  func lines(of text: String, width: CGFloat, atMost most: Int = .max) -> [String] {
+    var rest = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+    var lines: [String] = []
+    let room = width - 1 // The typesetter forgets the gap after the last letter
 
-    var start = 0
-    for _ in 1..<lines where start < words.length {
-      start += CTTypesetterSuggestLineBreak(typesetter, start, width)
+    while self.width(of: rest) > room {
+      let isLast = lines.count == most - 1
+      let typesetter = CTTypesetterCreateWithAttributedString(written(rest))
+      let end = CTTypesetterSuggestLineBreak(typesetter, 0, isLast ? room - self.width(of: "…") : room)
+      if end == 0 { break } // Not even one letter fits
+      let line = (rest as NSString).substring(to: end).trimmingCharacters(in: .whitespaces)
+      if isLast { return lines + [line + "…"] }
+
+      lines.append(line)
+      rest = (rest as NSString).substring(from: end).trimmingCharacters(in: .whitespaces)
     }
-    let last = (text as NSString).substring(from: start)
-    if self.width(of: last.trimmingCharacters(in: .whitespaces)) <= width { return text }
-
-    let end = start + CTTypesetterSuggestLineBreak(typesetter, start, width - self.width(of: "…"))
-    return (text as NSString).substring(to: end).trimmingCharacters(in: .whitespaces) + "…"
+    return lines + [rest]
   }
 
   private func written(_ text: String) -> NSAttributedString {

@@ -15,4 +15,10 @@ struct LayTests {
       }
     }
   }
+
+  @Test func thePaperIsABitBiggerThanItsWriting() {
+    let paper = Place.bill.paper
+    #expect(paper.minX < 132 && paper.minY < 80 && paper.maxX > 1012 && paper.maxY > 716)
+    #expect(CGRect(x: 0, y: 0, width: 1110, height: 792).contains(paper)) // And it fits on the picture of the bill
+  }
 }

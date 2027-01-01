@@ -9,7 +9,8 @@ struct ShowTests {
          "language": "thai", "mood": "friends", "hosts": "classic", "isActive": true,
          "nextGenerationAt": "2027-01-01T02:00:00.000Z", "nextTryAt": null, "progress": { "step": 2, "secondsLeft": null },
          "deliveries": [{ "id": "t1", "audioUrl": "https://test.example/t1.mp3", "hook": null,
-                          "createdAt": "2026-12-31T01:30:00.000Z" }] }]
+                          "createdAt": "2026-12-31T01:30:00.000Z" }],
+         "_count": { "deliveries": 307 } }]
       """.utf8))
 
     let show = try #require(shows.first)
@@ -17,6 +18,7 @@ struct ShowTests {
     #expect(show.nextGenerationAt == Date(timeIntervalSince1970: 1_798_768_800))
     #expect(show.outOfTokensUntil == nil)
     #expect(show.progress?.step == 2)
+    #expect(show.episodeCount == 307)
     #expect(shows.newest == Track(id: "t1", name: "ข่าวเช้า", file: URL(string: "https://test.example/t1.mp3")!))
   }
 
@@ -33,13 +35,16 @@ struct ShowTests {
 
 extension Show {
   static func test(
-    _ title: String = "Test", mood: String = "news", language: String = "thai", isActive: Bool = true,
+    _ title: String = "Test", frequency: String = "daily", mood: String = "news", language: String = "thai",
+    hosts: String = "classic", isActive: Bool = true,
     next: Date? = nil, outOfTokensUntil: Date? = nil, nextTry: Date? = nil, step: Int? = nil, episodes: [Episode] = []
   ) -> Show {
     Show(
-      id: title, title: title, searchQuery: "", audioLength: 2, mood: mood, language: language, isActive: isActive,
+      id: title, title: title, searchQuery: "", frequency: frequency, audioLength: 2, mood: mood, language: language,
+      hosts: hosts, isActive: isActive,
       nextGenerationAt: next, outOfTokensUntil: outOfTokensUntil, nextTryAt: nextTry,
-      progress: step.map(Progress.init), deliveries: episodes
+      progress: step.map { Progress(step: $0, secondsLeft: nil) }, deliveries: episodes,
+      _count: Count(deliveries: episodes.count)
     )
   }
 }

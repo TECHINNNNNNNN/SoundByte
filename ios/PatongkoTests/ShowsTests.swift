@@ -43,8 +43,9 @@ struct ShowsTests {
     let now = Date.now
     let next = (now + nextIn).formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
     let old = """
-      [{ "id": "s", "title": "Old", "searchQuery": "", "audioLength": 2, "mood": "news", "language": "thai",
-         "isActive": true, "nextGenerationAt": "\(next)", "deliveries": [] }]
+      [{ "id": "s", "title": "Old", "searchQuery": "", "frequency": "daily", "audioLength": 2, "mood": "news",
+         "language": "thai", "hosts": "classic", "isActive": true, "nextGenerationAt": "\(next)", "deliveries": [],
+         "_count": { "deliveries": 0 } }]
       """
     let saved = ["/api/digests": old, "/api/auth/me": #"{ "user": { "emailVerified": false } }"#]
     return Shows(ask: server.ask) { path in

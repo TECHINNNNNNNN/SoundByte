@@ -10,6 +10,8 @@ struct Ink {
   static let pencil = Ink(color: Color(hex: 0x424244), firmness: 0.03, isPencil: true)
   // The red pen marks the one main thing to press on a paper. Never a name.
   static let red = Ink(color: Color(hex: 0xAB1F18))
+  // For everything else you can press
+  static let blue = Ink(color: Color(hex: 0x1D3A8A))
   // For what you can press on the brown cardboard
   static let darkBlue = Ink(color: Color(hex: 0x16245C))
 }
