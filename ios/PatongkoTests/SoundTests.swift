@@ -120,4 +120,10 @@ struct SoundTests {
     sound.toggle(broken)
     #expect(try await soon { sound.playing == broken && sound.failed == nil && place(of: sound) > 0 })
   }
+
+  @Test func itMayPlayWithThePhoneLocked() {
+    _ = quietSound()
+    #expect(AVAudioSession.sharedInstance().category == .playback)
+    #expect(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] == ["audio"])
+  }
 }

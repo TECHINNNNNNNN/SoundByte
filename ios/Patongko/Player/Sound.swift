@@ -18,6 +18,9 @@ final class Sound {
   @ObservationIgnored private var ending: AnyCancellable?
 
   init() {
+    // Keeps playing with the phone locked or on silent. Info.plist has the other half.
+    try? AVAudioSession.sharedInstance().setCategory(.playback)
+
     watching = [
       player.observe(\.timeControlStatus) { [weak self] _, _ in Task { @MainActor in self?.look() } },
       player.observe(\.currentItem?.status) { [weak self] _, _ in Task { @MainActor in self?.look() } },
