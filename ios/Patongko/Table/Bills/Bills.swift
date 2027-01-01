@@ -3,6 +3,7 @@ import SwiftUI
 // The bills on the table, one for each show, in a row that you swipe
 struct Bills: View {
   let shows: [Show]
+  let mayBeOld: Bool
   let emailConfirmed: Bool
   let sound: Sound
 
@@ -16,8 +17,10 @@ struct Bills: View {
     ScrollView(.horizontal) {
       HStack(spacing: 0) {
         ForEach(Array(shows.enumerated()), id: \.element.id) { number, show in
-          Bill(show: show, emailConfirmed: emailConfirmed, picture: pictures[number % 3], sound: sound)
-            .frame(width: step * pixel, alignment: .leading)
+          Bill(
+            show: show, mayBeOld: mayBeOld, emailConfirmed: emailConfirmed, picture: pictures[number % 3], sound: sound
+          )
+          .frame(width: step * pixel, alignment: .leading)
         }
       }
       .scrollTargetLayout()

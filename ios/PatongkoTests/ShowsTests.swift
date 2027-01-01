@@ -38,6 +38,47 @@ struct ShowsTests {
     #expect(!shows.cantLoad)
   }
 
+  // Opens the app with an answer from some time ago, about one show
+  private func open(_ server: Pretend, answeredAgo: TimeInterval, nextIn: TimeInterval) -> Shows {
+    let now = Date.now
+    let next = (now + nextIn).formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+    let old = """
+      [{ "id": "s", "title": "Old", "searchQuery": "", "audioLength": 2, "mood": "news", "language": "thai",
+         "isActive": true, "nextGenerationAt": "\(next)", "deliveries": [] }]
+      """
+    let saved = ["/api/digests": old, "/api/auth/me": #"{ "user": { "emailVerified": false } }"#]
+    return Shows(ask: server.ask) { path in
+      saved[path].map { SavedAnswer(data: Data($0.utf8), time: now - answeredAgo) }
+    }
+  }
+
+  @Test func startsWithTheLastAnswerUntilTheNewOneComes() async {
+    let server = Pretend()
+    let shows = open(server, answeredAgo: 3600, nextIn: 3600)
+    #expect(shows.all?.map(\.title) == ["Old"] && !shows.emailConfirmed)
+    #expect(!shows.mayBeOld) // Nothing has come due since then
+
+    await shows.look()
+    #expect(shows.all?.isEmpty == true && shows.emailConfirmed)
+  }
+
+  @Test func knowsWhenThereIsProbablyANewerEpisode() async {
+    let server = Pretend()
+    let shows = open(server, answeredAgo: 3600, nextIn: -600)
+    #expect(shows.mayBeOld)
+
+    let answers = server.answers
+    server.answers = [:]
+    await shows.look()
+    #expect(shows.mayBeOld && shows.cantLoad && shows.all?.count == 1)
+
+    server.answers = answers
+    await shows.look()
+    #expect(!shows.mayBeOld && !shows.cantLoad)
+
+    #expect(!open(server, answeredAgo: 30, nextIn: -10).mayBeOld) // They only switched apps
+  }
+
   @Test func onlyLooksAgainWhenThereMayBeNews() {
     let now = Date.now
     func isTime(_ show: Show, seen ago: TimeInterval = 600) -> Bool {

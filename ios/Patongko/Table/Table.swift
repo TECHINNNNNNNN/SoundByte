@@ -8,9 +8,13 @@ struct Table: View {
   @State private var shows: Shows
   @State private var sound = Sound()
 
-  init(ask: @escaping (_ path: String) async throws -> Data, logOut: @escaping () async -> Void) {
+  init(
+    ask: @escaping (_ path: String) async throws -> Data,
+    lastAnswer: (_ path: String) -> SavedAnswer?,
+    logOut: @escaping () async -> Void
+  ) {
     self.logOut = logOut
-    _shows = State(initialValue: Shows(ask: ask))
+    _shows = State(initialValue: Shows(ask: ask, lastAnswer: lastAnswer))
   }
 
   var body: some View {
@@ -47,8 +51,9 @@ struct Table: View {
 
   @ViewBuilder private var things: some View {
     let all = shows.all ?? []
+    let sure = shows.mayBeOld ? [] : all // Yesterday's episode isn't the newest one anymore
     let note = Note.pick(
-      cantLoad: shows.cantLoad, cantPlay: sound.hasFailed, emailConfirmed: shows.emailConfirmed, shows: all
+      cantLoad: shows.cantLoad, cantPlay: sound.hasFailed, emailConfirmed: shows.emailConfirmed, shows: sure
     )
 
     ZStack(alignment: .topLeading) {
@@ -59,9 +64,9 @@ struct Table: View {
       }
     }
     .animation(.easeOut(duration: 0.4), value: note)
-    Telephone(newest: all.newest, sound: sound)
+    Telephone(newest: sure.newest, sound: sound)
     Steam()
-    Bills(shows: all, emailConfirmed: shows.emailConfirmed, sound: sound)
+    Bills(shows: all, mayBeOld: shows.mayBeOld, emailConfirmed: shows.emailConfirmed, sound: sound)
     OrderBook(count: shows.all?.count, logOut: logOut)
   }
 }

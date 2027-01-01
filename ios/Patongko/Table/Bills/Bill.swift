@@ -3,6 +3,7 @@ import SwiftUI
 // One show, written on a bill of the coffee shop
 struct Bill: View {
   let show: Show
+  let mayBeOld: Bool
   let emailConfirmed: Bool
   let picture: ImageResource
   let sound: Sound
@@ -15,7 +16,7 @@ struct Bill: View {
         .resizable()
         .accessibilityHidden(true)
       Sheet(place: .bill) {
-        BillWriting(show: show, next: show.next(emailConfirmed: emailConfirmed), sound: sound)
+        BillWriting(show: show, next: mayBeOld ? nil : show.next(emailConfirmed: emailConfirmed), sound: sound)
       }
     }
     .compositingGroup() // The ink only mixes with its own paper
@@ -25,7 +26,7 @@ struct Bill: View {
 
 private struct BillWriting: View {
   let show: Show
-  let next: String
+  let next: String? // Nil while this may be old. Then there's nothing to listen to either, except what's already playing.
   let sound: Sound
 
   @Environment(\.em) private var em
@@ -42,12 +43,15 @@ private struct BillWriting: View {
         .padding(.top, em * 0.15)
       Hand(show.style, .pencil, lines: 1)
         .padding(.top, em * 0.63)
-      Hand(next, .pencil, lines: 1)
-        .padding(.top, em * 0.13)
+      if let next {
+        Hand(next, .pencil, lines: 1)
+          .padding(.top, em * 0.13)
+      }
       Spacer(minLength: 0)
-      if let newest = show.deliveries.first {
-        ListenButton(track: show.track(newest), sound: sound)
+      if let newest = show.deliveries.first.map(show.track), next != nil || sound.playing == newest {
+        ListenButton(track: newest, sound: sound)
       }
     }
+    .animation(.easeOut(duration: 0.4), value: next)
   }
 }

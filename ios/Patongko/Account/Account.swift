@@ -6,14 +6,16 @@ import Observation
 final class Account {
   private let server: Server
   private let keychain: Keychain
+  private let saved: SavedAnswers
   private var tokens: Tokens?
   @ObservationIgnored private var renewing: Task<Tokens, any Error>?
 
   var isLoggedIn: Bool { tokens != nil }
 
-  init(server: Server = Server(), keychain: Keychain = Keychain()) {
+  init(server: Server = Server(), keychain: Keychain = Keychain(), saved: SavedAnswers = SavedAnswers()) {
     self.server = server
     self.keychain = keychain
+    self.saved = saved
     tokens = keychain.read()
   }
 
@@ -33,13 +35,21 @@ final class Account {
 
   // Asks the server something as this person. If the access token is too old, it gets new ones and asks once more.
   // If the login was ended somewhere else, by a new password for example, it ends here too.
-  func ask(_ path: String, body: [String: String]? = nil) async throws -> Data {
+  func ask(_ path: String) async throws -> Data {
     guard let tokens else { throw Self.loggedOut }
+    let answer: Data
     do {
-      return try await server.ask(path, token: tokens.accessToken, body: body)
+      answer = try await server.ask(path, token: tokens.accessToken)
     } catch let problem as Server.Problem where problem.status == 401 {
-      return try await server.ask(path, token: renew(tokens).accessToken, body: body)
+      answer = try await server.ask(path, token: renew(tokens).accessToken)
     }
+    if isLoggedIn { saved.save(answer, for: path) } // They may have logged out in the meantime
+    return answer
+  }
+
+  // What the server said the last time, also without internet
+  func lastAnswer(to path: String) -> SavedAnswer? {
+    saved.read(path)
   }
 
   private static let loggedOut = Server.Problem(status: 401, errorDescription: "Please log in again")
@@ -74,8 +84,10 @@ final class Account {
     keychain.save(new)
   }
 
+  // Nobody who uses this phone next may see their shows
   private func forget() {
     tokens = nil
     keychain.clear()
+    saved.clear()
   }
 }

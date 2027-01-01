@@ -15,8 +15,8 @@ struct Telephone: View {
       Handset()
         .modifier(Ring(time: ring))
         .accessibilityHidden(true)
-      Dial(words: sound.playing != nil ? ["Hang", "up"] : newest != nil ? ["Listen"] : [])
-        .animation(.easeOut(duration: 0.2), value: sound.playing)
+      Dial(words: words)
+        .animation(.easeOut(duration: 0.2), value: words)
       Button(label, action: press)
         .buttonStyle(Outline())
         .accessibilityLabel(label)
@@ -29,9 +29,14 @@ struct Telephone: View {
     }
   }
 
+  private var words: [String] {
+    if sound.playing != nil { return ["Hang", "up"] }
+    return newest == nil ? [] : ["Listen"]
+  }
+
   private var label: String {
     if sound.playing != nil { return "Hang up" }
-    return newest.map { "Listen to the newest episode of \($0.name)" } ?? "No episodes yet"
+    return newest.map { "Listen to the newest episode of \($0.name)" } ?? "Nothing to play yet"
   }
 
   private func press() {

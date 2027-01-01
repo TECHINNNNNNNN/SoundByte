@@ -47,10 +47,11 @@ private final class PretendServer {
 final class AccountTests {
   private let server = PretendServer()
   private let keychain = Keychain(name: "test-\(UUID())")
+  private let saved = SavedAnswers(folder: .temporaryDirectory.appending(path: "test-\(UUID())"))
 
-  // Like opening the app: it only knows what the Keychain kept
+  // Like opening the app: it only knows what the phone kept
   private func openApp() -> Account {
-    Account(server: Server(send: server.answer), keychain: keychain)
+    Account(server: Server(send: server.answer), keychain: keychain, saved: saved)
   }
 
   private func loggedIn() async throws -> Account {
@@ -59,7 +60,30 @@ final class AccountTests {
     return account
   }
 
-  isolated deinit { keychain.clear() }
+  isolated deinit {
+    keychain.clear()
+    saved.clear()
+  }
+
+  @Test func remembersTheLastAnswerUntilTheyLogOut() async throws {
+    let answer = try await loggedIn().ask("/api/digests")
+    server.isOffline = true
+    let account = openApp()
+    _ = try? await account.ask("/api/digests")
+    #expect(account.lastAnswer(to: "/api/digests")?.data == answer)
+
+    await account.logOut()
+    #expect(openApp().lastAnswer(to: "/api/digests") == nil)
+  }
+
+  @Test func anAnswerThatComesAfterLoggingOutIsNotKept() async throws {
+    let account = try await loggedIn()
+    async let answer = account.ask("/api/digests")
+    while server.asked.last != "digests" { await Task.yield() }
+    await account.logOut()
+    _ = try? await answer
+    #expect(account.lastAnswer(to: "/api/digests") == nil)
+  }
 
   @Test func staysLoggedInAfterClosingTheApp() async throws {
     #expect(!openApp().isLoggedIn)

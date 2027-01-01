@@ -5,17 +5,25 @@ import Observation
 @Observable
 final class Shows {
   private(set) var all: [Show]? // Nil until we've had an answer
+  private(set) var mayBeOld = false // There's probably a newer episode, but the server hasn't said so yet
   private(set) var cantLoad = false
   private(set) var emailConfirmed = true
 
   private let ask: (_ path: String) async throws -> Data
   @ObservationIgnored private var lastLook = Date.distantPast
 
-  init(ask: @escaping (_ path: String) async throws -> Data) {
+  // Starts with what the server said the last time, because it can take seconds to answer
+  init(ask: @escaping (_ path: String) async throws -> Data, lastAnswer: (_ path: String) -> SavedAnswer? = { _ in nil }) {
     self.ask = ask
+    guard let saved = lastAnswer(Self.list), let shows = try? Show.list(from: saved.data) else { return }
+    all = shows
+    lastLook = saved.time
+    emailConfirmed = lastAnswer(Self.me).flatMap { Self.emailConfirmed(in: $0.data) } ?? true
+    mayBeOld = isOld(now: .now)
   }
 
   func look() async {
+    mayBeOld = isOld(now: .now)
     async let confirmed = isEmailConfirmed()
     do {
       try await getShows()
@@ -35,18 +43,32 @@ final class Shows {
   }
 
   private func getShows() async throws {
-    all = try Show.list(from: await ask("/api/digests"))
+    all = try Show.list(from: await ask(Self.list))
+    mayBeOld = false
     cantLoad = false
     lastLook = .now
   }
 
   private func isEmailConfirmed() async -> Bool? {
+    guard let answer = try? await ask(Self.me) else { return nil }
+    return Self.emailConfirmed(in: answer)
+  }
+
+  private static let list = "/api/digests"
+  private static let me = "/api/auth/me"
+
+  private static func emailConfirmed(in answer: Data) -> Bool? {
     struct Me: Decodable {
       let user: User
       struct User: Decodable { let emailVerified: Bool }
     }
-    guard let answer = try? await ask("/api/auth/me") else { return nil }
     return try? JSONDecoder().decode(Me.self, from: answer).user.emailVerified
+  }
+
+  // Less than a minute ago is new enough, so nothing flickers when they only switch apps
+  private func isOld(now: Date) -> Bool {
+    guard let all, now > lastLook + 60 else { return false }
+    return Self.timeToLook(all, lastLook: lastLook, now: now)
   }
 
   // There may be news while an episode is being made, and when one has come due since the last time
