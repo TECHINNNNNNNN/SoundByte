@@ -14,7 +14,7 @@ import { nextAfterPause } from '../services/nextAfterPause/nextAfterPause.js';
 import { stopDigest } from '../services/stopDigest/stopDigest.js';
 import { outOfTokensUntil } from '../services/outOfTokensUntil/outOfTokensUntil.js';
 import { getUsageStats } from '../services/tokenUsage.js';
-import { removeAudio } from '../services/s3.service.js';
+import { removeEpisodes } from '../services/s3.service.js';
 import { resetAlarm } from '../services/scheduler.service.js';
 import { inProgress } from '../services/digest.service.js';
 import { isWaiting } from '../services/isWaiting/isWaiting.js';
@@ -195,7 +195,7 @@ router.delete('/audio/:id', authenticateToken, async (req, res) => {
     }
 
     // The file goes first. If that fails, the episode is still there to try again.
-    await removeAudio([delivery.audioUrl])
+    await removeEpisodes([delivery])
     await prisma.digestDelivery.delete({
       where: { id: req.params.id }
     })
@@ -366,14 +366,14 @@ router.delete('/:id', authenticateToken, async (req, res) => {
   try {
     const digest = await prisma.digest.findFirst({
       where: { id: req.params.id, userId: req.user.id },
-      include: { deliveries: { select: { audioUrl: true } } }
+      include: { deliveries: { select: { audioUrl: true, hook: true, delivered: true } } }
     });
 
     if (!digest) {
       return res.status(404).json({ error: "This show isn't here anymore." });
     }
 
-    await removeAudio(digest.deliveries.map(({ audioUrl }) => audioUrl));
+    await removeEpisodes(digest.deliveries);
     await prisma.digest.delete({
       where: { id: req.params.id }
     });

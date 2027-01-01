@@ -2,6 +2,7 @@
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import dotenv from 'dotenv'
 import { deleteAudio } from './deleteAudio/deleteAudio.js'
+import { eraseEpisodes } from './eraseEpisodes/eraseEpisodes.js'
 import { pictureUrl } from '../utils/pictureUrl/pictureUrl.js'
 
 dotenv.config()
@@ -63,7 +64,9 @@ export async function uploadPicture(picture, audioUrl) {
     Key: new URL(url).pathname.slice(1),
     Body: picture,
     ContentType: 'image/jpeg',
-    CacheControl: 'max-age=31536000'
+    CacheControl: 'max-age=3600' // Only an hour, because throwing the episode away changes it
   }))
   return url
 }
+
+export const removeEpisodes = episodes => eraseEpisodes({ remove: removeAudio, upload: uploadPicture }, episodes)
