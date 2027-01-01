@@ -50,9 +50,7 @@ private struct Bar: View {
     .accessibilityElement()
     .accessibilityLabel("Where it is")
     .accessibilityValue("\(seconds.minutes) of \(length.minutes)")
-    .accessibilityAdjustableAction { way in
-      if length > 0 { sound.seek(to: min(length, max(0, seconds + (way == .increment ? 15 : -15)))) }
-    }
+    .accessibilityAdjustableAction { way in sound.skip(way == .increment ? 15 : -15) }
     .accessibilityHidden(length == 0)
   }
 }

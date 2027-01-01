@@ -48,7 +48,7 @@ extension Show {
   }
 
   func track(_ episode: Episode) -> Track {
-    Track(id: episode.id, from: id, name: title, file: episode.audioUrl)
+    Track(id: episode.id, from: id, name: title, made: episode.createdAt, file: episode.audioUrl)
   }
 
   // Not by counting, because they can throw one away meanwhile

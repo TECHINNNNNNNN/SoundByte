@@ -16,10 +16,15 @@ final class Sound {
   @ObservationIgnored private var upNext: [Track] = []
   @ObservationIgnored private var watching: [NSKeyValueObservation] = []
   @ObservationIgnored private var ending: AnyCancellable?
+  @ObservationIgnored private var lockScreen: LockScreen?
+  @ObservationIgnored private var interruption: Interruption?
 
   init() {
     // Keeps playing with the phone locked or on silent. Info.plist has the other half.
-    try? AVAudioSession.sharedInstance().setCategory(.playback)
+    // Spoken audio waits while a map gives directions, instead of talking through it.
+    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+    lockScreen = LockScreen(for: self)
+    interruption = Interruption(of: self)
 
     watching = [
       player.observe(\.timeControlStatus) { [weak self] _, _ in Task { @MainActor in self?.look() } },
@@ -48,6 +53,12 @@ final class Sound {
     look()
   }
 
+  // Goes on with what they last put on
+  func resume() {
+    guard playing == nil, let track else { return }
+    start(track, then: upNext)
+  }
+
   // They threw these away, so they stop and don't come up next either
   func forget(_ isGone: (Track) -> Bool) {
     upNext.removeAll(where: isGone)
@@ -66,10 +77,18 @@ final class Sound {
     }
   }
 
+  // Forward, or back with a minus
+  func skip(_ howFar: Double) {
+    guard length > 0 else { return }
+    seek(to: min(length, max(0, seconds + howFar)))
+  }
+
   private func start(_ next: Track, then after: [Track]) {
     // A file that failed once stays broken, so get it again
     if track != next || failed != nil {
-      player.replaceCurrentItem(with: AVPlayerItem(url: next.file))
+      let item = AVPlayerItem(url: next.file)
+      lockScreen?.show(next, on: item)
+      player.replaceCurrentItem(with: item)
       (seconds, length) = (0, 0)
     }
     (track, upNext) = (next, after)

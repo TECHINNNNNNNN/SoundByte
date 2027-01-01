@@ -23,7 +23,8 @@ struct Said: View {
         }
         if let clip = message.clip {
           PlayRow(
-            words: "Listen to the clip", track: Track(id: message.id, from: talk, name: "Your clip", file: clip),
+            words: "Listen to the clip",
+            track: Track(id: message.id, from: talk, name: "Your clip", made: nil, file: clip),
             sound: sound
           )
           .transition(.opacity)
