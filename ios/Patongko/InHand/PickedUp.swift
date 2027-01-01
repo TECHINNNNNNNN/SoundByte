@@ -21,7 +21,8 @@ struct PickedUp: View {
         profile: profile,
         changeName: { held?.more = .name },
         logOut: { Task { await account.logOut() } },
-        delete: { held?.more = .delete }
+        delete: { held?.more = .delete },
+        openPrivacy: { held?.more = .privacy }
       )
     case .teapot:
       AskPaper(talks: talks) { talk in

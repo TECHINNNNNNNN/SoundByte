@@ -6,6 +6,7 @@ struct AccountPaper: View {
   let changeName: () -> Void
   let logOut: () -> Void
   let delete: () -> Void
+  let openPrivacy: () -> Void
 
   var body: some View {
     ViewThatFits(in: .vertical) {
@@ -33,6 +34,7 @@ struct AccountPaper: View {
         Tool(drawing: .bin, name: "Delete account", action: delete)
       }
       .padding(.top, 10)
+      Answer(words: "Privacy", action: openPrivacy)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

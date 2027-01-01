@@ -24,6 +24,8 @@ struct OnTop: View {
         email: profile.user?.email ?? "", isPaying: profile.plan?.isPaying ?? false,
         erase: account.erase, back: $held.turnBack
       )
+    case .privacy:
+      PrivacyPaper(back: $held.turnBack)
     case .talk(let id):
       ChatPaper(
         id: id, talks: talks, shows: shows, sound: sound,

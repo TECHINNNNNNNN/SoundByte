@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { PRIVACY_WORDS } from './privacyWords.ts'
 
-const words = PRIVACY_WORDS.flatMap(({ lines }) => lines).join(' ')
+const { parts } = JSON.parse(readFileSync(new URL('privacyWords.json', import.meta.url)).toString())
+const words = parts.flatMap(({ lines }) => lines).join(' ')
 
 const server = (path) => readFileSync(new URL(`../../../../../../backend/${path}`, import.meta.url)).toString()
 
@@ -32,4 +32,9 @@ test('it names every company the server talks to', () => {
     assert.ok(packages.includes(name), `${name} is gone, so maybe ${company} is too`)
     assert.ok(words.includes(company))
   }
+})
+
+// On a narrow phone it would stand alone at the start of the next line
+test('no full stop or comma right after a link', () => {
+  assert.doesNotMatch(words, /\]\([^)]+\)[.,]/)
 })

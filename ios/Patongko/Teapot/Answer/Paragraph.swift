@@ -6,6 +6,7 @@ struct Paragraph: View {
   private let text: String
   private let isComing: Bool // The whole answer
   private let isLast: Bool
+  private var isOurs = false // Not the model's words
 
   @Environment(\.em) private var em
   @Environment(\.sheetWidth) private var sheetWidth
@@ -19,8 +20,13 @@ struct Paragraph: View {
     _shown = State(initialValue: isComing ? 0 : Self.all)
   }
 
+  init(ours text: String) {
+    self.init(text, isComing: false, isLast: true)
+    isOurs = true
+  }
+
   var body: some View {
-    let parts = text.parts(isComing: isComing && isLast)
+    let parts = isOurs ? text.ownParts : text.parts(isComing: isComing && isLast)
     let words = parts.map(\.text).joined()
     let hand = HandFont(size: 0.92 * em)
     let line = hand.size * (words.isThai ? 1.55 : 1.4)
@@ -79,7 +85,7 @@ private struct Links: View {
           Color.clear.contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(link.address.host() ?? "Link")
+        .accessibilityLabel(link.address.host() ?? link.address.absoluteString.replacing("mailto:", with: ""))
         .accessibilityAddTraits(.isLink)
         .frame(width: link.place.width + 8, height: max(34, link.place.height))
         .position(x: corner.x + link.place.midX, y: corner.y + link.place.midY)

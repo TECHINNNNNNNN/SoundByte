@@ -23,6 +23,13 @@ struct PartTests {
 
   @Test func neverMakesALinkOfAnythingButAWebAddress() {
     #expect("[x](javascript:alert(1))".parts() == [Part(text: "[x](javascript:alert(1))")])
+    #expect("[x](mailto:x@y.test?body=hi)".parts() == [Part(text: "[x](mailto:x@y.test?body=hi)")])
+  }
+
+  @Test func onlyOurOwnWordsMayLinkToAnEmailAddress() {
+    #expect("Write to [me](mailto:me@shop.test) (Boom)".ownParts == [
+      Part(text: "Write to "), Part(text: "me", link: URL(string: "mailto:me@shop.test")), Part(text: " (Boom)"),
+    ])
   }
 
   @Test(arguments: [

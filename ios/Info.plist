@@ -4,6 +4,8 @@
 <dict>
 	<key>API_URL</key>
 	<string>$(API_URL)</string>
+	<key>SITE</key>
+	<string>$(SITE)</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Charm-Regular.ttf</string>

@@ -35,6 +35,12 @@ extension String {
     return parts.filter { !$0.text.isEmpty }
   }
 
+  // Our own words instead of the model's. Their [links](address) may go anywhere, also to an email address.
+  var ownParts: [Part] {
+    guard let text = try? AttributedString(markdown: self) else { return [Part(text: self)] }
+    return text.runs.map { Part(text: String(text.characters[$0.range]), link: $0.link) }
+  }
+
   // What you can already read of a text that's still being written: no half words, and no half **bold** or [link](https
   var soFar: String {
     let whole = replacing(/(\*\*.*|\[[^\]]*(\](\([^)]*)?)?)$/, with: "")

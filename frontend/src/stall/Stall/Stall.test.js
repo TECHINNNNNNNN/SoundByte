@@ -50,6 +50,6 @@ test('Google finds the name, what it does and why it asks for your data', () => 
 })
 
 test('the sign and the privacy page say the same about Google', () => {
-  const paper = read('../../book/papers/PrivacyPaper/privacyWords/privacyWords.ts').toString()
+  const paper = read('../../book/papers/PrivacyPaper/privacyWords/privacyWords.json').toString()
   assert.match(paper, /name, email, picture and account number/)
 })

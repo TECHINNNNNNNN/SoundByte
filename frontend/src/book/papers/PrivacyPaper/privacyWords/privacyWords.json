@@ -1,0 +1,59 @@
+{
+  "title": "What the shop knows about you",
+  "about": "Patongko is me, Techin Chompooborisuth (Boom), in Bangkok. There are no ads and no trackers here, and I don't sell any of this.",
+  "parts": [
+    {
+      "title": "What I keep",
+      "lines": [
+        "Your name, your email, and your password as a scrambled code that even I can't read.",
+        "If you log in with Google or GitHub, I get your name, email, picture and account number from them. I use those to run your account, and for nothing else.",
+        "Your shows, episodes and chats, and how much of your plan you've used.",
+        "Your card number goes straight to Stripe. I never see it."
+      ]
+    },
+    {
+      "title": "Who helps me",
+      "lines": [
+        "Google finds the news, writes the episodes and reads them out. OpenAI answers you in the chat, and can see your shows there. They get your topics and your chats, but not your name or email, unless you write those in there yourself. They don't train their AI on any of it, and normally erase it within 55 days.",
+        "Resend sends the emails, and keeps a copy for 30 days. Stripe takes the payments, so it gets your email when you pay.",
+        "If you write to me, ImprovMX passes it on to my inbox, and notes who wrote for 7 days.",
+        "Vercel, Railway, Neon and Amazon run the site and keep its files, mostly outside Thailand. Like any website, they see your IP address and note it for a while.",
+        "Every episode has a long secret link. Anyone you give it to can listen."
+      ]
+    },
+    {
+      "title": "In your browser",
+      "lines": [
+        "Two cookies keep you logged in, until you've been away for 7 days. A third one lasts 15 minutes, while you log in with Google or GitHub. A few small notes remember things like the last episode you heard."
+      ]
+    },
+    {
+      "title": "In the iPhone app",
+      "lines": [
+        "The app keeps your login in the Keychain, where the iPhone locks away passwords, and a copy of what you saw last, like your shows. When you log out, both are gone."
+      ]
+    },
+    {
+      "title": "When you've had enough",
+      "lines": [
+        "Everything stays until you throw it away. You can do that yourself, with one episode, a chat, a show or your whole account. It's gone from here right away, and from the backup a day later.",
+        "I keep one thing until your free month is over: a code made from your email, and how much you used. It stops people from deleting their account to get a second free month. I can't turn that code back into your email.",
+        "The companies above erase their copies in their own time, and Stripe keeps its payment records."
+      ]
+    },
+    {
+      "title": "Ask me",
+      "lines": [
+        "Write to [hello@{site}](mailto:hello@{site}) if you want a copy of everything, or something corrected. If I'm no help, Thailand's data protection office, the PDPC, takes complaints.",
+        "Patongko is for people who are 18 or older."
+      ]
+    },
+    {
+      "title": "The handwriting",
+      "lines": [
+        "The letters in the account book and on the price board are a real person's. They're from the [CSAFE Handwriting Database](https://doi.org/10.25380/iastate.10062203.v2) by Amy Crawford, Anyesha Ray, Alicia Carriquiry, James Kruse and Marc Peterson, Iowa State University. I cut them out, made new words and changed the colours. Their license is [CC\u00a0BY\u00a04.0](https://creativecommons.org/licenses/by/4.0/)"
+      ]
+    }
+  ],
+  "changed": "Last changed on 1 January 2027."
+}

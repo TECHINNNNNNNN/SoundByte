@@ -1,71 +1,49 @@
 import Hand from '../../../table/Hand/Hand'
 import pens from '../../../table/Hand/Hand.module.css'
 import { About, Title } from '../../../table/Lines/Lines'
-import { PRIVACY_WORDS } from './privacyWords/privacyWords'
+import words from './privacyWords/privacyWords.json'
+import { splitLinks } from './splitLinks/splitLinks'
 import styles from './PrivacyPaper.module.css'
 
-const HELLO = `hello@${import.meta.env.VITE_VERCEL_PROJECT_PRODUCTION_URL}`
+const SITE = import.meta.env.VITE_VERCEL_PROJECT_PRODUCTION_URL
 
-function Part({ children }: { children: string }) {
+function Line({ children }: { children: string }) {
   return (
-    <h3 className={`${styles.part} ${pens.pen}`}>
-      <Hand>{children}</Hand>
-    </h3>
-  )
-}
-
-function Elsewhere({ to, children }: { to: string; children: string }) {
-  return (
-    <a href={to} className={`${styles.link} ${pens.blue}`}>
-      <Hand>{children}</Hand>
-    </a>
+    <About>
+      {splitLinks(children.replaceAll('{site}', SITE)).map(({ text, link }) =>
+        link ? (
+          <a key={text} href={link} className={`${styles.link} ${pens.blue}`}>
+            <Hand>{text}</Hand>
+          </a>
+        ) : (
+          <Hand key={text}>{text}</Hand>
+        ),
+      )}
+    </About>
   )
 }
 
 // What the shop knows about you, on a paper over the account book. Everybody can read it without an account.
+// Every line is a promise, so when we start to keep, send or forget something else, the words have to change too.
+// The iPhone app has the same words. The license of the handwriting asks for the names, the links and what was changed.
 export default function PrivacyPaper() {
   return (
     <div className={styles.paper}>
-      <Title>What the shop knows about you</Title>
-      <About>
-        Patongko is me, Techin Chompooborisuth (Boom), in Bangkok. There are no ads and no trackers here, and I don't
-        sell any of this.
-      </About>
+      <Title>{words.title}</Title>
+      <About>{words.about}</About>
 
-      {PRIVACY_WORDS.map(({ title, lines }) => (
+      {words.parts.map(({ title, lines }) => (
         <section key={title}>
-          <Part>{title}</Part>
+          <h3 className={`${styles.part} ${pens.pen}`}>
+            <Hand>{title}</Hand>
+          </h3>
           {lines.map((line) => (
-            <About key={line}>{line}</About>
+            <Line key={line}>{line}</Line>
           ))}
         </section>
       ))}
 
-      <section>
-        <Part>Ask me</Part>
-        <About>
-          <Hand>Want a copy of everything, or something corrected? Write to</Hand>{' '}
-          <Elsewhere to={`mailto:${HELLO}`}>{HELLO}</Elsewhere>
-          <Hand>. If I'm no help, Thailand's data protection office, the PDPC, takes complaints.</Hand>
-        </About>
-        <About>Patongko is for people who are 18 or older.</About>
-      </section>
-
-      {/* the license asks for the names, the links and what was changed */}
-      <section>
-        <Part>The handwriting</Part>
-        <About>
-          <Hand>The letters in the account book and on the price board are a real person's. They're from the</Hand>{' '}
-          <Elsewhere to="https://doi.org/10.25380/iastate.10062203.v2">CSAFE Handwriting Database</Elsewhere>{' '}
-          <Hand>
-            by Amy Crawford, Anyesha Ray, Alicia Carriquiry, James Kruse and Marc Peterson, Iowa State University,
-          </Hand>{' '}
-          <Elsewhere to="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Elsewhere>
-          <Hand>. I cut them out, made new words and changed the colours.</Hand>
-        </About>
-      </section>
-
-      <About>Last changed on 31 December 2026.</About>
+      <About>{words.changed}</About>
     </div>
   )
 }
