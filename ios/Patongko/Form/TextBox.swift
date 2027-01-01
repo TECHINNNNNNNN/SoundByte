@@ -36,8 +36,8 @@ struct TextBox: View {
     .contentShape(Rectangle())
     .onTapGesture { isTyping = true }
     .onChange(of: text) { before, now in
-      let isReturn = now.count == before.count + 1 && now.filter(\.isNewline).count > before.filter(\.isNewline).count
-      let line = isReturn ? before : now.asLine(atMost: most)
+      let isReturn = now.isReturnKey(after: before)
+      let line = (isReturn ? now.filter { !$0.isNewline } : now).asLine(atMost: most)
       if line != now { text = line }
       if isReturn { next() } // Last, because it may send the text and empty the box
     }
@@ -45,6 +45,16 @@ struct TextBox: View {
 }
 
 extension String {
+  // The return key and pasted text both bring a new line. The key brings nothing else,
+  // but autocorrect can fix the last word at the same moment.
+  func isReturnKey(after before: String) -> Bool {
+    guard filter(\.isNewline).count == 1 else { return false }
+    if filter({ !$0.isNewline }) == before { return true }
+
+    let isAtTheEnd = last?.isNewline == true && !before.isEmpty
+    return isAtTheEnd && split(separator: " ").dropLast() == before.split(separator: " ").dropLast()
+  }
+
   // On one line, and cut off where the server would say it's too long. It counts an emoji as two or more.
   func asLine(atMost most: Int) -> String {
     var line = String(prefix(most).map { $0.isNewline ? " " : $0 })

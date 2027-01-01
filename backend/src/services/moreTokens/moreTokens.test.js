@@ -30,6 +30,15 @@ test('an admin keeps Pro even if a payment failed', () => {
   assert.equal(moreTokens({ ...free, hasPro: true, paymentFailed: true }, now), 'A new month starts in 12 days.')
 })
 
+test('the app: never a word about getting Pro or where to pay', () => {
+  const app = { ...free, isFromApp: true }
+  assert.equal(moreTokens(app, now), 'A new month starts in 12 days.')
+  assert.equal(moreTokens({ ...app, tooBig: true }, now), 'Try fewer or shorter episodes.')
+  assert.equal(
+    moreTokens({ ...app, paymentFailed: true }, now), "Your last payment failed. We've sent you an email about it."
+  )
+})
+
 test('part of a day counts as a day', () => {
   const text = days => moreTokens({ ...free, hasPro: true, periodEnd: inDays(days) }, now)
   assert.equal(text(1.2), 'A new month starts in 2 days.')

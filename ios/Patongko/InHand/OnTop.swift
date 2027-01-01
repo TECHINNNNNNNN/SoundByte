@@ -10,10 +10,20 @@ struct OnTop: View {
   let sound: Sound
   @Binding var drafted: Order?
 
+  @Environment(Account.self) private var account
+  @Environment(Profile.self) private var profile
+
   var body: some View {
     let show = shows.all?.first { paper == .show($0.id) }
 
     switch more {
+    case .name:
+      NamePaper(name: profile.user?.name ?? "", save: changeName, back: $held.turnBack)
+    case .delete:
+      DeletePaper(
+        email: profile.user?.email ?? "", isPaying: profile.plan?.isPaying ?? false,
+        erase: account.erase, back: $held.turnBack
+      )
     case .talk(let id):
       ChatPaper(
         id: id, talks: talks, shows: shows, sound: sound,
@@ -41,6 +51,11 @@ struct OnTop: View {
   }
 
   private var gone: some View { Title("This show isn't here anymore") }
+
+  private func changeName(to name: String) async throws {
+    try await profile.changeName(to: name)
+    if held?.isName == true { $held.turnBack() }
+  }
 
   private func change(_ show: Show.ID, to order: Order) async throws {
     try await shows.change(show, to: order)

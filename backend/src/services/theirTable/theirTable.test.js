@@ -10,7 +10,7 @@ const show = {
 }
 
 test('numbers the shows and tells when they come, on their own clock', () => {
-  const text = theirTable([{ ...show, title: 'First' }, show], true)
+  const text = theirTable([{ ...show, title: 'First' }, show], { isPro: true })
   const second = JSON.parse(text.split('\n')[2])
   assert.equal(second.show, 2)
   assert.equal(second.weekday, 'monday')
@@ -19,10 +19,15 @@ test('numbers the shows and tells when they come, on their own clock', () => {
 })
 
 test('never gives away an id', () => {
-  assert.doesNotMatch(theirTable([show], true), /secret/)
+  assert.doesNotMatch(theirTable([show], { isPro: true }), /secret/)
 })
 
 test('knows about a paused show, an empty table and the free plan', () => {
-  assert.match(theirTable([{ ...show, isActive: false }], true), /"next":"paused"/)
-  assert.match(theirTable([], false), /no shows[^]*free plan/)
+  assert.match(theirTable([{ ...show, isActive: false }], { isPro: true }), /"next":"paused"/)
+  assert.match(theirTable([], { isPro: false }), /no shows[^]*free plan/)
+})
+
+test('in the app it never hears about Pro, so it can\'t talk about it', () => {
+  assert.match(theirTable([], { isPro: false }), /More needs Pro/)
+  assert.doesNotMatch(theirTable([show], { isPro: false, isFromApp: true }), /\bPro\b/)
 })

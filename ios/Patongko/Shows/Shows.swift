@@ -6,7 +6,6 @@ import Observation
 final class Shows {
   private(set) var mayBeOld = false // There's probably a newer episode, but the server hasn't said so yet
   private(set) var cantLoad = false
-  private(set) var emailConfirmed = true
   private(set) var failed: Failure? // The last episode that didn't work, until they've read why
 
   struct Failure: Equatable {
@@ -32,7 +31,6 @@ final class Shows {
     guard let saved = lastAnswer(Self.list), let shows = try? Show.list(from: saved.data) else { return }
     seen = shows
     lastLook = saved.time
-    emailConfirmed = lastAnswer(Self.me).flatMap { Self.emailConfirmed(in: $0.data) } ?? true
     mayBeOld = isOld(now: .now)
   }
 
@@ -49,9 +47,7 @@ final class Shows {
 
   func look() async {
     mayBeOld = isOld(now: .now)
-    async let confirmed = isEmailConfirmed()
     await lookAtShows()
-    emailConfirmed = await confirmed ?? emailConfirmed
   }
 
   // Sees every 5 seconds if there may be news. The server is only asked when there is.
@@ -165,21 +161,7 @@ final class Shows {
     return now.justFailed(since: before)
   }
 
-  private func isEmailConfirmed() async -> Bool? {
-    guard let answer = try? await ask(Self.me) else { return nil }
-    return Self.emailConfirmed(in: answer)
-  }
-
   private static let list = "/api/digests"
-  private static let me = "/api/auth/me"
-
-  private static func emailConfirmed(in answer: Data) -> Bool? {
-    struct Me: Decodable {
-      let user: User
-      struct User: Decodable { let emailVerified: Bool }
-    }
-    return try? JSONDecoder().decode(Me.self, from: answer).user.emailVerified
-  }
 
   // Less than a minute ago is new enough, so nothing flickers when they only switch apps
   private func isOld(now: Date) -> Bool {

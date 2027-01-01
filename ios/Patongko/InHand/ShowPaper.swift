@@ -9,6 +9,7 @@ struct ShowPaper: View {
   let change: () -> Void
   let throwAway: () async throws -> Void
 
+  @Environment(Profile.self) private var profile
   @State private var trouble = ""
   @State private var isAsking = false // Whether they're sure
   @State private var isBusy = false
@@ -35,7 +36,7 @@ struct ShowPaper: View {
       About(show.searchQuery)
       Fact(show.voices)
       Fact(show.rhythm)
-      Fact(mayBeOld ? " " : show.progress?.words ?? show.next(emailConfirmed: shows.emailConfirmed))
+      Fact(mayBeOld ? " " : show.progress?.words ?? show.next(emailConfirmed: profile.emailConfirmed))
       Fact(soFar)
       if !trouble.isEmpty {
         Trouble(trouble)

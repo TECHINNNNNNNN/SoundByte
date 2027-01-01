@@ -2,16 +2,18 @@ import SwiftUI
 
 // A marble table in an old Thai-Chinese coffee shop, with your shows on its bills. The telephone plays the newest episode.
 struct Table: View {
-  let logOut: () async -> Void
+  let account: Account
 
   @Environment(\.scenePhase) private var scenePhase
+  @State private var profile: Profile
   @State private var shows: Shows
   @State private var talks: Talks
   @State private var sound = Sound()
   @State private var held: Held?
 
   init(account: Account) {
-    logOut = account.logOut
+    self.account = account
+    _profile = State(initialValue: Profile(ask: account.ask, lastAnswer: account.lastAnswer, send: account.send))
     _shows = State(initialValue: Shows(ask: account.ask, lastAnswer: account.lastAnswer, send: account.send))
     _talks = State(
       initialValue: Talks(
@@ -25,13 +27,21 @@ struct Table: View {
       table
       InHand(held: $held, shows: shows, talks: talks, sound: sound)
     }
+    .environment(account)
+    .environment(profile)
     .preferredColorScheme(.light)
     // Each time the app opens, so this morning's episode is there without a restart
     .task(id: scenePhase) {
       if scenePhase != .active { return }
-      await shows.look()
+      await look()
       await shows.keepLooking()
     }
+  }
+
+  private func look() async {
+    async let person: Void = profile.look()
+    await shows.look()
+    await person
   }
 
   private var table: some View {
@@ -64,7 +74,7 @@ struct Table: View {
     let sure = shows.mayBeOld ? [] : all // Yesterday's episode isn't the newest one anymore
     let note = Note.pick(
       cantLoad: shows.cantLoad, cantPlay: sound.failed != nil, episodeFailed: shows.failed != nil,
-      emailConfirmed: shows.emailConfirmed, shows: sure
+      emailConfirmed: profile.emailConfirmed, cardDeclined: profile.plan?.paymentFailed ?? false, shows: sure
     )
 
     ZStack(alignment: .topLeading) {
@@ -77,12 +87,13 @@ struct Table: View {
     .animation(.easeOut(duration: 0.4), value: note)
     Telephone(newest: sure.newest, sound: sound)
     Teapot { held = Held(paper: .teapot, spot: nil) }
-    Bills(shows: all, mayBeOld: shows.mayBeOld, emailConfirmed: shows.emailConfirmed, sound: sound, held: $held)
-    OrderBook(count: shows.all?.count, held: $held, logOut: logOut)
+    Bills(shows: all, mayBeOld: shows.mayBeOld, emailConfirmed: profile.emailConfirmed, sound: sound, held: $held)
+    OrderBook(count: shows.all?.count, held: $held)
   }
 
   private func answer(_ note: Note) {
-    if note == .cantLoad { Task { await shows.look() } }
+    if note == .cantLoad { Task { await look() } }
     if note == .episodeFailed, let failed = shows.failed { held = Held(paper: .show(failed.show), spot: nil) }
+    if note == .cardDeclined { held = Held(paper: .account, spot: nil) }
   }
 }

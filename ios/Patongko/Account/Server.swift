@@ -35,7 +35,7 @@ struct Server {
   // How many seconds it may stay silent. The database can need 3 to wake up, so this is plenty.
   static let patience: TimeInterval = 20
 
-  enum Method: String { case get = "GET", post = "POST", put = "PUT", delete = "DELETE" }
+  enum Method: String { case get = "GET", post = "POST", put = "PUT", patch = "PATCH", delete = "DELETE" }
 
   // How the rest of the app asks it something, sends it something, or listens to an answer while it's being written
   typealias Ask = (_ path: String) async throws -> Data

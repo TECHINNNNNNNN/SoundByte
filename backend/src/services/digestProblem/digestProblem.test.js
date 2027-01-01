@@ -26,6 +26,21 @@ test('tells someone whose card failed to update it, not to get Pro', () => {
   assert.doesNotMatch(error, /get Pro/)
 })
 
+test('tells the app what the free plan has, and never a word about Pro or where to pay', () => {
+  for (const paymentFailed of [false, true]) {
+    const app = { ...free, isFromApp: true, paymentFailed }
+    const errors = [
+      digestProblem(small, { ...app, otherActive: 1 }),
+      digestProblem({ ...small, frequency: 'monthly' }, app),
+      digestProblem({ ...small, audioLength: 10 }, app)
+    ].map(({ error }) => error)
+    for (const error of errors) {
+      assert.match(error, /^The free plan has/)
+      assert.doesNotMatch(error, /\bPro\b|your card in your account/)
+    }
+  }
+})
+
 test('lets Pro users do all of that', () => {
   assert.equal(digestProblem({ ...small, frequency: 'monthly', audioLength: 10 }, pro), null)
 })

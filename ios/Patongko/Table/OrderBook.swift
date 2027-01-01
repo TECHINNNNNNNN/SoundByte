@@ -4,7 +4,6 @@ import SwiftUI
 struct OrderBook: View {
   let count: Int? // How many shows there are, or nil while we don't know yet
   @Binding var held: Held?
-  let logOut: () async -> Void
 
   var body: some View {
     ZStack(alignment: .topLeading) {
@@ -18,7 +17,14 @@ struct OrderBook: View {
         .accessibilityLabel(OrderPage.button(count: count))
       }
       .onPhoto(Place.orderBook.paper)
-      Sheet(place: .cover) { Cover(logOut: logOut) }
+      Sheet(place: .cover) {
+        Button { held = Held(paper: .account, spot: nil) } label: {
+          Hand("Your account", .darkBlue, lineHeight: 1.5)
+            .underlined(.darkBlue)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .buttonStyle(Pressed())
+      }
     }
     .sensoryFeedback(.impact, trigger: held?.paper == .order) { _, isInHand in isInHand }
   }
@@ -45,21 +51,4 @@ struct OrderPage: View {
   }
 
   static func button(count: Int?) -> String { count == 0 ? "Order your first show" : "Order a show" }
-}
-
-private struct Cover: View {
-  let logOut: () async -> Void
-  @State private var isAsking = false
-
-  var body: some View {
-    Button { isAsking = true } label: {
-      Hand("Your account", .darkBlue, lineHeight: 1.5)
-        .underlined(.darkBlue)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-    .buttonStyle(Pressed())
-    .confirmationDialog("Your account", isPresented: $isAsking) {
-      Button("Log out", role: .destructive) { Task { await logOut() } }
-    }
-  }
 }

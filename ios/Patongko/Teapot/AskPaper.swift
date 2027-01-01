@@ -30,9 +30,7 @@ struct AskPaper: View {
 
       if !talks.earlier.isEmpty { earlier.transition(.opacity) }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    // Pressing the bare paper closes the keyboard
-    .background { Color.clear.contentShape(Rectangle()).onTapGesture { isTyping = false } }
+    .onWholeSheet()
     .animation(.easeOut(duration: 0.25), value: trouble)
     .animation(.easeOut(duration: 0.4), value: talks.earlier.isEmpty)
     .task {

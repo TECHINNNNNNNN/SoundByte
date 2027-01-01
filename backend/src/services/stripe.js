@@ -67,7 +67,7 @@ function digestCosts(digest, periodEnd) {
  * Says why there's no room for a new or changed digest, or null if it fits.
  * before is the same digest without the change, and nothing for a new one.
  */
-export async function noRoomFor(userId, digest, before) {
+export async function noRoomFor(userId, digest, { before, isFromApp }) {
   const usage = await getUsage(userId);
   const costs = d => d?.isActive ? digestCosts(d, usage.periodEnd) : { month: 0, left: 0 };
 
@@ -83,7 +83,7 @@ export async function noRoomFor(userId, digest, before) {
   const problem = short.wholeMonth
     ? "Your plan doesn't have room for this show."
     : "There isn't enough left this month for this show.";
-  return { error: `${problem} ${await tokenHint(userId, short.wholeMonth)}` };
+  return { error: `${problem} ${await tokenHint(userId, { tooBig: short.wholeMonth, isFromApp })}` };
 }
 
 // What someone used this month, and their limit. A new month isn't saved until something is spent.
@@ -278,13 +278,14 @@ export async function getRemainingTokens(userId) {
 }
 
 // For the messages that say there aren't enough tokens
-export async function tokenHint(userId, tooBig) {
+export async function tokenHint(userId, { tooBig, isFromApp }) {
   const { periodEnd } = await getMonth(userId);
   return moreTokens({
     hasPro: await hasPro(userId),
     paymentFailed: await paymentFailed(prisma, userId),
     periodEnd,
-    tooBig
+    tooBig,
+    isFromApp
   }, new Date());
 }
 

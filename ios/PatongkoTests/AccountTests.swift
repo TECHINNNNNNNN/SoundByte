@@ -194,6 +194,18 @@ final class AccountTests {
     #expect(keychain.read() == nil)
   }
 
+  @Test func thePhoneForgetsAnAccountOnlyWhenTheServerErasedIt() async throws {
+    let account = try await loggedIn()
+    _ = try await account.ask("/api/digests")
+    server.isOffline = true
+    await #expect(throws: Server.Problem.self) { try await account.erase(email: "ann@test.example") }
+    #expect(account.isLoggedIn)
+
+    server.isOffline = false
+    try await account.erase(email: "ann@test.example")
+    #expect(!account.isLoggedIn && keychain.read() == nil && account.lastAnswer(to: "/api/digests") == nil)
+  }
+
   @Test func loggingOutEndsTheTokensThatWereOnTheirWay() async throws {
     let account = try await loggedIn()
     server.goodAccess = "ran out"

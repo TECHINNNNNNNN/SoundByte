@@ -10,6 +10,7 @@ struct DraftShow: View {
   let openShow: (Show.ID) -> Void
 
   @Environment(\.em) private var em
+  @Environment(Profile.self) private var profile
   @State private var isBusy = false
   @State private var trouble = ""
 
@@ -59,7 +60,7 @@ struct DraftShow: View {
     guard var lines = laid.was?.lines else { return nil }
     // Pausing crosses out the day it would have come
     if let show = laid.show, show.progress == nil, laid.change?.isActive == false {
-      lines[2] = show.next(emailConfirmed: shows.emailConfirmed)
+      lines[2] = show.next(emailConfirmed: profile.emailConfirmed)
     }
     return lines
   }

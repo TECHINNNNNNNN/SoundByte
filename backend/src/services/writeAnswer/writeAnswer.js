@@ -23,7 +23,9 @@ const PENS = { draftShow: draftShowTool, changeShow: changeShowTool }
 // Writes the answer to the last message and passes on the words as they come, or the show it writes down.
 // `makePodcast` costs money, so it's only there when they pressed the button for it. Then it's all the model can do.
 // Gives back the whole answer and how often it searched, or throws if it broke off halfway.
-export async function writeAnswer({ model, messages, shows, isPro, makePodcast, onWords, onPodcast, onDraft }) {
+export async function writeAnswer({
+  model, messages, shows, isPro, isFromApp, makePodcast, onWords, onPodcast, onDraft
+}) {
   const last = messages.findLast(({ metadata }) => metadata?.draft)
   const earlierAnswers = messages.filter(({ role }) => role === 'assistant').map(({ content }) => content)
   const read = (pen, fields) => (pen === 'changeShow' ? changeOf(fields, shows, last) : newShowOf(fields, shows))
@@ -31,7 +33,7 @@ export async function writeAnswer({ model, messages, shows, isPro, makePodcast, 
   const ask = (tools, toolChoice = 'auto') => {
     const { fullStream } = streamText({
       model,
-      system: chatRules(new Date(), theirTable(shows, isPro)),
+      system: chatRules(new Date(), theirTable(shows, { isPro, isFromApp })),
       messages: withDrafts(messages, shows),
       tools,
       toolChoice,

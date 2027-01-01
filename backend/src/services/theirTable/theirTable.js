@@ -11,13 +11,14 @@ const nextOne = show => {
 }
 
 // What the chat knows about the person it's talking to: the shows on their table and what their plan allows.
-// Only theirs, and no ids, emails or payments.
-export function theirTable(shows, isPro) {
+// Only theirs, and no ids, emails or payments. In the app it doesn't hear that there's more to buy, so it can't say it.
+export function theirTable(shows, { isPro, isFromApp = false }) {
   const lines = shows.map((show, i) => JSON.stringify({
     show: i + 1, ...asWritten(show), next: nextOne(show), episodesSoFar: show._count.deliveries
   }))
+  const more = isFromApp ? 'More isn\'t possible.' : 'More needs Pro.'
   const plan = isPro
     ? 'They have Pro.'
-    : 'They have the free plan: one show that isn\'t paused, every day or week, up to 5 minutes. More needs Pro.'
+    : `They have the free plan: one show that isn't paused, every day or week, up to 5 minutes. ${more}`
   return `${lines.length ? `The shows on their table:\n${lines.join('\n')}` : 'There are no shows on their table yet.'}\n${plan}`
 }

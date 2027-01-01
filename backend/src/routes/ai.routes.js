@@ -25,7 +25,7 @@ router.post('/answer', authenticateToken, confirmedOnly, async (req, res) => {
     res.end()
   }
 
-  const userId = req.user.id
+  const { user: { id: userId }, isFromApp } = req
   let done
   try {
     const { conversationId, message } = req.body
@@ -42,12 +42,14 @@ router.post('/answer', authenticateToken, confirmedOnly, async (req, res) => {
       if (!done) return fail(409, "We're still recording something for you. Please wait until it's ready.")
     }
 
-    const { audioUrl } = await aiService.answer({ conversationId, userId, question, wantsPodcast, send })
+    const { audioUrl } = await aiService.answer({ conversationId, userId, question, wantsPodcast, isFromApp, send })
     send({ done: true, audioUrl })
     res.end()
   } catch (error) {
     if (error instanceof ThrownAway) return fail(404, "This chat isn't here anymore.")
-    if (error instanceof NotEnough) return fail(403, `There isn't enough left this month for that. ${await tokenHint(userId)}`)
+    if (error instanceof NotEnough) {
+      return fail(403, `There isn't enough left this month for that. ${await tokenHint(userId, { isFromApp })}`)
+    }
     if (error instanceof TooManyFailures) return fail(429, "This didn't work many times today. Please try again tomorrow.")
 
     console.error('AI route error:', error)

@@ -2,8 +2,8 @@ import SwiftUI
 
 // The paper someone picked up from the table, and where it lay on the screen
 struct Held {
-  enum Paper: Equatable { case show(Show.ID), order, teapot }
-  enum More { case episodes(Episodes), change, talk(Talk.ID) }
+  enum Paper: Equatable { case show(Show.ID), order, teapot, account }
+  enum More { case episodes(Episodes), change, talk(Talk.ID), name, delete }
 
   let paper: Paper
   let spot: CGRect? // Or nil when they came from somewhere else
@@ -18,6 +18,10 @@ extension Held {
 
   func isTalk(_ id: Talk.ID) -> Bool {
     if case .talk(id) = more { true } else { false }
+  }
+
+  var isName: Bool {
+    if case .name = more { true } else { false }
   }
 }
 

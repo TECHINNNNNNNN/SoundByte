@@ -9,10 +9,20 @@ struct PickedUp: View {
   let sound: Sound
   @Binding var newShow: Order
 
+  @Environment(Account.self) private var account
+  @Environment(Profile.self) private var profile
+
   var body: some View {
     switch paper {
     case .order:
       OrderPaper(order: $newShow, send: order)
+    case .account:
+      AccountPaper(
+        profile: profile,
+        changeName: { held?.more = .name },
+        logOut: { Task { await account.logOut() } },
+        delete: { held?.more = .delete }
+      )
     case .teapot:
       AskPaper(talks: talks) { talk in
         if held?.paper == .teapot { held?.more = .talk(talk) }

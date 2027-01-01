@@ -126,7 +126,7 @@ struct GrowingRenderer: TextRenderer {
 }
 
 // Random enough for handwriting, and the same every time
-private struct Dice {
+nonisolated struct Dice {
   var seed: Int
 
   // Anything between -most and most

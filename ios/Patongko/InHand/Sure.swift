@@ -3,6 +3,7 @@ import SwiftUI
 // Asks before something is gone for good
 struct Sure: View {
   let question: String
+  var words = (yes: "Yes, throw it away", no: "No, keep it")
   let yes: () -> Void
   let no: () -> Void
 
@@ -12,8 +13,8 @@ struct Sure: View {
     VStack(alignment: .leading, spacing: 0) {
       Hand(question, .name, lineHeight: 1.4)
       HStack(spacing: em) {
-        Answer(words: "Yes, throw it away", action: yes)
-        Answer(words: "No, keep it", action: no)
+        Answer(words: words.yes, action: yes)
+        Answer(words: words.no, action: no)
       }
     }
     .padding(.top, 8)

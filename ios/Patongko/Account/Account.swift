@@ -33,6 +33,13 @@ final class Account {
     _ = try? await server.ask("/api/auth/app/logout", .post, body: ["refreshToken": newest.refreshToken])
   }
 
+  // Deletes the whole account, and then the phone forgets it too. The server wants the email as they typed it.
+  // It can take a while, because the payments and the audio files go first.
+  func erase(email: String) async throws {
+    _ = try await send(.delete, "/api/auth/me", ["email": email], timeout: 30)
+    forget()
+  }
+
   // Asks the server something as this person
   func ask(_ path: String) async throws -> Data {
     let answer = try await withToken { try await server.ask(path, token: $0) }

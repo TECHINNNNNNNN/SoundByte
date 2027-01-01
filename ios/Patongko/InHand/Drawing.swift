@@ -64,6 +64,11 @@ extension Drawing {
     pen.addLines([CGPoint(x: 10.2, y: 10), CGPoint(x: 10.5, y: 17)])
     pen.addLines([CGPoint(x: 14, y: 10), CGPoint(x: 13.8, y: 17)])
   }
+  static let out = Drawing { pen in
+    pen.addLines([CGPoint(x: 13, y: 4), CGPoint(x: 5, y: 3.8), CGPoint(x: 5.2, y: 20.1), CGPoint(x: 13.2, y: 19.9)])
+    pen.addLines([CGPoint(x: 10, y: 12), CGPoint(x: 20.5, y: 11.9)])
+    pen.addLines([CGPoint(x: 16.5, y: 7.8), CGPoint(x: 20.7, y: 11.9), CGPoint(x: 16.6, y: 16.2)])
+  }
   static let headphones = Drawing { pen in
     pen.move(to: CGPoint(x: 4.4, y: 15.6))
     pen.addCurve(to: CGPoint(x: 12, y: 4.5), control1: CGPoint(x: 3.7, y: 8.6), control2: CGPoint(x: 6.9, y: 4.5))

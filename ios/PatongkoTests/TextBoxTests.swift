@@ -12,4 +12,23 @@ struct TextBoxTests {
     #expect(String(repeating: "⚽️", count: 200).asLine(atMost: 255).utf16.count <= 255)
     #expect("ข่าวเช้า".asLine(atMost: 255) == "ข่าวเช้า")
   }
+
+  @Test func knowsTheReturnKey() {
+    #expect("Serie A\n".isReturnKey(after: "Serie A"))
+    #expect("Serie\n A".isReturnKey(after: "Serie A"))
+    #expect("\n".isReturnKey(after: ""))
+    #expect("why dont".isReturnKey(after: "why don") == false)
+  }
+
+  @Test func autocorrectCanFixTheLastWordAtTheSameMoment() {
+    #expect("why don't\n".isReturnKey(after: "why dont"))
+    #expect("the\n".isReturnKey(after: "teh"))
+  }
+
+  @Test func pastedTextIsNoReturnKey() {
+    #expect("Results\nstories\n".isReturnKey(after: "") == false)
+    #expect("Football\n".isReturnKey(after: "") == false)
+    #expect("News about gold\n".isReturnKey(after: "News ") == false)
+    #expect("News\nand stories".isReturnKey(after: "News") == false)
+  }
 }

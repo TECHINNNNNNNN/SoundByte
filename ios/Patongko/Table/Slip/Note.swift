@@ -4,6 +4,7 @@ enum Note: String {
   case cantPlay = "It won't play right now"
   case episodeFailed = "An episode didn't work"
   case confirmEmail = "Confirm your email"
+  case cardDeclined = "Your card didn't work"
   case nothingLeft = "Nothing left this month"
   case notEnough = "Not enough for all shows"
 
@@ -11,18 +12,19 @@ enum Note: String {
   var act: String? {
     switch self {
     case .cantLoad: "Try again"
-    case .episodeFailed: "See why"
+    case .episodeFailed, .cardDeclined: "See why"
     default: nil
     }
   }
 
   static func pick(
-    cantLoad: Bool, cantPlay: Bool, episodeFailed: Bool, emailConfirmed: Bool, shows: [Show]
+    cantLoad: Bool, cantPlay: Bool, episodeFailed: Bool, emailConfirmed: Bool, cardDeclined: Bool, shows: [Show]
   ) -> Note? {
     if cantLoad { return .cantLoad }
     if cantPlay { return .cantPlay }
     if episodeFailed { return .episodeFailed }
     if !emailConfirmed { return .confirmEmail }
+    if cardDeclined { return .cardDeclined }
 
     let waiting = shows.filter { $0.outOfTokensUntil != nil }.count
     if waiting == 0 { return nil }

@@ -47,6 +47,14 @@ extension PenStroke {
       [120, -1, 192, 6, 196, 28], [199, 52, 130, 58, 84, 56], [32, 55, 3, 45, 4, 28], [6, 11, 60, 3, 132, 6],
     ]
   )
+  // A long, low box
+  static let bar = PenStroke(
+    box: CGSize(width: 300, height: 17), start: CGPoint(x: 1.6, y: 2),
+    curves: [
+      [90, 0.8, 200, 2.4, 298.4, 1.4], [299.4, 6, 298.6, 11, 299, 15.6], [200, 14.8, 100, 16.6, 1.2, 15.4],
+      [0.8, 11, 1.8, 6, 1, 1.2],
+    ]
+  )
   static let play = PenStroke(
     box: CGSize(width: 20, height: 21), start: CGPoint(x: 4, y: 2.4),
     curves: [[4.4, 8, 3.7, 13, 4.2, 18.8], [9, 16.4, 13.6, 13.6, 17.8, 10.4], [13.4, 7.4, 8.8, 4.8, 3.6, 2.6]]

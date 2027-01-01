@@ -5,7 +5,7 @@ import Testing
 struct ShowsTests {
   // A server that says what we want
   private final class Pretend {
-    var answers = ["/api/digests": "[]", "/api/auth/me": #"{ "user": { "emailVerified": true } }"#]
+    var answers = ["/api/digests": "[]"]
     var sent: [String] = []
     var whenSent: () async throws -> Void = {}
 
@@ -50,15 +50,13 @@ struct ShowsTests {
 
   private let lost = Server.Problem(errorDescription: "Can't connect")
 
-  @Test func looksAtTheShowsAndTheEmail() async {
+  @Test func looksAtTheShows() async {
     let server = Pretend()
     let shows = Shows(ask: server.ask)
     #expect(shows.all == nil)
 
-    server.answers["/api/auth/me"] = #"{ "user": { "emailVerified": false } }"#
     await shows.look()
-    #expect(shows.all?.isEmpty == true)
-    #expect(!shows.cantLoad && !shows.emailConfirmed)
+    #expect(shows.all?.isEmpty == true && !shows.cantLoad)
   }
 
   @Test func withoutInternetItSaysSoAndKeepsWhatItHad() async {
@@ -67,7 +65,7 @@ struct ShowsTests {
 
     server.answers = [:]
     await shows.look()
-    #expect(shows.cantLoad && shows.all != nil && shows.emailConfirmed)
+    #expect(shows.cantLoad && shows.all != nil)
 
     server.answers["/api/digests"] = "[]"
     await shows.look()
@@ -77,10 +75,7 @@ struct ShowsTests {
   // Opens the app with an answer from some time ago, about one show
   private func open(_ server: Pretend, answeredAgo: TimeInterval, nextIn: TimeInterval) -> Shows {
     let now = Date.now
-    let saved = [
-      "/api/digests": "[\(show("Old", next: now + nextIn))]",
-      "/api/auth/me": #"{ "user": { "emailVerified": false } }"#,
-    ]
+    let saved = ["/api/digests": "[\(show("Old", next: now + nextIn))]"]
     return Shows(ask: server.ask) { path in
       saved[path].map { SavedAnswer(data: Data($0.utf8), time: now - answeredAgo) }
     }
@@ -89,11 +84,11 @@ struct ShowsTests {
   @Test func startsWithTheLastAnswerUntilTheNewOneComes() async {
     let server = Pretend()
     let shows = open(server, answeredAgo: 3600, nextIn: 3600)
-    #expect(shows.all?.map(\.title) == ["Old"] && !shows.emailConfirmed)
+    #expect(shows.all?.map(\.title) == ["Old"])
     #expect(!shows.mayBeOld) // Nothing has come due since then
 
     await shows.look()
-    #expect(shows.all?.isEmpty == true && shows.emailConfirmed)
+    #expect(shows.all?.isEmpty == true)
   }
 
   @Test func knowsWhenThereIsProbablyANewerEpisode() async {

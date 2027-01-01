@@ -34,7 +34,7 @@ const router = express.Router();
 const EPISODE = { id: true, audioUrl: true, createdAt: true };
 
 // Saves a change to a show they already have, and answers
-async function saveChanges(digest, wanted, user, res) {
+async function saveChanges(digest, wanted, { user, isFromApp }, res) {
   const updates = {};
   const fields = [
     'title', 'searchQuery', 'frequency', 'audioLength', 'language', 'mood', 'hosts', 'isActive',
@@ -66,7 +66,7 @@ async function saveChanges(digest, wanted, user, res) {
     });
 
     const problem = digestProblem(edited, {
-      isPro, otherActive, paymentFailed: await paymentFailed(prisma, user.id)
+      isPro, otherActive, paymentFailed: await paymentFailed(prisma, user.id), isFromApp
     });
     if (problem) {
       const { status, ...body } = problem;
@@ -90,7 +90,7 @@ async function saveChanges(digest, wanted, user, res) {
 
   // An earlier day can mean one more episode this month
   if (costMayChange || updates.nextGenerationAt) {
-    const noRoom = await stripeService.noRoomFor(user.id, { ...digest, ...updates }, digest);
+    const noRoom = await stripeService.noRoomFor(user.id, { ...digest, ...updates }, { before: digest, isFromApp });
     if (noRoom) return res.status(403).json(noRoom);
   }
 
@@ -230,7 +230,7 @@ router.post('/', authenticateToken, async (req, res) => {
     // show here. Whatever they changed on the paper meanwhile is saved, and nobody gets the same show twice.
     const pressedAgain = async () => {
       const show = id && await prisma.digest.findFirst({ where: { id, userId: req.user.id } });
-      if (show) await saveChanges(show, rightAway === true ? choices : { ...choices, ...time }, req.user, res);
+      if (show) await saveChanges(show, rightAway === true ? choices : { ...choices, ...time }, req, res);
       return Boolean(show);
     };
     if (await pressedAgain()) return;
@@ -242,7 +242,7 @@ router.post('/', authenticateToken, async (req, res) => {
 
     const problem = digestProblem(
       { frequency, audioLength, isActive: true },
-      { isPro, otherActive, paymentFailed: await paymentFailed(prisma, req.user.id) }
+      { isPro, otherActive, paymentFailed: await paymentFailed(prisma, req.user.id), isFromApp: req.isFromApp }
     );
     if (problem) {
       const { status, ...body } = problem;
@@ -259,7 +259,8 @@ router.post('/', authenticateToken, async (req, res) => {
 
     const noRoom = await stripeService.noRoomFor(
       req.user.id,
-      { id, frequency, audioLength, timezone: tz, isActive: true, ...first }
+      { id, frequency, audioLength, timezone: tz, isActive: true, ...first },
+      { isFromApp: req.isFromApp }
     );
     if (noRoom) return res.status(403).json(noRoom);
 
@@ -295,7 +296,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
       return res.status(404).json({ error: "This show isn't here anymore." });
     }
 
-    await saveChanges(digest, req.body, req.user, res);
+    await saveChanges(digest, req.body, req, res);
   } catch (error) {
     console.error('Update digest error:', error);
     res.status(500).json({ error: "We couldn't change this show. Please try again." });
@@ -342,9 +343,8 @@ router.post('/:id/generate', authenticateToken, async (req, res) => {
       return res.status(409).json({ error: 'This episode is already being made.' });
     }
     if (error instanceof NotEnough) {
-      return res.status(403).json({
-        error: `There isn't enough left this month for another episode. ${await stripeService.tokenHint(req.user.id)}`
-      });
+      const hint = await stripeService.tokenHint(req.user.id, { isFromApp: req.isFromApp });
+      return res.status(403).json({ error: `There isn't enough left this month for another episode. ${hint}` });
     }
     if (error instanceof ThrownAway) {
       return res.status(404).json({ error: "This show isn't here anymore." });
