@@ -60,9 +60,14 @@ model Session {
   userId       String
   expires      DateTime
   createdAt    DateTime @default(now())
+  // The login this one was swapped for. It stays until this one is used, in case this one never arrived.
+  replacesId   String?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replaces   Session?  @relation("Replaced", fields: [replacesId], references: [id], onDelete: Cascade)
+  replacedBy Session[] @relation("Replaced")
 
+  @@index([replacesId])
   @@map("sessions")
 }
 

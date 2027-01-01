@@ -22,7 +22,8 @@ test('gives back both tokens, and the database never sees them', async t => {
     id: sessionOf(accessToken),
     sessionToken: hashToken(refreshToken),
     userId: 'ann',
-    expires: new Date('2027-01-06T09:00:00Z')
+    expires: new Date('2027-01-06T09:00:00Z'),
+    replacesId: null
   })
   assert.ok(![accessToken, refreshToken].some(token => JSON.stringify(db.saved).includes(token)))
 })
@@ -34,5 +35,6 @@ test('two logins never share a token', async () => {
 })
 
 test('gives no login when something alongside it fails', async () => {
-  await assert.rejects(openSession(fakeDb(), 'ann', [Promise.reject(new Error('already gone'))]), /already gone/)
+  const alongside = [Promise.reject(new Error('already gone'))]
+  await assert.rejects(openSession(fakeDb(), 'ann', { alongside }), /already gone/)
 })
