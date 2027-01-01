@@ -10,6 +10,9 @@ struct Show: Decodable, Identifiable {
   let mood: String
   let language: String
   let hosts: String
+  let preferredHour: Int // When an episode arrives, on the clock of `timezone`
+  let preferredMinute: Int
+  let timezone: String // Like "Asia/Bangkok"
   let isActive: Bool
   let nextGenerationAt: Date? // Nil while the first one waits for a confirmed email
   let outOfTokensUntil: Date? // Set when they can't pay for the next episode

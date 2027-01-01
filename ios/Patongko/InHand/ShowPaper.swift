@@ -1,12 +1,13 @@
 import SwiftUI
 
-// One show in your hand: what it is, its newest episode, and the way to all of them
+// One show in your hand: what it is, its newest episode, and what you can do with it
 struct ShowPaper: View {
   let show: Show
   let mayBeOld: Bool // Then there's probably a newer episode, so the lines about that stay empty for a moment
   let emailConfirmed: Bool
   let sound: Sound
   let openEpisodes: () -> Void
+  let change: () -> Void
 
   var body: some View {
     ViewThatFits(in: .vertical) {
@@ -32,9 +33,14 @@ struct ShowPaper: View {
         .opacity(mayBeOld ? 0 : 1)
         .animation(.easeOut(duration: 0.4), value: mayBeOld)
         .disabled(mayBeOld)
-        Tool(drawing: .list, name: "All episodes", action: openEpisodes)
-          .padding(.top, 10)
       }
+      HStack(alignment: .top, spacing: 0) {
+        if !show.deliveries.isEmpty {
+          Tool(drawing: .list, name: "All episodes", action: openEpisodes)
+        }
+        Tool(drawing: .pencil, name: "Change", action: change)
+      }
+      .padding(.top, 10)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

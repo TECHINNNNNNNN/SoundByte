@@ -11,15 +11,18 @@ final class Shows {
 
   private let ask: (_ path: String) async throws -> Data
   private let lastAnswer: (_ path: String) -> SavedAnswer?
+  private let send: (_ method: Server.Method, _ path: String, _ body: any Encodable) async throws -> Void
   @ObservationIgnored private var lastLook = Date.distantPast
 
   // Starts with what the server said the last time, because it can take seconds to answer
   init(
     ask: @escaping (_ path: String) async throws -> Data,
-    lastAnswer: @escaping (_ path: String) -> SavedAnswer? = { _ in nil }
+    lastAnswer: @escaping (_ path: String) -> SavedAnswer? = { _ in nil },
+    send: @escaping (_ method: Server.Method, _ path: String, _ body: any Encodable) async throws -> Void = { _, _, _ in }
   ) {
     self.ask = ask
     self.lastAnswer = lastAnswer
+    self.send = send
     guard let saved = lastAnswer(Self.list), let shows = try? Show.list(from: saved.data) else { return }
     all = shows
     lastLook = saved.time
@@ -41,6 +44,17 @@ final class Shows {
 
   func episodes(of show: Show.ID) -> Episodes {
     Episodes(of: show, ask: ask, lastAnswer: lastAnswer)
+  }
+
+  // When these two are done, the table already has the new show, or the change
+  func order(_ order: Order) async throws {
+    try await send(.post, Self.list, order.ready)
+    await look()
+  }
+
+  func change(_ show: Show.ID, to order: Order) async throws {
+    try await send(.put, "\(Self.list)/\(show)", order.ready)
+    await look()
   }
 
   // Sees every 5 seconds if there may be news. The server is only asked when there is.

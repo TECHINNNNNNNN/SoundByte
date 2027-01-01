@@ -9,13 +9,9 @@ struct Table: View {
   @State private var sound = Sound()
   @State private var held: Held?
 
-  init(
-    ask: @escaping (_ path: String) async throws -> Data,
-    lastAnswer: @escaping (_ path: String) -> SavedAnswer?,
-    logOut: @escaping () async -> Void
-  ) {
-    self.logOut = logOut
-    _shows = State(initialValue: Shows(ask: ask, lastAnswer: lastAnswer))
+  init(account: Account) {
+    logOut = account.logOut
+    _shows = State(initialValue: Shows(ask: account.ask, lastAnswer: account.lastAnswer, send: account.send))
   }
 
   var body: some View {
@@ -75,6 +71,6 @@ struct Table: View {
     Telephone(newest: sure.newest, sound: sound)
     Steam()
     Bills(shows: all, mayBeOld: shows.mayBeOld, emailConfirmed: shows.emailConfirmed, sound: sound, held: $held)
-    OrderBook(count: shows.all?.count, logOut: logOut)
+    OrderBook(count: shows.all?.count, held: $held, logOut: logOut)
   }
 }

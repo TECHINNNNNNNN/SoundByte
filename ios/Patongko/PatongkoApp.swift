@@ -13,7 +13,7 @@ struct PatongkoApp: App {
         if isUnitTest {
           EmptyView()
         } else if account.isLoggedIn {
-          Table(ask: account.ask, lastAnswer: account.lastAnswer, logOut: account.logOut)
+          Table(account: account)
         } else {
           LogIn(logIn: account.logIn)
         }

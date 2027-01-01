@@ -25,7 +25,7 @@ struct EpisodesPaper: View {
         }
       }
       // With room for the line under the one that's playing
-      .frame(height: isShort ? CGFloat(show.episodeCount) * EpisodeRow.height + em * 1.3 + EpisodeList.edge * 2 : nil)
+      .frame(height: isShort ? CGFloat(show.episodeCount) * EpisodeRow.height + em * 1.3 + SoftEdges.height * 2 : nil)
       .animation(.easeOut(duration: 0.4), value: episodes.all == nil)
 
       HStack(alignment: .top, spacing: 0) {

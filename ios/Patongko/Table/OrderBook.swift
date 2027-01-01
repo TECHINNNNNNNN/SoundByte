@@ -3,13 +3,24 @@ import SwiftUI
 // The order book. Its page is for a new show, and its cover has your account.
 struct OrderBook: View {
   let count: Int? // How many shows there are, or nil while we don't know yet
+  @Binding var held: Held?
   let logOut: () async -> Void
 
   var body: some View {
     ZStack(alignment: .topLeading) {
       Sheet(place: .orderBook) { OrderPage(count: count) }
+      // You can press the whole page, like a bill
+      GeometryReader { page in
+        Button { held = Held(paper: .order, spot: page.frame(in: .global)) } label: {
+          Color.clear.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(OrderPage.button(count: count))
+      }
+      .onPhoto(Place.orderBook.paper)
       Sheet(place: .cover) { Cover(logOut: logOut) }
     }
+    .sensoryFeedback(.impact, trigger: held?.paper == .order) { _, isInHand in isInHand }
   }
 }
 
@@ -25,12 +36,15 @@ struct OrderPage: View {
       Hand("News, friends or spicy", .pencil)
         .padding(.bottom, em * 0.14)
       Hand("2, 5 or 10 minutes", .pencil)
-      Hand(count == 0 ? "Order your first show" : "Order a show", .red, size: 1.1)
+      Hand(Self.button(count: count), .red, size: 1.1)
         .circled(.red)
         .padding(.top, em * 0.32)
         .padding(.leading, em * -0.5)
+        .accessibilityHidden(true) // The button on top of the page says it
     }
   }
+
+  static func button(count: Int?) -> String { count == 0 ? "Order your first show" : "Order a show" }
 }
 
 private struct Cover: View {

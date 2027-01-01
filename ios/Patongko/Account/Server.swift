@@ -21,13 +21,17 @@ struct Server {
 
   private static let address = URL(string: Bundle.main.object(forInfoDictionaryKey: "API_URL") as! String)!
 
-  func ask(_ path: String, token: String? = nil, body: [String: String]? = nil) async throws -> Data {
+  enum Method: String { case get = "GET", post = "POST", put = "PUT" }
+
+  func ask(
+    _ path: String, _ method: Method = .get, token: String? = nil, body: (any Encodable)? = nil
+  ) async throws -> Data {
     var request = URLRequest(url: Self.address.appending(path: path))
+    request.httpMethod = method.rawValue
     if let token {
       request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     }
     if let body {
-      request.httpMethod = "POST"
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
       request.httpBody = try JSONEncoder().encode(body)
     }

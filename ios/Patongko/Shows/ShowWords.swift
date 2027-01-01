@@ -14,7 +14,7 @@ extension Show {
 
   // "Every day, 2 minutes"
   var rhythm: String {
-    let often = ["daily": "Every day", "weekly": "Every week", "monthly": "Every month"][frequency]
+    let often = Options.frequencies.name(of: frequency).map { "Every \($0)" }
     return [often, "\(audioLength) minutes"].compactMap(\.self).joined(separator: ", ")
   }
 
@@ -28,8 +28,8 @@ extension Show {
     return "Next: \(date.dayAndTime(now: now))"
   }
 
-  private var moodName: String? { ["news": "News", "friends": "Friends", "spicy": "Spicy"][mood] }
-  private var languageName: String? { ["english": "English", "thai": "Thai"][language] }
+  private var moodName: String? { Options.moods.name(of: mood) }
+  private var languageName: String? { Options.languages.name(of: language) }
 }
 
 extension Show.Progress {

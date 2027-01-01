@@ -12,10 +12,10 @@ struct Bill: View {
   @Environment(\.pixel) private var pixel
 
   var body: some View {
-    let isInHand = held?.show == show.id
+    let isInHand = held?.paper == .show(show.id)
 
     GeometryReader { bill in
-      let open = { held = Held(show: show.id, spot: spot(on: bill.frame(in: .global))) }
+      let open = { held = Held(paper: .show(show.id), spot: spot(on: bill.frame(in: .global))) }
 
       ZStack(alignment: .topLeading) {
         Image(picture)

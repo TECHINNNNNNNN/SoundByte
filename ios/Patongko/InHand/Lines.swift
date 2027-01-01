@@ -36,6 +36,18 @@ struct Fact: View {
   }
 }
 
+// What went wrong, in the same words as the server's
+struct Trouble: View {
+  let text: String
+  init(_ text: String) { self.text = text }
+
+  var body: some View {
+    Hand(text, .name, lineHeight: 1.35)
+      .padding(.vertical, 8)
+      .onAppear { AccessibilityNotification.Announcement(text).post() }
+  }
+}
+
 extension String {
   // Then its lines need more room, for the vowels above and under the letters
   fileprivate var isThai: Bool { unicodeScalars.contains { (0x0E00...0x0E7F).contains($0.value) } }

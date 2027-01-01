@@ -7,6 +7,7 @@ struct ShowTests {
     let shows = try Show.list(from: Data("""
       [{ "id": "t", "userId": "u", "title": "ข่าวเช้า", "searchQuery": "Rain", "frequency": "daily", "audioLength": 2,
          "language": "thai", "mood": "friends", "hosts": "classic", "isActive": true,
+         "preferredHour": 9, "preferredMinute": 5, "timezone": "Asia/Bangkok",
          "nextGenerationAt": "2027-01-01T02:00:00.000Z", "nextTryAt": null, "progress": { "step": 2, "secondsLeft": null },
          "deliveries": [{ "id": "t1", "audioUrl": "https://test.example/t1.mp3", "hook": null,
                           "createdAt": "2026-12-31T01:30:00.000Z" }],
@@ -15,6 +16,7 @@ struct ShowTests {
 
     let show = try #require(shows.first)
     #expect(show.title == "ข่าวเช้า")
+    #expect(show.preferredHour == 9 && show.preferredMinute == 5)
     #expect(show.nextGenerationAt == Date(timeIntervalSince1970: 1_798_768_800))
     #expect(show.outOfTokensUntil == nil)
     #expect(show.progress?.step == 2)
@@ -41,7 +43,7 @@ extension Show {
   ) -> Show {
     Show(
       id: title, title: title, searchQuery: "", frequency: frequency, audioLength: 2, mood: mood, language: language,
-      hosts: hosts, isActive: isActive,
+      hosts: hosts, preferredHour: 7, preferredMinute: 30, timezone: "Asia/Bangkok", isActive: isActive,
       nextGenerationAt: next, outOfTokensUntil: outOfTokensUntil, nextTryAt: nextTry,
       progress: step.map { Progress(step: $0, secondsLeft: nil) }, deliveries: episodes,
       _count: Count(deliveries: episodes.count)

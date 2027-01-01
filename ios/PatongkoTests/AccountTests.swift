@@ -14,7 +14,7 @@ private final class PretendServer {
   func answer(_ request: URLRequest) async throws -> (Data, URLResponse) {
     let path = request.url!.lastPathComponent
     let body = request.httpBody.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
-    asked.append(path + (body["refreshToken"].map { " \($0)" } ?? ""))
+    asked.append((request.httpMethod == "PUT" ? "PUT " : "") + path + (body["refreshToken"].map { " \($0)" } ?? ""))
     await Task.yield()
     if isOffline { throw URLError(.notConnectedToInternet) }
 
@@ -106,6 +106,14 @@ final class AccountTests {
     _ = try await account.ask("/api/auth/me")
     #expect(server.asked == ["login", "me", "refresh r1", "me"])
     #expect(keychain.read() == Tokens(accessToken: "a2", refreshToken: "r2"))
+  }
+
+  @Test func sendingGetsNewTokensTooAndKeepsNoAnswer() async throws {
+    let account = try await loggedIn()
+    server.goodAccess = "ran out"
+    try await account.send(.put, "/api/digests/s", ["title": "News"])
+    #expect(server.asked == ["login", "PUT s", "refresh r1", "PUT s"])
+    #expect(account.lastAnswer(to: "/api/digests/s") == nil)
   }
 
   @Test func threeQuestionsAtOnceGetNewTokensOnlyOnce() async throws {

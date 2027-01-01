@@ -20,7 +20,7 @@ final class Account {
   }
 
   func logIn(email: String, password: String) async throws {
-    let answer = try await server.ask("/api/auth/app/login", body: ["email": email, "password": password])
+    let answer = try await server.ask("/api/auth/app/login", .post, body: ["email": email, "password": password])
     keep(try JSONDecoder().decode(Tokens.self, from: answer))
   }
 
@@ -30,21 +30,19 @@ final class Account {
     forget()
     // If new tokens were just on their way, those are the ones to end
     guard let newest = (try? await renewing?.value) ?? last else { return }
-    _ = try? await server.ask("/api/auth/app/logout", body: ["refreshToken": newest.refreshToken])
+    _ = try? await server.ask("/api/auth/app/logout", .post, body: ["refreshToken": newest.refreshToken])
   }
 
-  // Asks the server something as this person. If the access token is too old, it gets new ones and asks once more.
-  // If the login was ended somewhere else, by a new password for example, it ends here too.
+  // Asks the server something as this person
   func ask(_ path: String) async throws -> Data {
-    guard let tokens else { throw Self.loggedOut }
-    let answer: Data
-    do {
-      answer = try await server.ask(path, token: tokens.accessToken)
-    } catch let problem as Server.Problem where problem.status == 401 {
-      answer = try await server.ask(path, token: renew(tokens).accessToken)
-    }
+    let answer = try await withToken { try await server.ask(path, token: $0) }
     if isLoggedIn { saved.save(answer, for: path) } // They may have logged out in the meantime
     return answer
+  }
+
+  // Sends the server something as this person, like an order
+  func send(_ method: Server.Method, _ path: String, _ body: any Encodable) async throws {
+    _ = try await withToken { try await server.ask(path, method, token: $0, body: body) }
   }
 
   // What the server said the last time, also without internet
@@ -53,6 +51,17 @@ final class Account {
   }
 
   private static let loggedOut = Server.Problem(status: 401, errorDescription: "Please log in again")
+
+  // If the access token is too old, it gets new ones and tries once more. The server did nothing the first time then.
+  // If the login was ended somewhere else, by a new password for example, it ends here too.
+  private func withToken(_ work: (_ accessToken: String) async throws -> Data) async throws -> Data {
+    guard let tokens else { throw Self.loggedOut }
+    do {
+      return try await work(tokens.accessToken)
+    } catch let problem as Server.Problem where problem.status == 401 {
+      return try await work(renew(tokens).accessToken)
+    }
+  }
 
   // Many questions can find out at the same time that the token is too old. Only the first one gets new ones.
   private func renew(_ old: Tokens) async throws -> Tokens {
@@ -69,7 +78,7 @@ final class Account {
   // If the answer gets lost, the old ones still work, so the next question just tries again
   private func swap(_ old: Tokens) async throws -> Tokens {
     do {
-      let answer = try await server.ask("/api/auth/app/refresh", body: ["refreshToken": old.refreshToken])
+      let answer = try await server.ask("/api/auth/app/refresh", .post, body: ["refreshToken": old.refreshToken])
       let new = try JSONDecoder().decode(Tokens.self, from: answer)
       if tokens == old { keep(new) } // They may have logged out in the meantime
       return new

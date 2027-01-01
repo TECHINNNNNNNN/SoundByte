@@ -1,7 +1,7 @@
 import SwiftUI
 
 // A small drawing for a button, each line one stroke of a pen, in a box of 24 by 24.
-// The same ones as the website's drawings.ts, and one more.
+// The same ones as the website's drawings.ts, and a few more.
 struct Drawing: Shape {
   let lines: @Sendable (inout Path) -> Void
 
@@ -22,6 +22,30 @@ extension Drawing {
       pen.move(to: CGPoint(x: 8, y: height))
       pen.addLine(to: CGPoint(x: 20, y: height + tilt))
     }
+  }
+  static let pencil = Drawing { pen in
+    pen.move(to: CGPoint(x: 4.5, y: 19.6))
+    pen.addLine(to: CGPoint(x: 5.5, y: 15))
+    pen.addLine(to: CGPoint(x: 16.2, y: 4.2))
+    pen.addCurve(to: CGPoint(x: 19.5, y: 4.4), control1: CGPoint(x: 17.4, y: 3.2), control2: CGPoint(x: 18.7, y: 3.5))
+    pen.addCurve(to: CGPoint(x: 19.5, y: 7.6), control1: CGPoint(x: 20.4, y: 5.3), control2: CGPoint(x: 20.5, y: 6.6))
+    pen.addLine(to: CGPoint(x: 8.9, y: 18.4))
+    pen.closeSubpath()
+    pen.move(to: CGPoint(x: 14.3, y: 6.2))
+    pen.addLine(to: CGPoint(x: 17.7, y: 9.5))
+  }
+  static let box = Drawing { pen in
+    pen.move(to: CGPoint(x: 3.2, y: 4.2))
+    pen.addQuadCurve(to: CGPoint(x: 20.6, y: 3.2), control: CGPoint(x: 12, y: 2.8))
+    pen.addQuadCurve(to: CGPoint(x: 20.9, y: 20.4), control: CGPoint(x: 21.5, y: 12))
+    pen.addQuadCurve(to: CGPoint(x: 3.4, y: 21), control: CGPoint(x: 12, y: 21.3))
+    pen.addQuadCurve(to: CGPoint(x: 3.6, y: 3.3), control: CGPoint(x: 2.7, y: 12))
+  }
+  // A quick one, so it runs out of the box
+  static let tick = Drawing { pen in
+    pen.move(to: CGPoint(x: 6, y: 11.6))
+    pen.addQuadCurve(to: CGPoint(x: 10.8, y: 18), control: CGPoint(x: 9, y: 14.2))
+    pen.addQuadCurve(to: CGPoint(x: 22.6, y: 0.6), control: CGPoint(x: 14.6, y: 8.4))
   }
   static let back = Drawing { pen in
     pen.move(to: CGPoint(x: 9, y: 5))

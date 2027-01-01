@@ -9,7 +9,8 @@ struct EpisodesTests {
     }
     return Data("""
       { "id": "s", "title": "Show", "searchQuery": "", "frequency": "daily", "audioLength": 2, "mood": "news",
-        "language": "thai", "hosts": "classic", "isActive": true, "deliveries": [\(list.joined(separator: ","))],
+        "language": "thai", "hosts": "classic", "preferredHour": 9, "preferredMinute": 0,
+        "timezone": "Asia/Bangkok", "isActive": true, "deliveries": [\(list.joined(separator: ","))],
         "_count": { "deliveries": \(episodes.count) } }
       """.utf8)
   }

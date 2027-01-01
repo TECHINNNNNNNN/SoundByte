@@ -44,7 +44,8 @@ struct ShowsTests {
     let next = (now + nextIn).formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
     let old = """
       [{ "id": "s", "title": "Old", "searchQuery": "", "frequency": "daily", "audioLength": 2, "mood": "news",
-         "language": "thai", "hosts": "classic", "isActive": true, "nextGenerationAt": "\(next)", "deliveries": [],
+         "language": "thai", "hosts": "classic", "preferredHour": 9, "preferredMinute": 0,
+         "timezone": "Asia/Bangkok", "isActive": true, "nextGenerationAt": "\(next)", "deliveries": [],
          "_count": { "deliveries": 0 } }]
       """
     let saved = ["/api/digests": old, "/api/auth/me": #"{ "user": { "emailVerified": false } }"#]
@@ -78,6 +79,25 @@ struct ShowsTests {
     #expect(!shows.mayBeOld && !shows.cantLoad)
 
     #expect(!open(server, answeredAgo: 30, nextIn: -10).mayBeOld) // They only switched apps
+  }
+
+  @Test func sendsAnOrderOrAChangeAndThenLooksAgain() async throws {
+    let server = Pretend()
+    var sent: [String] = []
+    let shows = Shows(ask: server.ask, send: { method, path, body in
+      sent.append("\(method.rawValue) \(path) \((body as? Order)?.title ?? "")")
+    })
+    try await shows.order(Order(title: " Football "))
+    #expect(shows.all != nil) // It looked, so the new show is on the table
+
+    try await shows.change("s", to: Order(title: "News"))
+    #expect(sent == ["POST /api/digests Football", "PUT /api/digests/s News"])
+  }
+
+  @Test func whenSendingFailsItSaysWhy() async {
+    let shows = Shows(ask: Pretend().ask, send: { _, _, _ in throw URLError(.notConnectedToInternet) })
+    await #expect(throws: URLError.self) { try await shows.order(Order()) }
+    await #expect(throws: URLError.self) { try await shows.change("s", to: Order()) }
   }
 
   @Test func onlyLooksAgainWhenThereMayBeNews() {
