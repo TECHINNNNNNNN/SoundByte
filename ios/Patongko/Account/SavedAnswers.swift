@@ -22,6 +22,10 @@ struct SavedAnswers {
     try? JSONEncoder().encode(SavedAnswer(data: answer, time: .now)).write(to: file(path), options: .atomic)
   }
 
+  func forget(_ path: String) {
+    try? FileManager.default.removeItem(at: file(path))
+  }
+
   func clear() {
     try? FileManager.default.removeItem(at: folder)
   }

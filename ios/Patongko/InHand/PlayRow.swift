@@ -1,9 +1,9 @@
 import SwiftUI
 
-// Plays one episode: "Listen to the newest" with its day behind it, or how far it is
+// Plays an episode or a clip: "Listen to the newest" with its day behind it, or how far it is
 struct PlayRow: View {
   let words: String
-  let day: String
+  var day: String?
   let track: Track
   let sound: Sound
 
@@ -20,12 +20,12 @@ struct PlayRow: View {
             .frame(width: em * 1.1, height: em * 1.2)
           Hand(isOn ? "Stop" : words, .red)
             .underlined(.red)
-          if isOn { Clock(sound: sound) } else { Hand(day, .pencil, lines: 1) }
+          if isOn { Clock(sound: sound) } else if let day { Hand(day, .pencil, lines: 1) }
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
       }
       .buttonStyle(Pressed())
-      .accessibilityLabel(isOn ? "Stop" : "\(words), \(day)")
+      .accessibilityLabel(isOn ? "Stop" : [words, day].compactMap(\.self).joined(separator: ", "))
       PlayLine(track: track, sound: sound)
     }
     .animation(.easeOut(duration: 0.2), value: isOn)

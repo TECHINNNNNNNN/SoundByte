@@ -13,7 +13,7 @@ final class Episodes {
 
   init(
     of show: Show.ID, ask: @escaping Server.Ask, lastAnswer: (_ path: String) -> SavedAnswer?,
-    send: @escaping Server.Send = { _, _, _, _ in }
+    send: @escaping Server.Send = { _, _, _, _ in Data() }
   ) {
     path = "/api/digests/\(show)"
     self.ask = ask
@@ -32,7 +32,7 @@ final class Episodes {
 
   func throwAway(_ episode: Episode.ID) async throws {
     do {
-      try await send(.delete, "/api/digests/audio/\(episode)", nil, Server.patience)
+      _ = try await send(.delete, "/api/digests/audio/\(episode)", nil, Server.patience)
     } catch let problem as Server.Problem where problem.status == 404 {} // It was gone already
     all?.removeAll { $0.id == episode }
   }

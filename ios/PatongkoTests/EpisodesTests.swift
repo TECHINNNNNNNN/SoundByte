@@ -52,6 +52,7 @@ struct EpisodesTests {
     let episodes = Episodes(of: "s") { _ in answer(["c", "b", "a"]) } lastAnswer: { _ in nil } send: { method, path, _, _ in
       sent.append("\(method.rawValue) \(path)")
       if let problem { throw problem }
+      return Data()
     }
     await episodes.look()
     try await episodes.throwAway("b")

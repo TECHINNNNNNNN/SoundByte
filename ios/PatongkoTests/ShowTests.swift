@@ -22,7 +22,7 @@ struct ShowTests {
     #expect(show.progress?.step == 2)
     #expect(show.episodeCount == 307)
     let file = URL(string: "https://test.example/t1.mp3")!
-    #expect(shows.newest == Track(id: "t1", show: "t", name: "ข่าวเช้า", file: file))
+    #expect(shows.newest == Track(id: "t1", from: "t", name: "ข่าวเช้า", file: file))
   }
 
   @Test func aNewEpisodeIsNewerThanTheLastOne() {

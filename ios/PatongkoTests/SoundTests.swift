@@ -6,10 +6,10 @@ private final class ThisBundle {}
 
 struct SoundTests {
   private let show = Track(
-    id: "show", show: "s", name: "Show",
+    id: "show", from: "s", name: "Show",
     file: Bundle(for: ThisBundle.self).url(forResource: "show", withExtension: "mp3")!
   )
-  private var other: Track { Track(id: "other", show: "o", name: "Other", file: show.file) }
+  private var other: Track { Track(id: "other", from: "o", name: "Other", file: show.file) }
 
   private func quietSound() -> Sound {
     let sound = Sound()
@@ -96,7 +96,7 @@ struct SoundTests {
     sound.toggle(show, then: [other])
     #expect(try await soon { sound.length > 0 && sound.seconds > 0 })
 
-    sound.forget { $0.show == "o" }
+    sound.forget { $0.from == "o" }
     #expect(sound.playing == show) // That was another one
     sound.seek(to: sound.length - 0.5)
     #expect(try await soon { sound.playing == nil })
@@ -110,7 +110,7 @@ struct SoundTests {
 
   @Test func aBrokenFileSaysSoAndCanBeTriedAgain() async throws {
     let file = URL.temporaryDirectory.appending(path: "\(UUID()).mp3")
-    let broken = Track(id: "broken", show: "b", name: "Broken", file: file)
+    let broken = Track(id: "broken", from: "b", name: "Broken", file: file)
     let sound = quietSound()
     sound.toggle(broken)
     #expect(try await soon { sound.failed == broken && sound.playing == nil })

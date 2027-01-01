@@ -48,7 +48,7 @@ struct Trouble: View {
   }
 }
 
-extension String {
-  // Then its lines need more room, for the vowels above and under the letters
-  fileprivate var isThai: Bool { unicodeScalars.contains { (0x0E00...0x0E7F).contains($0.value) } }
+extension StringProtocol {
+  // Then its lines need more room, for the vowels above and under the letters. A price in ฿ doesn't.
+  var isThai: Bool { unicodeScalars.contains { (0x0E00...0x0E7F).contains($0.value) && $0 != "฿" } }
 }

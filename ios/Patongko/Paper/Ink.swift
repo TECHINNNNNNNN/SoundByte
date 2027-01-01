@@ -1,13 +1,14 @@
 import SwiftUI
 
 // What something is written with
-struct Ink {
+struct Ink: Hashable {
   let color: Color
   var firmness = 0.02 // How much thicker than the font, in em
   var isPencil = false
 
   static let name = Ink(color: Color(hex: 0x1F1A18), firmness: 0.035)
   static let pencil = Ink(color: Color(hex: 0x424244), firmness: 0.03, isPencil: true)
+  static let firmPencil = Ink(color: Color(hex: 0x424244), firmness: 0.06, isPencil: true)
   // The red pen marks the one main thing to press on a paper. Never a name.
   static let red = Ink(color: Color(hex: 0xAB1F18))
   // For everything else you can press

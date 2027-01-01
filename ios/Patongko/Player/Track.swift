@@ -3,7 +3,7 @@ import Foundation
 // Something to play
 struct Track: Equatable {
   let id: String
-  let show: Show.ID // The show it belongs to
-  let name: String // Of that show
+  let from: String // The id of the show or the chat it belongs to
+  let name: String
   let file: URL
 }

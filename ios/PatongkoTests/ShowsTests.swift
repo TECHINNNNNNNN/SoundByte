@@ -14,10 +14,11 @@ struct ShowsTests {
       return Data(answer.utf8)
     }
 
-    func send(_ method: Server.Method, _ path: String, _ body: (any Encodable)?, _ timeout: TimeInterval) async throws {
+    func send(_ method: Server.Method, _ path: String, _ body: (any Encodable)?, _ timeout: TimeInterval) async throws -> Data {
       let words = try body.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) } ?? ""
       sent.append("\(method.rawValue) \(path) \((body as? Order)?.title ?? words)".trimmingCharacters(in: .whitespaces))
       try await whenSent()
+      return Data()
     }
 
     func has(_ shows: String...) { answers["/api/digests"] = "[\(shows.joined(separator: ","))]" }

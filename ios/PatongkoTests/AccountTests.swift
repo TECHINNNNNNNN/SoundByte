@@ -111,9 +111,54 @@ final class AccountTests {
   @Test func sendingGetsNewTokensTooAndKeepsNoAnswer() async throws {
     let account = try await loggedIn()
     server.goodAccess = "ran out"
-    try await account.send(.put, "/api/digests/s", ["title": "News"])
+    _ = try await account.send(.put, "/api/digests/s", ["title": "News"])
     #expect(server.asked == ["login", "PUT s", "refresh r1", "PUT s"])
     #expect(account.lastAnswer(to: "/api/digests/s") == nil)
+  }
+
+  @Test func whatTheyThrowAwayIsGoneFromThePhoneToo() async throws {
+    let account = try await loggedIn()
+    _ = try await account.ask("/api/conversations/t")
+    #expect(account.lastAnswer(to: "/api/conversations/t") != nil)
+    _ = try await account.send(.delete, "/api/conversations/t", nil)
+    #expect(account.lastAnswer(to: "/api/conversations/t") == nil)
+  }
+
+  @Test func listensWithNewTokensWhenTheOldOnesRanOut() async throws {
+    var tokens: [String?] = []
+    let listening = Server(send: server.answer) { [server] request in
+      tokens.append(request.value(forHTTPHeaderField: "Authorization"))
+      let isGood = tokens.last == "Bearer \(server.goodAccess)"
+      let lines = isGood ? [#"{"id":"a"}"#, #"{"done":true}"#] : [#"{"message":"Please log in again"}"#]
+      let response = HTTPURLResponse(url: request.url!, statusCode: isGood ? 200 : 401, httpVersion: nil, headerFields: nil)!
+      return (Server.Lines { stream in
+        for line in lines { stream.yield(Data(line.utf8)) }
+        stream.finish()
+      }, response)
+    }
+    let account = Account(server: listening, keychain: keychain, saved: saved)
+    try await account.logIn(email: "ann@test.example", password: "right")
+    server.goodAccess = "ran out"
+
+    var count = 0
+    for try await _ in try await account.listen("/api/ai/answer", ["message": "Gold?"], timeout: 20) { count += 1 }
+    #expect(count == 2 && tokens == ["Bearer a1", "Bearer a2"])
+  }
+
+  @Test func aNoToAQuestionComesWithItsReason() async throws {
+    let full = Server(send: server.answer) { request in
+      let response = HTTPURLResponse(url: request.url!, statusCode: 403, httpVersion: nil, headerFields: nil)!
+      return (Server.Lines { stream in
+        stream.yield(Data(#"{"error":"Not enough left"}"#.utf8))
+        stream.finish()
+      }, response)
+    }
+    let account = Account(server: full, keychain: keychain, saved: saved)
+    try await account.logIn(email: "ann@test.example", password: "right")
+    let problem = await #expect(throws: Server.Problem.self) {
+      _ = try await account.listen("/api/ai/answer", ["message": "Gold?"], timeout: 20)
+    }
+    #expect(problem?.localizedDescription == "Not enough left" && problem?.status == 403)
   }
 
   @Test func threeQuestionsAtOnceGetNewTokensOnlyOnce() async throws {

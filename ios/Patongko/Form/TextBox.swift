@@ -2,11 +2,11 @@ import SwiftUI
 
 // A line to write on. A longer text goes on under it.
 struct TextBox: View {
-  static let most = 255 // The server's limit
-
   let label: String
+  var hidesLabel = false
   let example: String
   @Binding var text: String
+  var most = 255 // The server's limit for what's on a show
   let next: () -> Void // The return key
 
   @Environment(\.em) private var em
@@ -14,8 +14,10 @@ struct TextBox: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Hand(label, .name, size: 0.92, lineHeight: 1.35)
-        .accessibilityHidden(true)
+      if !hidesLabel {
+        Hand(label, .name, size: 0.92, lineHeight: 1.35)
+          .accessibilityHidden(true)
+      }
       TextField("", text: $text, prompt: Text(example).foregroundStyle(Ink.blue.color.opacity(0.42)), axis: .vertical)
         .lineLimit(1...4)
         .font(HandFont(size: em * 0.94).font)
@@ -35,9 +37,9 @@ struct TextBox: View {
     .onTapGesture { isTyping = true }
     .onChange(of: text) { before, now in
       let isReturn = now.count == before.count + 1 && now.filter(\.isNewline).count > before.filter(\.isNewline).count
-      if isReturn { next() }
-      let line = isReturn ? before : now.asLine(atMost: Self.most)
+      let line = isReturn ? before : now.asLine(atMost: most)
       if line != now { text = line }
+      if isReturn { next() } // Last, because it may send the text and empty the box
     }
   }
 }

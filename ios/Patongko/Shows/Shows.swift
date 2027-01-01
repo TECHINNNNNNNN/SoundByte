@@ -24,7 +24,7 @@ final class Shows {
   // Starts with what the server said the last time, because it can take seconds to answer
   init(
     ask: @escaping Server.Ask, lastAnswer: @escaping (_ path: String) -> SavedAnswer? = { _ in nil },
-    send: @escaping Server.Send = { _, _, _, _ in }
+    send: @escaping Server.Send = { _, _, _, _ in Data() }
   ) {
     self.ask = ask
     self.lastAnswer = lastAnswer
@@ -70,7 +70,7 @@ final class Shows {
   // order did get there. So without an answer, the table decides if it worked.
   func order(_ order: Order) async throws {
     do {
-      try await send(.post, Self.list, order.ready, Server.patience)
+      _ = try await send(.post, Self.list, order.ready, Server.patience)
       await lookAtShows()
     } catch {
       if (error as? Server.Problem)?.isNo == true { throw error }
@@ -83,21 +83,23 @@ final class Shows {
     seen?.contains { $0.id == order.id } ?? false
   }
 
-  // The server may get these three twice, that does no harm. So without an answer, people just press again.
+  // The server may get these four twice, that does no harm. So without an answer, people just press again.
   func change(_ show: Show.ID, to order: Order) async throws {
-    try await send(.put, "\(Self.list)/\(show)", order.ready, Server.patience)
-    await lookAtShows()
+    try await put(order.ready, to: show)
+  }
+
+  func save(_ change: Change, to show: Show.ID) async throws {
+    try await put(change, to: show)
   }
 
   // Pauses a show, or starts it again
   func turn(_ show: Show.ID, on isActive: Bool) async throws {
-    try await send(.put, "\(Self.list)/\(show)", ["isActive": isActive], Server.patience)
-    await lookAtShows()
+    try await put(Change(isActive: isActive), to: show)
   }
 
   func throwAway(_ show: Show.ID) async throws {
     do {
-      try await send(.delete, "\(Self.list)/\(show)", nil, Server.patience)
+      _ = try await send(.delete, "\(Self.list)/\(show)", nil, Server.patience)
     } catch let problem as Server.Problem where problem.status == 404 {} // It was gone already
     seen?.removeAll { $0.id == show }
     if failed?.show == show { failed = nil }
@@ -112,7 +114,7 @@ final class Shows {
     defer { asked[id] = nil }
 
     do {
-      try await send(.post, "\(Self.list)/\(id)/generate", nil, 600)
+      _ = try await send(.post, "\(Self.list)/\(id)/generate", nil, 600)
       await lookAtShows()
     } catch {
       await lookAtShows()
@@ -125,6 +127,11 @@ final class Shows {
 
   func forgetFailed() {
     failed = nil
+  }
+
+  private func put(_ change: any Encodable, to show: Show.ID) async throws {
+    _ = try await send(.put, "\(Self.list)/\(show)", change, Server.patience)
+    await lookAtShows()
   }
 
   private func show(_ id: Show.ID) -> Show? {

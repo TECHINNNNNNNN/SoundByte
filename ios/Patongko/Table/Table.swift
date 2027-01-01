@@ -6,18 +6,24 @@ struct Table: View {
 
   @Environment(\.scenePhase) private var scenePhase
   @State private var shows: Shows
+  @State private var talks: Talks
   @State private var sound = Sound()
   @State private var held: Held?
 
   init(account: Account) {
     logOut = account.logOut
     _shows = State(initialValue: Shows(ask: account.ask, lastAnswer: account.lastAnswer, send: account.send))
+    _talks = State(
+      initialValue: Talks(
+        ask: account.ask, lastAnswer: account.lastAnswer, send: account.send, listen: account.listen
+      )
+    )
   }
 
   var body: some View {
     ZStack {
       table
-      InHand(held: $held, shows: shows, sound: sound)
+      InHand(held: $held, shows: shows, talks: talks, sound: sound)
     }
     .preferredColorScheme(.light)
     // Each time the app opens, so this morning's episode is there without a restart
@@ -70,7 +76,7 @@ struct Table: View {
     }
     .animation(.easeOut(duration: 0.4), value: note)
     Telephone(newest: sure.newest, sound: sound)
-    Steam()
+    Teapot { held = Held(paper: .teapot, spot: nil) }
     Bills(shows: all, mayBeOld: shows.mayBeOld, emailConfirmed: shows.emailConfirmed, sound: sound, held: $held)
     OrderBook(count: shows.all?.count, held: $held, logOut: logOut)
   }

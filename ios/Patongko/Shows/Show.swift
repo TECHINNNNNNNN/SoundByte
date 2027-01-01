@@ -39,25 +39,16 @@ struct Episode: Decodable, Identifiable {
 
 extension Show {
   static func list(from answer: Data) throws -> [Show] {
-    try read([Show].self, from: answer)
+    try JSONDecoder.server.decode([Show].self, from: answer)
   }
 
   // One show with all its episodes, the newest first
   static func one(from answer: Data) throws -> Show {
-    try read(Show.self, from: answer)
-  }
-
-  private static func read<Answer: Decodable>(_ type: Answer.Type, from answer: Data) throws -> Answer {
-    let decoder = JSONDecoder()
-    decoder.dateDecodingStrategy = .custom { date in // "2026-12-31T01:30:00.000Z"
-      let words = try date.singleValueContainer().decode(String.self)
-      return try Date(words, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))
-    }
-    return try decoder.decode(type, from: answer)
+    try JSONDecoder.server.decode(Show.self, from: answer)
   }
 
   func track(_ episode: Episode) -> Track {
-    Track(id: episode.id, show: id, name: title, file: episode.audioUrl)
+    Track(id: episode.id, from: id, name: title, file: episode.audioUrl)
   }
 
   // Not by counting, because they can throw one away meanwhile

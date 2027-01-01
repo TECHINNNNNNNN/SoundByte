@@ -64,6 +64,24 @@ extension Drawing {
     pen.addLines([CGPoint(x: 10.2, y: 10), CGPoint(x: 10.5, y: 17)])
     pen.addLines([CGPoint(x: 14, y: 10), CGPoint(x: 13.8, y: 17)])
   }
+  static let headphones = Drawing { pen in
+    pen.move(to: CGPoint(x: 4.4, y: 15.6))
+    pen.addCurve(to: CGPoint(x: 12, y: 4.5), control1: CGPoint(x: 3.7, y: 8.6), control2: CGPoint(x: 6.9, y: 4.5))
+    pen.addCurve(to: CGPoint(x: 19.6, y: 15.5), control1: CGPoint(x: 17.1, y: 4.5), control2: CGPoint(x: 20.2, y: 8.5))
+    for (ear, side) in [(4.4, 1.0), (19.6, -1.0)] { // The right one is the left one in a mirror
+      pen.move(to: CGPoint(x: ear, y: 14.3))
+      pen.addCurve(
+        to: CGPoint(x: ear + side * 3.1, y: 15.9),
+        control1: CGPoint(x: ear + side * 2, y: 13.7), control2: CGPoint(x: ear + side * 3.1, y: 14.4)
+      )
+      pen.addLine(to: CGPoint(x: ear + side * 3.1, y: 18.6))
+      pen.addCurve(
+        to: CGPoint(x: ear + side * 0.2, y: 19.9),
+        control1: CGPoint(x: ear + side * 3.1, y: 19.9), control2: CGPoint(x: ear + side * 1.9, y: 20.5)
+      )
+      pen.closeSubpath()
+    }
+  }
   static let done = Drawing { pen in
     pen.addLines([CGPoint(x: 4.5, y: 12.8), CGPoint(x: 9.5, y: 18), CGPoint(x: 19.8, y: 5.6)])
   }

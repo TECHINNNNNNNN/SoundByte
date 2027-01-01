@@ -18,7 +18,7 @@ struct Telephone: View {
       Dial(words: words)
         .animation(.easeOut(duration: 0.2), value: words)
       Button(label, action: press)
-        .buttonStyle(Outline())
+        .buttonStyle(Outline.telephone)
         .accessibilityLabel(label)
         .disabled(sound.playing == nil && newest == nil)
         .onPhoto(x: 0, y: 118, width: 714, height: 782)
@@ -57,25 +57,9 @@ struct Telephone: View {
   }
 }
 
-// The outline of the telephone, so you can press all of it and nothing next to it. You feel a small tap.
-private struct Outline: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    Color.clear
-      .contentShape(PhoneShape())
-      .sensoryFeedback(.impact, trigger: configuration.isPressed) { _, isPressed in isPressed }
-  }
-}
-
-private struct PhoneShape: Shape {
-  private let corners: [(CGFloat, CGFloat)] = [
+extension Outline {
+  fileprivate static let telephone = Outline(corners: [
     (0, 0.227), (0.106, 0.055), (0.468, 0), (0.852, 0.035), (1, 0.158), (0.979, 0.348), (0.915, 0.365),
     (0.947, 0.88), (0.277, 0.891), (0.234, 1), (0.043, 0.966),
-  ]
-
-  func path(in room: CGRect) -> Path {
-    var path = Path()
-    path.addLines(corners.map { CGPoint(x: $0.0 * room.width, y: $0.1 * room.height) })
-    path.closeSubpath()
-    return path
-  }
+  ])
 }

@@ -11,6 +11,7 @@ struct Order: Encodable, Equatable {
   var hosts = "classic"
   var preferredHour: Int? = 9
   var preferredMinute: Int? = 0
+  var weekday: String? // Only the teapot asks for one
 
   // Only for a new one. What's nil isn't sent.
   var id: Show.ID? // Every press sends the same one, so the server never makes the show twice
@@ -36,6 +37,24 @@ extension Order {
       mood: show.mood, language: show.language, hosts: show.hosts,
       preferredHour: hasTime ? show.preferredHour : nil, preferredMinute: hasTime ? show.preferredMinute : nil
     )
+  }
+
+  // What the teapot wrote down. Without a time the first one comes right away.
+  init(for written: Written, timeZone: TimeZone = .current) {
+    self.init(
+      title: written.title ?? "", searchQuery: written.searchQuery ?? "", frequency: written.frequency ?? "",
+      audioLength: written.audioLength ?? 0, mood: written.mood ?? "", language: written.language ?? "",
+      hosts: written.hosts ?? "", preferredHour: written.clock?.hour ?? 9, preferredMinute: written.clock?.minute ?? 0,
+      weekday: written.weekday == "" ? nil : written.weekday,
+      id: UUID().uuidString.lowercased(), timezone: timeZone.identifier, rightAway: written.clock == nil
+    )
+  }
+
+  // The same order as the last one, if nothing in it is different
+  func again(after last: Order?) -> Order {
+    var again = self
+    again.id = last?.id
+    return again == last ? again : self
   }
 
   // The way it's sent

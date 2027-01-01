@@ -40,11 +40,18 @@ final class Account {
     return answer
   }
 
-  // Sends the server something as this person, like an order
+  // Sends the server something as this person, like an order, and gives back what it says to that
   func send(
     _ method: Server.Method, _ path: String, _ body: (any Encodable)?, timeout: TimeInterval = Server.patience
-  ) async throws {
-    _ = try await withToken { try await server.ask(path, method, token: $0, body: body, timeout: timeout) }
+  ) async throws -> Data {
+    let answer = try await withToken { try await server.ask(path, method, token: $0, body: body, timeout: timeout) }
+    if method == .delete { saved.forget(path) } // What they threw away doesn't stay on the phone either
+    return answer
+  }
+
+  // Asks something that gets its answer line by line
+  func listen(_ path: String, _ body: any Encodable, timeout: TimeInterval) async throws -> Server.Lines {
+    try await withToken { try await server.listen(path, token: $0, body: body, timeout: timeout) }
   }
 
   // What the server said the last time, also without internet
@@ -56,7 +63,7 @@ final class Account {
 
   // If the access token is too old, it gets new ones and tries once more. The server did nothing the first time then.
   // If the login was ended somewhere else, by a new password for example, it ends here too.
-  private func withToken(_ work: (_ accessToken: String) async throws -> Data) async throws -> Data {
+  private func withToken<Answer>(_ work: (_ accessToken: String) async throws -> Answer) async throws -> Answer {
     guard let tokens else { throw Self.loggedOut }
     do {
       return try await work(tokens.accessToken)
