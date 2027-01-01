@@ -30,11 +30,7 @@ export interface EpisodeProgress {
 
 export interface DigestDelivery {
   id: string
-  digestId: string
   audioUrl: string
-  transcript: string
-  delivered: boolean
-  deliveredAt?: string
   createdAt: string
 }
 

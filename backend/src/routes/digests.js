@@ -28,6 +28,9 @@ import { weekdayIn } from '../utils/weekdayIn/weekdayIn.js';
 
 const router = express.Router();
 
+// What a page needs to show an episode and play it. Its script and research are long, and nobody reads them there.
+const EPISODE = { id: true, audioUrl: true, createdAt: true };
+
 // Some email apps open the address behind their Unsubscribe button instead of posting to it.
 // Only show our page then, because virus scanners open every link in an email too.
 router.get('/unsubscribe/:token', (req, res) => {
@@ -58,6 +61,7 @@ router.get('/', authenticateToken, async (req, res) => {
       include: {
         _count: { select: { deliveries: true } },
         deliveries: {
+          select: EPISODE,
           take: 1,
           orderBy: { createdAt: 'desc' }
         }
@@ -93,6 +97,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
       include: {
         _count: { select: { deliveries: true } },
         deliveries: {
+          select: EPISODE,
           orderBy: { createdAt: 'desc' }
         }
       }
