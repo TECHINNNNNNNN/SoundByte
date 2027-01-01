@@ -1,4 +1,5 @@
-import SwiftUI
+import Foundation
+import Observation
 
 // Who's logged in on this phone
 @Observable
@@ -55,11 +56,8 @@ final class Account {
     return try await task.value
   }
 
+  // If the answer gets lost, the old ones still work, so the next question just tries again
   private func swap(_ old: Tokens) async throws -> Tokens {
-    // The old ones die 30 seconds after the swap. So if they lock the phone right now, iOS lets us finish first.
-    let extraTime = UIApplication.shared.beginBackgroundTask()
-    defer { UIApplication.shared.endBackgroundTask(extraTime) }
-
     do {
       let answer = try await server.ask("/api/auth/app/refresh", body: ["refreshToken": old.refreshToken])
       let new = try JSONDecoder().decode(Tokens.self, from: answer)
