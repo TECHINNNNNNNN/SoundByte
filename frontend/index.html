@@ -6,7 +6,9 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Patongko</title>
+    <!-- The words of the front page. The build swaps them for the other pages, see src/seo. -->
+    <title>Patongko: short AI podcasts on any topic</title>
+    <link rel="canonical" href="https://%VITE_VERCEL_PROJECT_PRODUCTION_URL%/" />
     <meta name="application-name" content="Patongko" />
     <meta
       name="description"
@@ -35,7 +37,7 @@
     <noscript>
       <h1>Patongko</h1>
       <p>Pick a topic and get a short podcast about it in your inbox every day, week or month.</p>
-      <a href="/privacy">Privacy</a>
+      <a href="/">Patongko</a> <a href="/about">About</a> <a href="/privacy">Privacy</a>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

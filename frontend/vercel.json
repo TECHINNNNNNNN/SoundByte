@@ -26,6 +26,7 @@
       "status": 404,
       "headers": { "Cache-Control": "no-store" }
     },
+    { "src": "/(about|privacy|register|login)/?", "dest": "/$1.html" },
     { "src": "/.*", "dest": "/index.html" }
   ]
 }

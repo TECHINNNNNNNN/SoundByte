@@ -11,6 +11,7 @@ import AuthCallback from './components/AuthCallback'
 import ProtectedRoute from './components/ProtectedRoute'
 import StartAtTop from './components/StartAtTop'
 import Landing from './landing/Landing/Landing'
+import PageTitle from './seo/PageTitle/PageTitle'
 import Stall from './stall/Stall/Stall'
 import AccountPaper from './table/papers/AccountPaper/AccountPaper'
 import AllShowsPaper from './table/papers/AllShowsPaper/AllShowsPaper'
@@ -33,6 +34,7 @@ function App() {
   return (
     <Router>
       <StartAtTop />
+      <PageTitle />
       <Counter />
       <AuthProvider>
         <Routes>
