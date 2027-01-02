@@ -6,6 +6,7 @@ import Knob from '../Knob/Knob'
 import Radio from '../Radio/Radio'
 import Tag from '../Tag/Tag'
 import Awning from '../Awning/Awning'
+import CookieNote from '../CookieNote/CookieNote'
 import Prices from '../Prices/Prices'
 import Gate from '../Gate/Gate'
 import Sun from '../Sun/Sun'
@@ -36,6 +37,7 @@ export default function Landing() {
         <Gate />
       </div>
       <Sun />
+      {import.meta.env.VITE_GA_ID && <CookieNote />}
     </main>
   )
 }

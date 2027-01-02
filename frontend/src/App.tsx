@@ -26,12 +26,14 @@ import OrderPaper from './table/papers/OrderPaper/OrderPaper'
 import PaidPaper from './table/papers/PaidPaper/PaidPaper'
 import ShowPaper from './table/papers/ShowPaper/ShowPaper'
 import Table from './table/Table/Table'
+import Counter from './visits/Counter/Counter'
 import './index.css'
 
 function App() {
   return (
     <Router>
       <StartAtTop />
+      <Counter />
       <AuthProvider>
         <Routes>
           <Route path="/" element={<Landing />} />

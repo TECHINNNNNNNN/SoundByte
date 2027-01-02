@@ -1,6 +1,6 @@
 {
   "title": "What the shop knows about you",
-  "about": "Patongko is me, Techin Chompooborisuth (Boom), in Bangkok. There are no ads and no trackers here, and I don't sell any of this.",
+  "about": "Patongko is me, Techin Chompooborisuth (Boom), in Bangkok. There are no ads here, and I don't sell any of this.",
   "parts": [
     {
       "title": "What I keep",
@@ -26,6 +26,15 @@
       "lines": [
         "Two cookies keep you logged in, until you've been away for 7 days. A third one lasts 15 minutes, while you log in with Google or GitHub. A few small notes remember things like the last episode you heard."
       ]
+    },
+    {
+      "title": "Counting visits",
+      "lines": [
+        "Vercel counts how often each page of the website is opened. It notes the time, the page, the site you came from, roughly where you are, and your browser and device. It has no cookies and doesn't know who you are, and after a day it can't tell that you've been here before.",
+        "Google counts too, but only if you say yes. It notes the same things, and recognises your browser by two cookies, until a year after your last visit. I can see what people do here, but not who they are. You can change your mind on the website's privacy page, and then the cookies are gone.",
+        "The iPhone app doesn't count anything."
+      ],
+      "canChange": true
     },
     {
       "title": "In the iPhone app",
@@ -55,5 +64,5 @@
       ]
     }
   ],
-  "changed": "Last changed on 1 January 2027."
+  "changed": "Last changed on 2 January 2027."
 }

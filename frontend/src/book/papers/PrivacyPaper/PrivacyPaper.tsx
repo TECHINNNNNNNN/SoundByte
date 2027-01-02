@@ -1,6 +1,7 @@
 import Hand from '../../../table/Hand/Hand'
 import pens from '../../../table/Hand/Hand.module.css'
 import { About, Title } from '../../../table/Lines/Lines'
+import CountMe from './CountMe/CountMe'
 import words from './privacyWords/privacyWords.json'
 import { splitLinks } from './splitLinks/splitLinks'
 import styles from './PrivacyPaper.module.css'
@@ -32,7 +33,7 @@ export default function PrivacyPaper() {
       <Title>{words.title}</Title>
       <About>{words.about}</About>
 
-      {words.parts.map(({ title, lines }) => (
+      {words.parts.map(({ title, lines, canChange }) => (
         <section key={title}>
           <h3 className={`${styles.part} ${pens.pen}`}>
             <Hand>{title}</Hand>
@@ -40,6 +41,7 @@ export default function PrivacyPaper() {
           {lines.map((line) => (
             <Line key={line}>{line}</Line>
           ))}
+          {canChange && <CountMe />}
         </section>
       ))}
 

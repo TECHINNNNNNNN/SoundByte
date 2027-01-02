@@ -4,13 +4,13 @@ import tailwindcss from '@tailwindcss/vite'
 import { contentRules } from './src/utils/contentRules/contentRules.ts'
 
 // Only in the real build, because the dev server needs scripts of its own
-const addContentRules = (apiUrl: string): Plugin => ({
+const addContentRules = ({ VITE_API_URL, VITE_GA_ID }: Record<string, string>): Plugin => ({
   name: 'add-content-rules',
   apply: 'build',
   transformIndexHtml: () => [
     {
       tag: 'meta',
-      attrs: { 'http-equiv': 'Content-Security-Policy', content: contentRules(apiUrl) },
+      attrs: { 'http-equiv': 'Content-Security-Policy', content: contentRules(VITE_API_URL, Boolean(VITE_GA_ID)) },
       injectTo: 'head-prepend',
     },
   ],
@@ -18,5 +18,5 @@ const addContentRules = (apiUrl: string): Plugin => ({
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), addContentRules(loadEnv(mode, '.').VITE_API_URL)],
+  plugins: [react(), tailwindcss(), addContentRules(loadEnv(mode, '.'))],
 }))
